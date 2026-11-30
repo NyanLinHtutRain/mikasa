@@ -26,7 +26,7 @@ function dragDrop(payload: DragDropEvent) {
 }
 
 test("shows the app name and the category tiles", async () => {
-  mockCommands({ listFamilies: () => families });
+  mockCommands({ listFamilies: () => families, listJobs: () => [] });
   render(<App />);
   expect(screen.getByRole("heading", { name: "Mikasa" })).toBeInTheDocument();
   expect(await screen.findByRole("button", { name: "Images" })).toBeVisible();
@@ -36,6 +36,7 @@ test("dropping files and folders adds them and opens the Files screen", async ()
   const inspectFiles = vi.fn(inspectPaths);
   mockCommands({
     listFamilies: () => families,
+    listJobs: () => [],
     inspectFiles,
     listOperations: () => [],
     engineAvailability: () => [],
