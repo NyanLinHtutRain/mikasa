@@ -1,8 +1,169 @@
+//! Document conversions and the RTF clipboard fallback with the bundled `pandoc`.
+mod rtfd;
+mod text;
+
+use crate::image::options;
+use crate::script;
+use async_trait::async_trait;
+use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
+use mikasa_core::jobs::JobContext;
+use mikasa_core::operations::{OptionField, OptionValues};
 use mikasa_core::sidecar::{Sidecars, Tool};
 use std::ffi::OsString;
 use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
+
+const ENGINE: &str = "pandoc";
+const FLAVOR: &str = "flavor";
+const COMMONMARK: &str = "commonmark";
+const GITHUB: &str = "gfm";
+const FILTER: &str = include_str!("media.lua");
+const INPUTS: [Format; 8] = [
+    Format::Docx,
+    Format::Odt,
+    Format::Rtf,
+    Format::Rtfd,
+    Format::Markdown,
+    Format::Txt,
+    Format::Html,
+    Format::Epub,
+];
+const OUTPUTS: [Format; 6] = [
+    Format::Docx,
+    Format::Odt,
+    Format::Markdown,
+    Format::Txt,
+    Format::Html,
+    Format::Epub,
+];
+
+pub(crate) fn add_conversions(table: &mut ConversionTable) {
+    let engine = Arc::new(PandocEngine);
+    for output in OUTPUTS {
+        let options = if output == Format::Markdown {
+            vec![flavor_field()]
+        } else {
+            Vec::new()
+        };
+        table.add(ConversionRow {
+            inputs: INPUTS
+                .into_iter()
+                .filter(|input| accepts(*input, output))
+                .collect(),
+            output,
+            steps: vec![Step {
+                engine: engine.clone(),
+                to: output,
+            }],
+            options,
+            combine: None,
+        });
+    }
+}
+
+/// RTFD is a macOS format, so it is read only there (FEATURES.md CONV-DOC).
+fn accepts(input: Format, output: Format) -> bool {
+    input != output && (input != Format::Rtfd || cfg!(target_os = "macos"))
+}
+
+fn flavor_field() -> OptionField {
+    let flavors = [(GITHUB, "GitHub"), (COMMONMARK, "CommonMark")];
+    options::select(FLAVOR, "Flavor", &flavors, GITHUB)
+}
+
+struct PandocEngine;
+
+#[async_trait]
+impl ConvertEngine for PandocEngine {
+    async fn convert(
+        &self,
+        ctx: &JobContext,
+        input: &Path,
+        from: Format,
+        to: Format,
+        options: &OptionValues,
+        output: &Path,
+    ) -> Result<(), OpError> {
+        let reader = reader(from).ok_or(OpError::Unsupported)?;
+        let writer = writer(to, options).ok_or(OpError::Unsupported)?;
+        let staging = tempfile::tempdir()?;
+        let (original, folder) = (input.to_path_buf(), staging.path().to_path_buf());
+        let work = tokio::task::spawn_blocking(move || stage(&original, from, &folder));
+        let source = work.await.map_err(failed)??;
+        let filter = script::write(FILTER, ".lua")?;
+        let mut args: Vec<OsString> = vec![
+            "--sandbox".into(),
+            format!("--from={reader}").into(),
+            format!("--to={writer}").into(),
+            "--lua-filter".into(),
+            filter.path().into(),
+            "--output".into(),
+            output.into(),
+        ];
+        if to == Format::Html {
+            args.extend(["--standalone".into(), "--embed-resources".into()]);
+        }
+        args.extend(["--".into(), source.into()]);
+        ctx.sidecars()
+            .run(Tool::Pandoc, &args, ctx.cancel_token(), None)
+            .await
+    }
+}
+
+/// The file pandoc reads for `input`: RTFD and TXT are rewritten into `folder` first.
+fn stage(input: &Path, from: Format, folder: &Path) -> Result<PathBuf, OpError> {
+    match from {
+        Format::Rtfd => rtfd::to_rtf(input, folder),
+        Format::Txt => text::to_html(input, folder),
+        _ => Ok(input.to_path_buf()),
+    }
+}
+
+fn reader(from: Format) -> Option<&'static str> {
+    Some(match from {
+        Format::Docx => "docx",
+        Format::Odt => "odt",
+        Format::Rtf | Format::Rtfd => "rtf",
+        Format::Markdown => GITHUB,
+        Format::Txt | Format::Html => "html",
+        Format::Epub => "epub",
+        _ => return None,
+    })
+}
+
+fn writer(to: Format, options: &OptionValues) -> Option<&'static str> {
+    Some(match to {
+        Format::Docx => "docx",
+        Format::Odt => "odt",
+        Format::Markdown if options.text(FLAVOR) == Some(COMMONMARK) => COMMONMARK,
+        Format::Markdown => GITHUB,
+        Format::Txt => "plain",
+        Format::Html => "html",
+        Format::Epub => "epub",
+        _ => return None,
+    })
+}
+
+/// Names a staged copy of `input` after it, so pandoc's default document title stays the same.
+fn staged_name(input: &Path, folder: &Path, extension: &str) -> PathBuf {
+    let mut name = input
+        .file_stem()
+        .unwrap_or("document".as_ref())
+        .to_os_string();
+    name.push(format!(".{extension}"));
+    folder.join(name)
+}
+
+fn failed(details: impl ToString) -> OpError {
+    OpError::EngineFailed {
+        engine: ENGINE.into(),
+        details: details.to_string(),
+    }
+}
+
 /// Converts RTF text to HTML, for clipboard content that has no HTML version.
 pub async fn rtf_to_html(
     sidecars: &Sidecars,

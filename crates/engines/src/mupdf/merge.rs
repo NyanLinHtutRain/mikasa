@@ -1,6 +1,6 @@
 use super::document::Document;
-use super::script;
 use crate::image::options::field;
+use crate::script;
 use async_trait::async_trait;
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::FileInfo;
@@ -53,7 +53,7 @@ impl Operation for Merge {
         options: &OptionValues,
     ) -> Result<JobOutput, OpError> {
         let order = order(options.get(ORDER), inputs.len())?;
-        let script = script(SCRIPT)?;
+        let script = script::write(SCRIPT, ".js")?;
         let first = &inputs[order[0]].path;
         let naming = Naming::Combined {
             suffix: "merged",

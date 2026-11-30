@@ -14,10 +14,8 @@ use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
 use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues, Registry};
 use mikasa_core::sidecar::Sidecars;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tempfile::NamedTempFile;
 use tokio_util::sync::CancellationToken;
 
 const ENGINE: &str = "mupdf";
@@ -151,12 +149,6 @@ impl ConvertEngine for MupdfEngine {
     }
 }
 
-/// Writes the mutool JavaScript `source` to a temporary `.js` file.
-fn script(source: &str) -> Result<NamedTempFile, OpError> {
-    let mut file = tempfile::Builder::new().suffix(".js").tempfile()?;
-    file.write_all(source.as_bytes())?;
-    Ok(file)
-}
 /// The error for a page choice that selects no page of a document of `count` pages.
 fn no_pages(count: u32) -> OpError {
     OpError::InvalidOptions(format!(

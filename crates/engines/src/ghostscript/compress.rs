@@ -1,5 +1,5 @@
 use super::pdfwrite::Source;
-use crate::compress::{self, Goal, Preset, size_label};
+use crate::compress::{self, Goal, Preset};
 use async_trait::async_trait;
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::FileInfo;
@@ -75,23 +75,11 @@ impl Operation for Compress {
                     .write(&preset_args(preset), planned.path(), 0.0..1.0)
                     .await?;
                 let size = tokio::fs::metadata(planned.path()).await?.len();
-                (size >= input.size).then(|| {
-                    format!(
-                        "{} did not get smaller with this preset. Try Small or a target size.",
-                        input.name
-                    )
-                })
+                (size >= input.size).then(|| compress::not_smaller(&input.name))
             }
             Goal::Target(target) => {
                 let size = search(&mut source, target, planned.path()).await?;
-                (size > target).then(|| {
-                    format!(
-                        "The smallest {} could get is {}, above the {} target. Try a larger target.",
-                        input.name,
-                        size_label(size),
-                        size_label(target)
-                    )
-                })
+                (size > target).then(|| compress::above_target(&input.name, size, target))
             }
         };
         Ok(JobOutput {

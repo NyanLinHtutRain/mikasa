@@ -116,6 +116,14 @@ pub(super) struct Encoding {
     pub resolution: Resolution,
     pub copy_video: bool,
     pub copy_audio: bool,
+    /// Average bitrates that replace the quality's encoder levels, for target sizes.
+    pub bitrate: Option<Bitrate>,
+}
+/// Average bitrates in kbps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Bitrate {
+    pub video: u32,
+    pub audio: u32,
 }
 impl Encoding {
     /// The conversion options; the video is copied only at the original resolution.
@@ -126,6 +134,7 @@ impl Encoding {
             resolution,
             copy_video: resolution == Resolution::Original,
             copy_audio: true,
+            bitrate: None,
         }
     }
 }
@@ -141,6 +150,7 @@ pub(super) fn container_args(
         resolution,
         copy_video,
         copy_audio,
+        bitrate,
     } = encoding;
     let video = info.video().zip(container.video);
     if video.is_none() && info.audio().is_none() {
@@ -154,14 +164,18 @@ pub(super) fn container_args(
             args.extend(os_args(&["-c:v", "copy"]));
         } else {
             args.extend(os_args(&["-vf", &resolution.filter()]));
-            args.extend(codec.args(quality));
+            args.extend(match bitrate {
+                Some(bitrate) => codec.bitrate_args(bitrate.video),
+                None => codec.args(quality),
+            });
         }
     }
     if let Some(stream) = info.audio() {
         args.extend(map(stream));
+        let kbps = bitrate.map_or_else(|| container.audio.preset_kbps(quality), |b| b.audio);
         args.extend(match container.audio_action(&stream.codec) {
             Action::Copy if copy_audio => os_args(&["-c:a", "copy"]),
-            _ => container.audio.args(container.audio.preset_kbps(quality)),
+            _ => container.audio.args(kbps),
         });
     }
     if !keep_metadata {
