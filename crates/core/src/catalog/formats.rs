@@ -47,7 +47,7 @@ impl Family {
         match self {
             Family::Image => "Image",
             Family::Video => "Film",
-            Family::Audio => "Music",
+            Family::Audio => "AudioLines",
             Family::Pdf => "FileText",
             Family::Document => "FileType",
             Family::Slides => "Presentation",
@@ -56,6 +56,40 @@ impl Family {
             Family::Archive => "Archive",
         }
     }
+
+    /// Extensions of every format in this family, without duplicates.
+    pub fn extensions(self) -> Vec<&'static str> {
+        let mut extensions = Vec::new();
+        for ext in Format::ALL
+            .iter()
+            .filter(|f| f.family() == self)
+            .flat_map(|f| f.extensions())
+        {
+            if !extensions.contains(ext) {
+                extensions.push(*ext);
+            }
+        }
+        extensions
+    }
+
+    pub fn info(self) -> FamilyInfo {
+        FamilyInfo {
+            family: self,
+            label: self.label().into(),
+            icon: self.icon().into(),
+            extensions: self.extensions().into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// A Home screen category with the extensions its file picker accepts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FamilyInfo {
+    pub family: Family,
+    pub label: String,
+    pub icon: String,
+    pub extensions: Vec<String>,
 }
 
 struct Spec {
@@ -250,6 +284,18 @@ mod tests {
         assert_eq!(Format::from_extension("m4a"), Some(Format::M4a));
         assert_eq!(Format::from_extension(".jpeg"), Some(Format::Jpg));
         assert_eq!(Format::from_extension("exe"), None);
+    }
+
+    #[test]
+    fn family_extensions_cover_their_formats_once() {
+        let pdf = Family::Pdf.extensions();
+        assert_eq!(pdf, ["pdf"]);
+        let audio = Family::Audio.extensions();
+        assert_eq!(audio.iter().filter(|e| **e == "m4a").count(), 1);
+        for format in Format::ALL {
+            let extensions = format.family().extensions();
+            assert!(format.extensions().iter().all(|e| extensions.contains(e)));
+        }
     }
 
     #[test]
