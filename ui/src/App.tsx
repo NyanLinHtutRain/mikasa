@@ -1,6 +1,7 @@
-import type { ComponentType } from "react";
+import { type ComponentType, useEffect } from "react";
 import AppShell from "./components/AppShell";
 import EditorStub from "./components/EditorStub";
+import JobsPanel from "./components/JobsPanel";
 import CleanPaste from "./screens/CleanPaste";
 import Files from "./screens/Files";
 import Home from "./screens/Home";
@@ -15,9 +16,12 @@ const screens: Record<Screen, ComponentType> = {
 };
 export default function App() {
   const Current = screens[useStore((state) => state.screen)];
+  const watchJobs = useStore((state) => state.watchJobs);
+  useEffect(() => watchJobs(), [watchJobs]);
   return (
     <AppShell>
       <Current />
+      <JobsPanel />
     </AppShell>
   );
 }
