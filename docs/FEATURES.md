@@ -148,6 +148,12 @@ COMP-IMG details:
 - Target size first searches quality from 95 down to 40 at full size, then scales the image down at quality 40 (to 5% of each side at most). The output is the largest one that fits. When even the smallest attempt is too big, the job keeps it and reports the size it reached.
 - Output is named `photo-compressed.<ext>`.
 
+COMP-PDF details:
+
+- Presets downsample images to 300 DPI (High quality), 150 DPI (Balanced) or 72 DPI (Small) and recompress them. Text and vector art are kept as they are. When the output is not smaller than the original, the job says so.
+- Target size tries image resolutions from 300 down to 36 DPI and keeps the sharpest output that fits. When even 36 DPI is too big, the job keeps it and reports the size it reached.
+- Output is named `report-compressed.pdf`. A protected PDF asks for its password; the compressed copy and the PDF/A copy (CONV-PDF) have none.
+
 ### Image tools
 
 | ID | Tool | Options |
