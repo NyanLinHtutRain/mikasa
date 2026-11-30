@@ -4,3 +4,4 @@ pub mod errors;
 pub mod jobs;
 pub mod operations;
 pub mod output;
+pub mod settings;
