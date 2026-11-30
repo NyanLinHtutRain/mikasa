@@ -1,5 +1,6 @@
 use super::document::Document;
-use super::{failed, script};
+use super::failed;
+use crate::script;
 use async_trait::async_trait;
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::FileInfo;
@@ -72,7 +73,7 @@ impl Operation for Organize {
         let (document, count) = Document::open(ctx, &input.path).await?;
         let edit = PageEdit::parse(options.get(EDIT), count)?;
         let spec = serde_json::to_string(&edit).map_err(failed)?;
-        let script = script(SCRIPT)?;
+        let script = script::write(SCRIPT, ".js")?;
         let naming = Naming::Suffixed {
             suffix: "organized",
             format: Format::Pdf,

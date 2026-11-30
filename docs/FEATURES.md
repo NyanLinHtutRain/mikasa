@@ -83,6 +83,8 @@ Scanned PDFs without a text layer give empty text output; the job says so.
 - Pages input: the preview PDF embedded in the file is extracted. If the file has no preview, the job explains how to export from Pages.
 - Pages output goes through DOCX, then Apple Pages converts it.
 - Option for Markdown output: flavor (GitHub, CommonMark; default GitHub).
+- Images in a document are kept. Markdown output embeds them as data URIs, so it stays one file. Images linked from the web stay links and are never downloaded.
+- TXT input: blank lines separate paragraphs and line breaks are kept.
 
 ### CONV-SLD Slides
 
