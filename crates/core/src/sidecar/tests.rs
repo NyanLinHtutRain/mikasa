@@ -39,6 +39,25 @@ fn ffmpeg_needs_ffprobe_too() {
     assert!(!engines.is_available(EngineId::Mupdf));
 }
 
+#[test]
+fn libreoffice_is_available_once_soffice_is_found() {
+    let sidecars = Sidecars::new(PathBuf::new());
+    assert!(!sidecars.availability().is_available(EngineId::LibreOffice));
+    let sidecars = sidecars.with_soffice(Some(PathBuf::from("/opt/soffice")));
+    assert!(sidecars.availability().is_available(EngineId::LibreOffice));
+}
+
+#[tokio::test]
+async fn running_soffice_without_libreoffice_reports_it_missing() {
+    let result = Sidecars::new(PathBuf::new())
+        .run_soffice(&[], &CancellationToken::new())
+        .await;
+    assert!(matches!(
+        result,
+        Err(OpError::EngineMissing(EngineId::LibreOffice))
+    ));
+}
+
 #[tokio::test]
 async fn stub_tool_reports_missing_engine() {
     let dir = tempfile::tempdir().unwrap();

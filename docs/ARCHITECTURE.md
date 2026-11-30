@@ -134,7 +134,7 @@ One `Settings` struct with serde defaults, stored as JSON in the OS app-config f
 
 ### Sidecars (`src/sidecar.rs`)
 
-`Sidecars` resolves each tool's path once at startup (bundled path from the app, or a user override in settings for LibreOffice) and runs it with `tokio::process`:
+`Sidecars` resolves each tool's path once at startup (bundled path from the app; for LibreOffice, the `soffice` that `libreoffice::find_soffice` finds from the settings override, standard install paths or `PATH`) and runs it with `tokio::process`:
 
 - arguments as a list, never through a shell;
 - stdout and stderr streamed, with an optional line parser for progress;
@@ -208,7 +208,7 @@ Only one engine does each job. If you think a second engine is needed for a form
 | `mupdf/` | PDF rendering, extraction, page operations, passwords |
 | `ghostscript/` | PDF compress, PDF/A |
 | `pandoc/` | Document conversions |
-| `libreoffice/` | Detection, headless conversion runner |
+| `libreoffice/` | Detection, headless conversion runner (a fresh user profile per job, so jobs run in parallel; 10-minute limit) |
 | `sheets/` | Spreadsheet read and write |
 | `archive/` | Create and extract |
 | `pptx/` | PDF pages to PPTX |

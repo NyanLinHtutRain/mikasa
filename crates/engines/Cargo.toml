@@ -21,7 +21,7 @@ rxing = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
-tokio = { workspace = true, features = ["fs", "rt"] }
+tokio = { workspace = true, features = ["fs", "rt", "time"] }
 tokio-util = { workspace = true }
 webp = { workspace = true }
 zip = { workspace = true, features = ["deflate-flate2"] }

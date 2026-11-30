@@ -36,6 +36,14 @@ impl EngineId {
     pub fn user_installed(self) -> bool {
         matches!(self, EngineId::LibreOffice)
     }
+
+    /// Where the user gets an engine Mikasa does not bundle.
+    pub fn install_url(self) -> Option<&'static str> {
+        match self {
+            EngineId::LibreOffice => Some("https://www.libreoffice.org/download/"),
+            _ => None,
+        }
+    }
 }
 
 /// Which engines were found at startup; missing entries count as unavailable.

@@ -58,15 +58,25 @@ impl Tool {
     }
 }
 
-/// Finds and runs the bundled tools in one folder.
+/// Finds and runs the bundled tools in one folder, and the user's LibreOffice.
 #[derive(Debug, Clone)]
 pub struct Sidecars {
     bin_dir: PathBuf,
+    soffice: Option<PathBuf>,
 }
 
 impl Sidecars {
     pub fn new(bin_dir: PathBuf) -> Self {
-        Self { bin_dir }
+        Self {
+            bin_dir,
+            soffice: None,
+        }
+    }
+
+    /// Sets the installed LibreOffice `soffice`, found once at startup.
+    pub fn with_soffice(mut self, soffice: Option<PathBuf>) -> Self {
+        self.soffice = soffice;
+        self
     }
 
     pub fn path(&self, tool: Tool) -> PathBuf {
@@ -89,6 +99,7 @@ impl Sidecars {
                 .all(|other| self.is_available(other));
             engines.set(engine, available);
         }
+        engines.set(EngineId::LibreOffice, self.soffice.is_some());
         engines
     }
 
@@ -117,6 +128,18 @@ impl Sidecars {
             return Err(OpError::EngineMissing(tool.engine()));
         }
         run_program(tool.name(), &self.path(tool), args, cancel, on_line).await
+    }
+
+    /// Runs the installed LibreOffice `soffice`; cancelling kills it.
+    pub async fn run_soffice(
+        &self,
+        args: &[OsString],
+        cancel: &CancellationToken,
+    ) -> Result<(), OpError> {
+        let Some(soffice) = &self.soffice else {
+            return Err(OpError::EngineMissing(EngineId::LibreOffice));
+        };
+        run_program(EngineId::LibreOffice.label(), soffice, args, cancel, None).await
     }
 }
 
