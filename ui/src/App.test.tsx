@@ -48,6 +48,7 @@ test("dropping files and folders adds them and opens the Files screen", async ()
     takeStartupFiles: () => [],
     inspectFiles,
     listOperations: () => [],
+    listActions: () => [],
     engineAvailability: () => [],
   });
   render(<App />);
@@ -113,6 +114,7 @@ test("files from the command line and from another launch open the Files screen"
     takeStartupFiles: () => ["/files/first.txt"],
     inspectFiles,
     listOperations: () => [],
+    listActions: () => [],
     engineAvailability: () => [],
   });
   render(<App />);

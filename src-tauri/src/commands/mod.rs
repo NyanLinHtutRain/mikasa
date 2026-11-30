@@ -1,6 +1,7 @@
 use mikasa_core::errors::ErrorInfo;
 use tauri::async_runtime;
 
+pub mod actions;
 pub mod clean;
 pub mod files;
 pub mod jobs;
