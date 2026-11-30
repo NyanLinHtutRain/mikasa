@@ -1,5 +1,7 @@
 mod edit;
 mod heif;
+#[path = "../common/jobs.rs"]
+mod jobs;
 mod pdf;
 mod raw;
 mod support;

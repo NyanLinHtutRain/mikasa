@@ -1,16 +1,13 @@
 use image::codecs::gif::GifEncoder;
 use image::{DynamicImage, Frame, ImageFormat, Rgba, RgbaImage};
 use mikasa_core::catalog::Format;
-use mikasa_core::detect::inspect;
-use mikasa_core::jobs::{Job, JobEvents, JobRunner, JobStatus};
-use mikasa_core::operations::{OptionValue, OptionValues, Registry};
+use mikasa_core::jobs::{Job, JobStatus};
+use mikasa_core::operations::{OptionValue, OptionValues};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Sidecars;
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use webp::{AnimEncoder, AnimFrame, Encoder, WebPConfig};
 pub const RASTER: [Format; 6] = [
     Format::Jpg,
@@ -20,17 +17,6 @@ pub const RASTER: [Format; 6] = [
     Format::Bmp,
     Format::Gif,
 ];
-struct Finished(UnboundedSender<Job>);
-impl JobEvents for Finished {
-    fn job_updated(&self, job: &Job) {
-        if matches!(
-            job.status,
-            JobStatus::Done | JobStatus::Failed | JobStatus::Cancelled
-        ) {
-            let _ = self.0.send(job.clone());
-        }
-    }
-}
 /// Runs `convert.<to>` on `input` through the job runner and returns the output path.
 pub async fn convert(
     input: &Path,
@@ -69,25 +55,8 @@ pub async fn jobs(
     options: OptionValues,
     settings: Settings,
 ) -> Vec<Job> {
-    let mut registry = Registry::default();
-    mikasa_engines::register_all(&mut registry);
-    let (sender, mut finished) = unbounded_channel();
-    let runner = JobRunner::new(
-        Arc::new(registry),
-        Arc::new(Finished(sender)),
-        Arc::new(Sidecars::new(PathBuf::new())),
-        1,
-    );
-    let files = inputs.iter().map(|input| inspect(input)).collect();
-    let ids = runner
-        .start(operation, files, options, Arc::new(settings), None)
-        .unwrap();
-    let mut jobs = Vec::new();
-    for _ in &ids {
-        jobs.push(finished.recv().await.unwrap());
-    }
-    jobs.sort_by_key(|job| job.id.0);
-    jobs
+    let sidecars = Sidecars::new(PathBuf::new());
+    crate::jobs::run(sidecars, operation, inputs, options, settings).await
 }
 pub fn options(entries: &[(&str, OptionValue)]) -> OptionValues {
     let mut options = OptionValues::default();
