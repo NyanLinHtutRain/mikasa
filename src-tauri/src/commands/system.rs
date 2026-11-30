@@ -18,6 +18,7 @@ pub struct EngineStatus {
     pub id: EngineId,
     pub label: String,
     pub available: bool,
+    pub install_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -52,6 +53,7 @@ pub fn engine_availability(state: State<'_, AppState>) -> Vec<EngineStatus> {
             id,
             label: id.label().into(),
             available: state.engines.is_available(id),
+            install_url: id.install_url().map(String::from),
         })
         .collect()
 }

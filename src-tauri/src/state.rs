@@ -35,7 +35,9 @@ impl AppState {
         let settings = Arc::new(Settings::load(&settings_dir));
         let exe = std::env::current_exe()?;
         let bin_dir = exe.parent().ok_or("the app has no folder")?;
-        let sidecars = Arc::new(Sidecars::new(bin_dir.to_path_buf()));
+        let soffice =
+            mikasa_engines::libreoffice::find_soffice(settings.libre_office_path.as_deref());
+        let sidecars = Arc::new(Sidecars::new(bin_dir.to_path_buf()).with_soffice(soffice));
         let mut registry = Registry::default();
         mikasa_engines::register_all(&mut registry);
         let registry = Arc::new(registry);

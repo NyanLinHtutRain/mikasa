@@ -10,7 +10,8 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "https://github.com/NyanLinHtutRain/mikasa*" },
-        { "url": "https://www.gnu.org/licenses/*" }
+        { "url": "https://www.gnu.org/licenses/*" },
+        { "url": "https://www.libreoffice.org/download/*" }
       ]
     }
   ]

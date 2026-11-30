@@ -1,3 +1,4 @@
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -8,6 +9,10 @@ import { engines, listed, operations } from "../test/descriptors";
 import { fileInfo } from "../test/files";
 import { mockCommands } from "../test/tauri";
 import OptionsPanel from "./OptionsPanel";
+
+vi.mock("@tauri-apps/plugin-opener", () => ({
+  openUrl: vi.fn(async () => {}),
+}));
 
 const files = [fileInfo("/files/first.txt")];
 beforeEach(() => {
@@ -60,12 +65,16 @@ test("a failed start shows the backend message under the button", async () => {
   );
   expect(onClose).not.toHaveBeenCalled();
 });
-test("a missing engine shows the install note instead of Start", () => {
+test("a missing engine shows the install note and link instead of Start", async () => {
   renderPanel(listed(operations.office, ["libreOffice"]));
   expect(screen.getByText(strings.installEngine("LibreOffice"))).toBeVisible();
   expect(
     screen.queryByRole("button", { name: strings.start }),
   ).not.toBeInTheDocument();
+  await userEvent.click(
+    screen.getByRole("button", { name: strings.getEngine("LibreOffice") }),
+  );
+  expect(openUrl).toHaveBeenCalledWith("https://www.libreoffice.org/download/");
 });
 test("Escape closes the panel", async () => {
   const onClose = renderPanel(listed(operations.compress));

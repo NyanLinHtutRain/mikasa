@@ -123,6 +123,14 @@ export default function SettingField({ field, settings, onChange }: Props) {
           )}
         </fieldset>
       );
+    case "program":
+      return (
+        <ProgramField
+          label={label}
+          value={settings.libreOfficePath}
+          onChange={(value) => onChange("libreOfficePath", value)}
+        />
+      );
   }
 }
 
@@ -227,6 +235,34 @@ function OutputLocationField({ label, value, onChange }: OutputLocationProps) {
   );
 }
 
+type ProgramFieldProps = {
+  label: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
+};
+function ProgramField({ label, value, onChange }: ProgramFieldProps) {
+  async function chooseProgram() {
+    const picked = await open({ directory: false });
+    if (typeof picked === "string") onChange(picked);
+  }
+  return (
+    <fieldset className={styles.group}>
+      <legend>{label}</legend>
+      <span className={styles.value}>{value ?? strings.findAutomatically}</span>
+      <span className={styles.row}>
+        <button type="button" onClick={() => void chooseProgram()}>
+          {strings.chooseProgram}
+        </button>
+        {value !== null && (
+          <button type="button" onClick={() => onChange(null)}>
+            {strings.findAutomatically}
+          </button>
+        )}
+      </span>
+      <span className={styles.value}>{strings.appliesAfterRestart}</span>
+    </fieldset>
+  );
+}
 type FontSelectProps = {
   id: string;
   value: string | null;

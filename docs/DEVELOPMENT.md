@@ -66,6 +66,7 @@ To update a sidecar: change its version, URLs and checksums in `sidecars.json` (
 - Clean Paste samples: copy real content from the source app, save the clipboard HTML as `crates/clean/tests/samples/<source>-<case>.input.html`, write the expected clean result next to it as `.expected.html`.
 - The Clean Paste speed test (NFR-4) only runs in a release build: `cargo test -p mikasa-clean --release`.
 - Engine tests that need sidecars: mark with `#[ignore = "needs sidecars"]`.
+- Engine tests that need LibreOffice: mark with `#[ignore = "needs LibreOffice"]` and return early when `libreoffice::find_soffice` finds nothing, so `npm run test:engines` passes without it.
 - UI tests: Vitest with Testing Library. Mock Tauri commands with the helpers in `ui/src/test/`.
 
 ## CI
