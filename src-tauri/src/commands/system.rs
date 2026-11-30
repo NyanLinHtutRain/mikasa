@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -29,6 +30,32 @@ pub fn engine_availability(state: State<'_, AppState>) -> Vec<EngineStatus> {
             label: id.label().into(),
             available: state.engines.is_available(id),
         })
+        .collect()
+}
+
+/// Installed font family names, sorted. The system scan runs once per session.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_fonts(state: State<'_, AppState>) -> Result<Vec<String>, ErrorInfo> {
+    if let Some(fonts) = state.fonts.get() {
+        return Ok(fonts.clone());
+    }
+    let fonts = blocking(|| Ok(system_font_families())).await?;
+    Ok(state.fonts.get_or_init(|| fonts).clone())
+}
+
+fn system_font_families() -> Vec<String> {
+    let mut database = fontdb::Database::new();
+    database.load_system_fonts();
+    database
+        .faces()
+        .filter_map(|face| face.families.first())
+        .map(|(family, _)| family)
+        // Names starting with a dot are private system fonts (macOS) that apps cannot select.
+        .filter(|family| !family.starts_with('.'))
+        .cloned()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
         .collect()
 }
 

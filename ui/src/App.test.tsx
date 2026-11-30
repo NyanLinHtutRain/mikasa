@@ -2,10 +2,13 @@ import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import type { EventCallback } from "@tauri-apps/api/event";
 import type { DragDropEvent } from "@tauri-apps/api/webview";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import App from "./App";
+import { useStore } from "./state/store";
 import { strings } from "./strings";
 import { families, inspectPaths } from "./test/files";
+import { defaultSettings } from "./test/settings";
 import { mockCommands } from "./test/tauri";
 
 const webview = vi.hoisted(() => ({
@@ -55,4 +58,22 @@ test("dropping files and folders adds them and opens the Files screen", async ()
   expect(inspectFiles).toHaveBeenCalledWith({ paths });
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: strings.home })).toBeVisible();
+});
+
+test("the Settings button opens the settings screen", async () => {
+  useStore.setState({ screen: "home", files: [] });
+  mockCommands({
+    listFamilies: () => families,
+    listJobs: () => [],
+    getSettings: () => defaultSettings,
+    listFonts: () => [],
+  });
+  render(<App />);
+  await userEvent.click(screen.getByRole("button", { name: strings.settings }));
+  expect(
+    await screen.findByRole("heading", { name: strings.settings }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: strings.settings }),
+  ).not.toBeInTheDocument();
 });

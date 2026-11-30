@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::Semaphore;
@@ -23,6 +23,7 @@ pub struct JobRunner {
     events: Arc<dyn JobEvents>,
     sidecars: Arc<Sidecars>,
     slots: Arc<Semaphore>,
+    limit: AtomicUsize,
     jobs: Mutex<Vec<Arc<Tracker>>>,
     next_id: AtomicU32,
 }
@@ -34,11 +35,13 @@ impl JobRunner {
         sidecars: Arc<Sidecars>,
         concurrency: usize,
     ) -> Self {
+        let concurrency = concurrency.max(1);
         Self {
             registry,
             events,
             sidecars,
-            slots: Arc::new(Semaphore::new(concurrency.max(1))),
+            slots: Arc::new(Semaphore::new(concurrency)),
+            limit: AtomicUsize::new(concurrency),
             jobs: Mutex::default(),
             next_id: AtomicU32::new(1),
         }
@@ -89,6 +92,25 @@ impl JobRunner {
                 id
             })
             .collect())
+    }
+
+    /// Changes how many jobs run at once. Running jobs finish; jobs started later use the new limit.
+    /// Must be called inside a Tokio runtime.
+    pub fn set_concurrency(&self, concurrency: usize) {
+        let concurrency = concurrency.max(1);
+        let previous = self.limit.swap(concurrency, Ordering::SeqCst);
+        if concurrency > previous {
+            self.slots.add_permits(concurrency - previous);
+        } else if concurrency < previous {
+            let excess = previous - concurrency;
+            let slots = self.slots.clone();
+            tokio::spawn(async move {
+                let excess = u32::try_from(excess).unwrap_or(u32::MAX);
+                if let Ok(permits) = slots.acquire_many_owned(excess).await {
+                    permits.forget();
+                }
+            });
+        }
     }
 
     pub fn cancel(&self, id: JobId) {

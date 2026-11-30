@@ -5,6 +5,7 @@ import JobsPanel from "./components/JobsPanel";
 import CleanPaste from "./screens/CleanPaste";
 import Files from "./screens/Files";
 import Home from "./screens/Home";
+import Settings from "./screens/Settings";
 import { useStore } from "./state/store";
 import type { Screen } from "./state/ui";
 
@@ -13,6 +14,7 @@ const screens: Record<Screen, ComponentType> = {
   files: Files,
   cleanPaste: CleanPaste,
   editor: EditorStub,
+  settings: Settings,
 };
 export default function App() {
   const Current = screens[useStore((state) => state.screen)];

@@ -18,6 +18,8 @@ export const commands = {
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
 	setSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("set_settings", { settings }, options)),
 	engineAvailability: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus[]>("engine_availability", undefined, options),
+	/**  Installed font family names, sorted. The system scan runs once per session. */
+	listFonts: (options?: InvokeOptions) => typedError<string[], ErrorInfo_Serialize>(__TAURI_INVOKE("list_fonts", undefined, options)),
 	openPath: (path: string, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("open_path", { path }, options)),
 	revealPath: (path: string, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("reveal_path", { path }, options)),
 };
@@ -333,6 +335,7 @@ export type MockCommandHandlers = {
     getSettings: () => Settings_Serialize | Promise<Settings_Serialize>,
     setSettings: (args: { settings: Settings_Deserialize }) => null | Promise<null>,
     engineAvailability: () => EngineStatus[] | Promise<EngineStatus[]>,
+    listFonts: () => string[] | Promise<string[]>,
     openPath: (args: { path: string }) => null | Promise<null>,
     revealPath: (args: { path: string }) => null | Promise<null>,
 };
@@ -371,6 +374,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
             case "engine_availability": return mockCommandHandler(mockHandlers.engineAvailability, "engine_availability", args);
+            case "list_fonts": return mockCommandHandler(mockHandlers.listFonts, "list_fonts", args);
             case "open_path": return mockCommandHandler(mockHandlers.openPath, "open_path", args);
             case "reveal_path": return mockCommandHandler(mockHandlers.revealPath, "reveal_path", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);

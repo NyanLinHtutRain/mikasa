@@ -375,3 +375,32 @@ async fn progress_events_are_throttled() {
     assert_eq!(last.status, JobStatus::Done);
     assert_eq!(last.progress, 1.0);
 }
+#[tokio::test(start_paused = true)]
+async fn raising_concurrency_starts_queued_jobs() {
+    let setup = Setup::new(Behavior::Hang, Grouping::PerFile, 1);
+    let ids = setup.start(&["a", "b"]);
+    setup.wait_for(ids[0], JobStatus::Running).await;
+    sleep(Duration::from_millis(50)).await;
+    assert_eq!(setup.job(ids[1]).status, JobStatus::Queued);
+    setup.runner.set_concurrency(2);
+    setup.wait_for(ids[1], JobStatus::Running).await;
+}
+#[tokio::test(start_paused = true)]
+async fn lowering_concurrency_lets_running_jobs_finish_and_limits_later_ones() {
+    let setup = Setup::new(Behavior::Hang, Grouping::PerFile, 2);
+    let running = setup.start(&["a", "b"]);
+    for &id in &running {
+        setup.wait_for(id, JobStatus::Running).await;
+    }
+    setup.runner.set_concurrency(1);
+    let queued = setup.start(&["c", "d"]);
+    setup.runner.cancel(running[0]);
+    setup.wait_for(running[0], JobStatus::Cancelled).await;
+    sleep(Duration::from_millis(50)).await;
+    assert_eq!(setup.job(running[1]).status, JobStatus::Running);
+    assert_eq!(setup.job(queued[0]).status, JobStatus::Queued);
+    setup.runner.cancel(running[1]);
+    setup.wait_for(queued[0], JobStatus::Running).await;
+    sleep(Duration::from_millis(50)).await;
+    assert_eq!(setup.job(queued[1]).status, JobStatus::Queued);
+}
