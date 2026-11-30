@@ -42,3 +42,10 @@ pub fn list_operations(state: State<'_, AppState>, files: Vec<FileInfo>) -> Vec<
 pub fn list_families() -> Vec<FamilyInfo> {
     Family::ALL.into_iter().map(Family::info).collect()
 }
+
+/// Returns the files passed on the command line at launch, once.
+#[tauri::command]
+#[specta::specta]
+pub fn take_startup_files(state: State<'_, AppState>) -> Vec<PathBuf> {
+    state.take_startup_files()
+}

@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import type { StateCreator } from "zustand";
-import { commands, type FileInfo_Serialize } from "../bindings";
+import { commands, events, type FileInfo_Serialize } from "../bindings";
 import type { Store } from "./store";
 
 export type PickerFilter = { name: string; extensions: string[] };
@@ -9,6 +9,7 @@ export type FilesSlice = {
   files: FileInfo_Serialize[];
   addFiles: (files: FileInfo_Serialize[]) => void;
   addPaths: (paths: string[]) => Promise<void>;
+  watchOpenedFiles: () => () => void;
   pickFiles: (filter?: PickerFilter) => Promise<void>;
   removeFile: (path: string) => void;
   clearFiles: () => void;
@@ -39,6 +40,17 @@ export const createFilesSlice: StateCreator<Store, [], [], FilesSlice> = (
     }
     get().addFiles(result.data);
     get().navigate("files");
+  },
+  watchOpenedFiles: () => {
+    const unlisten = events.filesOpened.listen((event) =>
+      get().addPaths(event.payload.paths),
+    );
+    void commands.takeStartupFiles().then((paths) => {
+      if (paths.length) return get().addPaths(paths);
+    });
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
   },
   pickFiles: async (filter) => {
     const paths = await open({

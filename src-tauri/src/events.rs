@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use mikasa_core::jobs::{Job, JobEvents, JobStatus};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -7,6 +9,13 @@ use tauri_specta::Event;
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 #[tauri_specta(event_name = "job:update")]
 pub struct JobUpdate(pub Job);
+
+/// Files another launch of Mikasa passed on the command line.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "files:opened")]
+pub struct FilesOpened {
+    pub paths: Vec<PathBuf>,
+}
 
 pub struct TauriJobEvents(pub AppHandle);
 
