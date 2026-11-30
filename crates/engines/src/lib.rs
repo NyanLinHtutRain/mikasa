@@ -5,6 +5,7 @@ mod ghostscript;
 mod heif;
 mod image;
 mod iwork;
+pub mod libreoffice;
 mod metadata;
 pub mod mupdf;
 pub mod pandoc;

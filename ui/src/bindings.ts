@@ -34,7 +34,7 @@ export const commands = {
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
 	setSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("set_settings", { settings }, options)),
 	aboutInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AboutInfo>("about_info", undefined, options),
-	engineAvailability: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus[]>("engine_availability", undefined, options),
+	engineAvailability: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus_Serialize[]>("engine_availability", undefined, options),
 	/**  Installed font family names, sorted. The system scan runs once per session. */
 	listFonts: (options?: InvokeOptions) => typedError<string[], ErrorInfo_Serialize>(__TAURI_INVOKE("list_fonts", undefined, options)),
 	openPath: (path: string, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("open_path", { path }, options)),
@@ -108,10 +108,20 @@ export type EditorKind = "image" | "media" | "pages";
 /**  External programs an operation can need; crate engines are always present. */
 export type EngineId = "ffmpeg" | "mupdf" | "ghostscript" | "pandoc" | "libreOffice";
 
-export type EngineStatus = {
+export type EngineStatus = EngineStatus_Serialize | EngineStatus_Deserialize;
+
+export type EngineStatus_Deserialize = {
 	id: EngineId,
 	label: string,
 	available: boolean,
+	installUrl?: string | null,
+};
+
+export type EngineStatus_Serialize = {
+	id: EngineId,
+	label: string,
+	available: boolean,
+	installUrl: string | null,
 };
 
 /**  The error shape the UI receives. */
@@ -440,6 +450,8 @@ export type Settings_Deserialize = {
 	cleanHotkey?: string | null,
 	launchAtLogin: boolean,
 	updateCheck: boolean,
+	/**  The LibreOffice `soffice` to use; `None` finds it automatically. Read at startup. */
+	libreOfficePath?: string | null,
 };
 
 export type Settings_Serialize = {
@@ -457,6 +469,8 @@ export type Settings_Serialize = {
 	cleanHotkey: string | null,
 	launchAtLogin: boolean,
 	updateCheck: boolean,
+	/**  The LibreOffice `soffice` to use; `None` finds it automatically. Read at startup. */
+	libreOfficePath: string | null,
 };
 
 /**  A mark drawn in `color` (`#rrggbb`); `size` is the line width or the text height in pixels. */
@@ -539,7 +553,7 @@ export type MockCommandHandlers = {
     getSettings: () => Settings_Serialize | Promise<Settings_Serialize>,
     setSettings: (args: { settings: Settings_Deserialize }) => null | Promise<null>,
     aboutInfo: () => AboutInfo | Promise<AboutInfo>,
-    engineAvailability: () => EngineStatus[] | Promise<EngineStatus[]>,
+    engineAvailability: () => EngineStatus_Serialize[] | Promise<EngineStatus_Serialize[]>,
     listFonts: () => string[] | Promise<string[]>,
     openPath: (args: { path: string }) => null | Promise<null>,
     revealPath: (args: { path: string }) => null | Promise<null>,

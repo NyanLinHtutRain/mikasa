@@ -11,4 +11,5 @@ export const defaultSettings: Settings_Serialize = {
   cleanHotkey: "CommandOrControl+Shift+V",
   launchAtLogin: false,
   updateCheck: false,
+  libreOfficePath: null,
 };

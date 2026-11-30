@@ -19,7 +19,8 @@ export type FieldSpec =
   | { kind: "folder"; key: "outputLocation" }
   | { kind: "font"; key: "cleanFont" }
   | { kind: "hotkey"; key: "cleanHotkey" }
-  | { kind: "concurrency"; key: "concurrency" };
+  | { kind: "concurrency"; key: "concurrency" }
+  | { kind: "program"; key: "libreOfficePath" };
 
 export type FieldGroup = { title: string; fields: FieldSpec[] };
 
@@ -46,7 +47,10 @@ export const settingGroups: FieldGroup[] = [
   },
   {
     title: strings.settingGroups.jobs,
-    fields: [{ kind: "concurrency", key: "concurrency" }],
+    fields: [
+      { kind: "concurrency", key: "concurrency" },
+      { kind: "program", key: "libreOfficePath" },
+    ],
   },
   {
     title: strings.settingGroups.cleanPaste,

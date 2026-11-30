@@ -1,7 +1,7 @@
 use std::fs::{self, File};
 use std::io::Write;
 use std::num::NonZeroUsize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -43,6 +43,8 @@ pub struct Settings {
     pub clean_hotkey: Option<String>,
     pub launch_at_login: bool,
     pub update_check: bool,
+    /// The LibreOffice `soffice` to use; `None` finds it automatically. Read at startup.
+    pub libre_office_path: Option<PathBuf>,
 }
 
 impl Default for Settings {
@@ -58,6 +60,7 @@ impl Default for Settings {
             clean_hotkey: Some("CommandOrControl+Shift+V".into()),
             launch_at_login: false,
             update_check: false,
+            libre_office_path: None,
         }
     }
 }

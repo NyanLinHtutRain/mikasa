@@ -95,6 +95,18 @@ test("the output location uses a picked folder or the original folder", async ()
   );
   await saved({ outputLocation: "nextToOriginal" });
 });
+test("the LibreOffice location saves a chosen program or clears it", async () => {
+  const { saved, user } = await renderSettings();
+  vi.mocked(open).mockResolvedValueOnce("/opt/libreoffice/program/soffice");
+  expect(screen.getByText(strings.findAutomatically)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: strings.chooseProgram }));
+  expect(open).toHaveBeenLastCalledWith({ directory: false });
+  await saved({ libreOfficePath: "/opt/libreoffice/program/soffice" });
+  await user.click(
+    screen.getByRole("button", { name: strings.findAutomatically }),
+  );
+  await saved({ libreOfficePath: null });
+});
 test("the font select lists installed fonts after the system default", async () => {
   const { saved, user } = await renderSettings({ cleanFont: "Missing Font" });
   const select = screen.getByRole("combobox", { name: labels.cleanFont });

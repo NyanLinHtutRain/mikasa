@@ -97,7 +97,8 @@ export const strings = {
   openFile: (name: string) => `Open ${name}`,
   showFileInFolder: (name: string) => `Show ${name} in folder`,
   installEngine: (engines: string) =>
-    `Install ${engines} to run this. Mikasa finds it automatically once it is installed.`,
+    `Install ${engines} to run this, then quit and reopen Mikasa.`,
+  getEngine: (engine: string) => `Get ${engine}`,
   settings: "Settings",
   settingGroups: {
     output: "Output",
@@ -117,6 +118,7 @@ export const strings = {
     cleanHotkey: "Hotkey",
     launchAtLogin: "Launch at login",
     updateCheck: "Check for updates",
+    libreOfficePath: "LibreOffice location",
   } satisfies Record<keyof Settings_Serialize, string>,
   cleanStyles: {
     richText: "Rich text",
@@ -125,6 +127,9 @@ export const strings = {
   } satisfies Record<CleanStyle, string>,
   nextToOriginal: "Next to the original",
   saveNextToOriginal: "Save next to the original",
+  findAutomatically: "Find automatically",
+  chooseProgram: "Choose…",
+  appliesAfterRestart: "Takes effect the next time Mikasa starts.",
   automatic: "Automatic",
   systemDefault: "System default",
   keepTargetSize: "Target app default",
