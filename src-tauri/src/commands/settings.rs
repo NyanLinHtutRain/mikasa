@@ -4,6 +4,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_autostart::ManagerExt;
 
 use super::blocking;
+use crate::hotkey;
 use crate::state::AppState;
 
 #[tauri::command]
@@ -28,8 +29,16 @@ pub async fn set_settings(
         });
     }
     let dir = state.settings_dir.clone();
+    let previous_hotkey = state.settings().clean_hotkey.clone();
     let saved = settings.clone();
     blocking(move || {
+        if previous_hotkey != saved.clean_hotkey {
+            hotkey::replace(
+                &app,
+                previous_hotkey.as_deref(),
+                saved.clean_hotkey.as_deref(),
+            )?;
+        }
         apply_launch_at_login(&app, saved.launch_at_login).map_err(|error| ErrorInfo {
             code: "launchAtLoginFailed".into(),
             message: "Mikasa could not change launch at login. Check your system's login items and try again.".into(),

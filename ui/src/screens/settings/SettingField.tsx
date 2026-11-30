@@ -8,6 +8,7 @@ import {
 } from "../../bindings";
 import type { SettingKey } from "../../state/settings";
 import { strings } from "../../strings";
+import DesktopShortcutNote from "./DesktopShortcutNote";
 import type { FieldSpec } from "./fields";
 import HotkeyRecorder from "./HotkeyRecorder";
 import styles from "./SettingField.module.css";
@@ -95,6 +96,7 @@ export default function SettingField({ field, settings, onChange }: Props) {
             value={settings.cleanHotkey}
             onChange={(value) => onChange("cleanHotkey", value)}
           />
+          <DesktopShortcutNote />
         </Labelled>
       );
     case "concurrency":

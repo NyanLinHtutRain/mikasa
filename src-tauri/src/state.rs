@@ -1,5 +1,6 @@
 use std::error::Error;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use mikasa_core::catalog::ConversionTable;
@@ -12,6 +13,7 @@ use tauri::{AppHandle, Manager};
 use crate::clipboard::SystemClipboard;
 use crate::events::TauriJobEvents;
 use crate::paths::SessionPaths;
+use crate::platform::Native;
 
 pub struct AppState {
     pub registry: Arc<Registry>,
@@ -23,6 +25,8 @@ pub struct AppState {
     pub clipboard: SystemClipboard,
     pub session_paths: Arc<SessionPaths>,
     pub fonts: OnceLock<Vec<String>>,
+    pub platform: Native,
+    pub paste_guide_shown: AtomicBool,
     startup_files: Mutex<Vec<PathBuf>>,
 }
 
@@ -52,6 +56,8 @@ impl AppState {
             clipboard: SystemClipboard::default(),
             session_paths: Arc::default(),
             fonts: OnceLock::new(),
+            platform: Native,
+            paste_guide_shown: AtomicBool::new(false),
             startup_files: Mutex::default(),
         })
     }

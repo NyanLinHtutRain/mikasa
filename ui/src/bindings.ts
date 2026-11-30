@@ -9,6 +9,8 @@ import { mockIPC as __TAURI_MOCK_IPC } from "@tauri-apps/api/mocks";
 export const commands = {
 	/**  Cleans the clipboard in place without pasting. */
 	cleanClipboard: (options?: InvokeOptions) => __TAURI_INVOKE<CleanDone>("clean_clipboard", undefined, options),
+	/**  Whether the Clean Paste hotkey can paste for the user on this system. */
+	pasteSupport: (options?: InvokeOptions) => __TAURI_INVOKE<PasteSupport>("paste_support", undefined, options),
 	/**  Identifies the files the user added and remembers them as selected. */
 	inspectFiles: (paths: string[], options?: InvokeOptions) => typedError<FileInfo_Serialize[], ErrorInfo_Serialize>(__TAURI_INVOKE("inspect_files", { paths }, options)),
 	listOperations: (files: FileInfo_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<ListedOperation_Serialize[]>("list_operations", { files }, options),
@@ -267,6 +269,13 @@ export type OptionValues = { [key in string]: OptionValue };
 
 export type OutputLocation = "nextToOriginal" | { folder: string };
 
+/**  Whether Mikasa can send the paste keystroke to the focused app. */
+export type PasteSupport = "ready" | 
+/**  macOS without Accessibility permission. */
+"needsPermission" | 
+/**  Linux on Wayland, or without a display Mikasa can reach. */
+"unavailable";
+
 export type Platform = "macos" | "windows" | "linux";
 
 export type Settings = Settings_Serialize | Settings_Deserialize;
@@ -351,6 +360,7 @@ function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload:
 /** A handler for each generated command, keyed by its `commands` accessor. */
 export type MockCommandHandlers = {
     cleanClipboard: () => CleanDone | Promise<CleanDone>,
+    pasteSupport: () => PasteSupport | Promise<PasteSupport>,
     inspectFiles: (args: { paths: string[] }) => FileInfo_Serialize[] | Promise<FileInfo_Serialize[]>,
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
     listFamilies: () => FamilyInfo[] | Promise<FamilyInfo[]>,
@@ -393,6 +403,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
     return __TAURI_MOCK_IPC((cmd, args) => {
         switch (cmd) {
             case "clean_clipboard": return mockCommandHandler(mockHandlers.cleanClipboard, "clean_clipboard", args);
+            case "paste_support": return mockCommandHandler(mockHandlers.pasteSupport, "paste_support", args);
             case "inspect_files": return mockCommandHandler(mockHandlers.inspectFiles, "inspect_files", args);
             case "list_operations": return mockCommandHandler(mockHandlers.listOperations, "list_operations", args);
             case "list_families": return mockCommandHandler(mockHandlers.listFamilies, "list_families", args);

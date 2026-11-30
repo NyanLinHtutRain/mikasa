@@ -15,7 +15,9 @@ mod cli;
 mod clipboard;
 mod commands;
 mod events;
+mod hotkey;
 mod paths;
+mod platform;
 mod state;
 mod tray;
 mod windows;
@@ -26,6 +28,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             clean::clean_clipboard,
+            clean::paste_support,
             files::inspect_files,
             files::list_operations,
             files::list_families,
@@ -89,6 +92,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(hotkey::plugin())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,
@@ -97,13 +101,23 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app);
             let state = AppState::new(app.handle())?;
-            let launch_at_login = state.settings().launch_at_login;
+            let settings = state.settings();
             app.manage(state);
             let cwd = std::env::current_dir()?;
             cli::handle_first_launch(app.handle(), cli::parse(std::env::args_os(), &cwd));
             tray::create(app.handle())?;
-            if let Err(error) = settings::apply_launch_at_login(app.handle(), launch_at_login) {
+            if let Err(error) =
+                settings::apply_launch_at_login(app.handle(), settings.launch_at_login)
+            {
                 log::warn!("could not apply launch at login: {error}");
+            }
+            if let Err(error) =
+                hotkey::replace(app.handle(), None, settings.clean_hotkey.as_deref())
+            {
+                log::warn!(
+                    "could not register the Clean Paste hotkey: {:?}",
+                    error.details
+                );
             }
             log::info!("Mikasa {} started", app.package_info().version);
             Ok(())
