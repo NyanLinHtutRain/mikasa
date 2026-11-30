@@ -77,4 +77,12 @@ export const strings = {
   pressKeys: "Press the keys…",
   hotkeyOff: "Off",
   turnOffHotkey: "Turn off hotkey",
+  about: "About",
+  version: (version: string) => `Version ${version}`,
+  licenseNote:
+    "Mikasa is free software under the GNU General Public License, version 3.",
+  license: "GPL-3.0 license",
+  projectPage: "Project page",
+  thirdPartyNotices: "Third-party notices",
+  linkFailed: "Mikasa could not open the link. Try again from your browser.",
 };

@@ -20,6 +20,29 @@ pub struct EngineStatus {
     pub available: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AboutInfo {
+    pub version: String,
+    pub repository: String,
+    pub notices: String,
+}
+
+const THIRD_PARTY_NOTICES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/resources/THIRD_PARTY.md"
+));
+
+#[tauri::command]
+#[specta::specta]
+pub fn about_info(app: AppHandle) -> AboutInfo {
+    AboutInfo {
+        version: app.package_info().version.to_string(),
+        repository: env!("CARGO_PKG_REPOSITORY").into(),
+        notices: THIRD_PARTY_NOTICES.into(),
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn engine_availability(state: State<'_, AppState>) -> Vec<EngineStatus> {

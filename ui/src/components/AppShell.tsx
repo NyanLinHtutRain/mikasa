@@ -32,6 +32,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
             {strings.settings}
           </button>
         )}
+        {screen !== "about" && (
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => navigate("about")}
+          >
+            {strings.about}
+          </button>
+        )}
         <button
           type="button"
           className={styles.button}
