@@ -1,3 +1,4 @@
+mod edit;
 mod heif;
 #[path = "../common/jobs.rs"]
 mod jobs;

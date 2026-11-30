@@ -2,6 +2,7 @@
 pub mod ffmpeg;
 mod heif;
 mod image;
+pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
 mod raw;
@@ -9,11 +10,14 @@ mod svg;
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::operations::{Registry, convert};
 use std::sync::Arc;
+
+pub use image::{ImagePreview, preview as image_preview};
 /// Adds every engine's conversions and tools to `registry`.
 pub fn register_all(registry: &mut Registry) {
     let mut table = ConversionTable::default();
     image::add_conversions(&mut table);
     pdfwrite::add_conversions(&mut table);
+    mupdf::add_conversions(&mut table);
     ffmpeg::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);
