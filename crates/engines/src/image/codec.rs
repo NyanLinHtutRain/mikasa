@@ -35,6 +35,7 @@ pub fn encode(
         _ => encode_with_image(image, format, quality)?,
     };
     if let Some(metadata) = metadata {
+        // A failed write keeps the image valid without metadata.
         exif::write(metadata, &mut bytes, format, image.dimensions());
     }
     Ok(bytes)
