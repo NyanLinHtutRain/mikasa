@@ -5,6 +5,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::output::OutputPlanner;
 use crate::settings::Settings;
+use crate::sidecar::Sidecars;
 
 use super::job::JobStatus;
 use super::progress::Tracker;
@@ -14,6 +15,7 @@ pub struct JobContext {
     tracker: Arc<Tracker>,
     planner: Arc<OutputPlanner>,
     settings: Arc<Settings>,
+    sidecars: Arc<Sidecars>,
 }
 
 impl JobContext {
@@ -21,11 +23,13 @@ impl JobContext {
         tracker: Arc<Tracker>,
         planner: Arc<OutputPlanner>,
         settings: Arc<Settings>,
+        sidecars: Arc<Sidecars>,
     ) -> Self {
         Self {
             tracker,
             planner,
             settings,
+            sidecars,
         }
     }
 
@@ -43,6 +47,10 @@ impl JobContext {
 
     pub fn settings(&self) -> &Settings {
         &self.settings
+    }
+
+    pub fn sidecars(&self) -> &Sidecars {
+        &self.sidecars
     }
 
     /// Reports how far the job is, from 0 to 1, and what it is doing now.
@@ -92,6 +100,7 @@ impl JobContext {
                 output_folder.to_path_buf(),
             ))),
             Arc::new(Settings::default()),
+            Arc::new(Sidecars::new(output_folder.to_path_buf())),
         )
     }
 }

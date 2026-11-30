@@ -2,6 +2,7 @@
 node_modules/
 /dist/
 /src-tauri/binaries/
+/src-tauri/resources/THIRD_PARTY.md
 /src-tauri/gen/
 *.log
 .DS_Store

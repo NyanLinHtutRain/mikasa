@@ -48,7 +48,7 @@ npm run dev             # starts the app with hot reload
 
 ## Sidecars
 
-`scripts/sidecars.json` is the single list of bundled tools. Each entry has a name, version, license, source-code URL, and per-target download URL with SHA-256 checksum (or a `build` recipe where no official binary exists).
+`scripts/sidecars.json` is the single list of bundled tools. Each entry has a name, version, license, source-code URL, and per-target download URL with SHA-256 checksum (or `"build"` where no usable prebuilt binary exists; those targets get an empty stub, which counts as missing at runtime). Pass `--target <triple>` to fetch for another platform.
 
 `scripts/fetch-sidecars.mjs` downloads, verifies checksums, and places binaries at `src-tauri/binaries/<name>-<rust-target-triple>[.exe]`, the layout Tauri's `externalBin` expects. It also writes the third-party notices file bundled with the app.
 

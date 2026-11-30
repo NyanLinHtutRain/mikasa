@@ -10,6 +10,7 @@ use crate::errors::{ErrorInfo, OpError};
 use crate::operations::{Grouping, JobOutput, Operation, OptionValues, Registry};
 use crate::output::{OutputLocation, OutputPlanner};
 use crate::settings::Settings;
+use crate::sidecar::Sidecars;
 
 use super::context::JobContext;
 use super::job::{Job, JobEvents, JobId, JobStatus};
@@ -20,16 +21,23 @@ use super::progress::Tracker;
 pub struct JobRunner {
     registry: Arc<Registry>,
     events: Arc<dyn JobEvents>,
+    sidecars: Arc<Sidecars>,
     slots: Arc<Semaphore>,
     jobs: Mutex<Vec<Arc<Tracker>>>,
     next_id: AtomicU32,
 }
 
 impl JobRunner {
-    pub fn new(registry: Arc<Registry>, events: Arc<dyn JobEvents>, concurrency: usize) -> Self {
+    pub fn new(
+        registry: Arc<Registry>,
+        events: Arc<dyn JobEvents>,
+        sidecars: Arc<Sidecars>,
+        concurrency: usize,
+    ) -> Self {
         Self {
             registry,
             events,
+            sidecars,
             slots: Arc::new(Semaphore::new(concurrency.max(1))),
             jobs: Mutex::default(),
             next_id: AtomicU32::new(1),
@@ -64,7 +72,12 @@ impl JobRunner {
             .map(|inputs| {
                 let tracker = self.track(operation.as_ref(), &inputs, &options);
                 let id = tracker.id();
-                let ctx = JobContext::new(tracker.clone(), planner.clone(), settings.clone());
+                let ctx = JobContext::new(
+                    tracker.clone(),
+                    planner.clone(),
+                    settings.clone(),
+                    self.sidecars.clone(),
+                );
                 tokio::spawn(run(
                     tracker,
                     ctx,
