@@ -22,6 +22,8 @@ pub struct Stream {
     pub codec: String,
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// Bits per sample of lossless audio, for example 24.
+    pub bits: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,6 +43,9 @@ impl MediaInfo {
 
     pub fn audio(&self) -> Option<&Stream> {
         self.first(StreamKind::Audio)
+    }
+    pub fn cover(&self) -> Option<&Stream> {
+        self.first(StreamKind::Cover)
     }
 
     fn first(&self, kind: StreamKind) -> Option<&Stream> {
@@ -107,6 +112,7 @@ struct RawStream {
     codec_name: String,
     width: Option<u32>,
     height: Option<u32>,
+    bits_per_raw_sample: Option<String>,
     #[serde(default)]
     disposition: Disposition,
 }
@@ -132,6 +138,7 @@ impl From<RawStream> for Stream {
             codec: raw.codec_name,
             width: raw.width,
             height: raw.height,
+            bits: raw.bits_per_raw_sample.and_then(|text| text.parse().ok()),
         }
     }
 }
@@ -144,7 +151,7 @@ mod tests {
     fn cover_art_is_not_the_video_stream() {
         let json = r#"{
             "streams": [
-                {"index": 0, "codec_type": "audio", "codec_name": "mp3"},
+                {"index": 0, "codec_type": "audio", "codec_name": "flac", "bits_per_raw_sample": "24"},
                 {"index": 1, "codec_type": "video", "codec_name": "mjpeg", "width": 500, "height": 500,
                  "disposition": {"attached_pic": 1}}
             ],
@@ -154,11 +161,11 @@ mod tests {
         assert_eq!(info.duration, Some(3.5));
         assert_eq!(
             info.audio().map(|stream| stream.codec.as_str()),
-            Some("mp3")
+            Some("flac")
         );
+        assert_eq!(info.streams[0].bits, Some(24));
         assert_eq!(info.video(), None);
-        assert_eq!(info.streams[1].kind, StreamKind::Cover);
-        assert_eq!(info.streams[1].index, 1);
+        assert_eq!(info.cover().map(|stream| stream.index), Some(1));
     }
 
     #[test]
