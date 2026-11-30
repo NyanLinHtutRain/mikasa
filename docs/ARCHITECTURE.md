@@ -142,7 +142,7 @@ One `Settings` struct with serde defaults, stored as JSON in the OS app-config f
 
 ### Errors (`src/errors.rs`)
 
-`OpError` variants: `Unsupported`, `InvalidOptions`, `EngineMissing`, `EngineFailed`, `PasswordRequired`, `WrongPassword`, `Cancelled`, `Io`. Each variant has one user message (NFR-8). The UI receives `{ code, message, details }`.
+`OpError` variants: `Unsupported`, `InvalidOptions`, `EngineMissing`, `EngineFailed`, `PasswordRequired`, `WrongPassword`, `Cancelled`, `FolderNotWritable`, `Io`. Each variant has one user message (NFR-8). The UI receives `{ code, message, details }`.
 
 ## mikasa-clean
 

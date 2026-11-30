@@ -34,7 +34,7 @@ fn check(kind: OptionKind, value: OptionValue) -> Result<OptionValues, OpError> 
 fn error(result: Result<OptionValues, OpError>) -> String {
     match result {
         Err(OpError::InvalidOptions(message)) => message,
-        Ok(values) => panic!("expected an error, got {values:?}"),
+        other => panic!("expected InvalidOptions, got {other:?}"),
     }
 }
 
