@@ -61,6 +61,7 @@ To update a sidecar: change its version, URLs and checksums in `sidecars.json` (
 - Run `npm run check` before pushing.
 - Put small fixtures in `tests/fixtures/`, under 100 KB each. Where possible, generate inputs inside the test instead (for example, create a 16×16 PNG in code).
 - Clean Paste samples: copy real content from the source app, save the clipboard HTML as `crates/clean/tests/samples/<source>-<case>.input.html`, write the expected clean result next to it as `.expected.html`.
+- The Clean Paste speed test (NFR-4) only runs in a release build: `cargo test -p mikasa-clean --release`.
 - Engine tests that need sidecars: mark with `#[ignore = "needs sidecars"]`.
 - UI tests: Vitest with Testing Library. Mock Tauri commands with the helpers in `ui/src/test/`.
 
