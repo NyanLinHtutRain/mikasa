@@ -203,6 +203,8 @@ The media editor is shared by video and audio tools: a player, a timeline (wavef
 | PDF-4 | Add password | Password to open, optional separate owner password with print and copy restrictions. AES-256. |
 | PDF-5 | Remove password | The user enters the current password. Mikasa never tries to crack passwords. |
 
+- Organize pages works on one PDF. Rotate, Delete and Extract act on the selected pages; Save writes all remaining pages in the shown order and Extract writes only the selected ones, both as `report-organized.pdf`. Pages move by drag or with Alt and an arrow key. The organizer cannot show a password-protected PDF and asks the user to remove the password first (PDF-5).
+
 Building a PDF from images is the PDF output of CONV-IMG with *combine*. It is not a separate tool.
 
 ### Metadata (META)

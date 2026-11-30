@@ -89,6 +89,7 @@ export const fields = {
   ),
   order: field("order", "Order", { type: "order" }),
   region: field("region", "Region", { type: "edit", editor: "image" }),
+  pageEdit: field("edit", "Pages", { type: "edit", editor: "pages" }),
 };
 export const operations = {
   toSomething: descriptor("convert.toSomething", "Something", {
@@ -109,6 +110,10 @@ export const operations = {
   crop: descriptor("crop", "Crop", {
     editor: "image",
     options: [fields.region],
+  }),
+  organize: descriptor("pdf.organize", "Organize pages", {
+    editor: "pages",
+    options: [fields.pageEdit],
   }),
 };
 export function listed(
