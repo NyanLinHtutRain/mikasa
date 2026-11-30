@@ -8,6 +8,7 @@ mod metadata;
 pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
+mod qr;
 mod raw;
 mod svg;
 use mikasa_core::catalog::ConversionTable;
@@ -28,4 +29,5 @@ pub fn register_all(registry: &mut Registry) {
     mupdf::register_tools(registry);
     ghostscript::register_tools(registry);
     metadata::register(registry);
+    qr::register(registry);
 }

@@ -2,7 +2,7 @@
 mod codec;
 pub(crate) mod exif;
 pub(crate) mod options;
-mod pixels;
+pub(crate) mod pixels;
 mod preview;
 mod tools;
 use crate::{raw, svg};
@@ -17,7 +17,7 @@ pub use preview::{ImagePreview, preview};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
-pub(crate) use tools::register as register_tools;
+pub(crate) use tools::{blocking, register as register_tools};
 const ENGINE: &str = "image";
 pub(crate) const RASTER: [Format; 8] = [
     Format::Jpg,
