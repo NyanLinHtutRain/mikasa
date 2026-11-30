@@ -95,7 +95,8 @@ impl ConvertEngine for MediaEngine {
             (Vec::new(), streams, info.duration)
         } else {
             let container = Container::of(to).ok_or(OpError::Unsupported)?;
-            let streams = container_args(&info, container, options, keep_metadata)?;
+            let encoding = Encoding::from_options(options);
+            let streams = container_args(&info, container, encoding, keep_metadata)?;
             (Vec::new(), streams, info.duration)
         };
         let mut args = seek;
@@ -108,15 +109,39 @@ impl ConvertEngine for MediaEngine {
     }
 }
 
+/// How streams that are not copied are encoded, and whether each stream may be copied at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Encoding {
+    pub quality: Quality,
+    pub resolution: Resolution,
+    pub copy_video: bool,
+    pub copy_audio: bool,
+}
+impl Encoding {
+    /// The conversion options; the video is copied only at the original resolution.
+    fn from_options(options: &OptionValues) -> Self {
+        let resolution = Resolution::from_options(options);
+        Self {
+            quality: Quality::from_options(options),
+            resolution,
+            copy_video: resolution == Resolution::Original,
+            copy_audio: true,
+        }
+    }
+}
 /// Maps the main video and first audio stream, copying each one `container` can take as it is.
-fn container_args(
+pub(super) fn container_args(
     info: &MediaInfo,
     container: Container,
-    options: &OptionValues,
+    encoding: Encoding,
     keep_metadata: bool,
 ) -> Result<Vec<OsString>, OpError> {
-    let quality = Quality::from_options(options);
-    let resolution = Resolution::from_options(options);
+    let Encoding {
+        quality,
+        resolution,
+        copy_video,
+        copy_audio,
+    } = encoding;
     let video = info.video().zip(container.video);
     if video.is_none() && info.audio().is_none() {
         return Err(OpError::Unsupported);
@@ -124,8 +149,7 @@ fn container_args(
     let mut args = Vec::new();
     if let Some((stream, codec)) = video {
         args.extend(map(stream));
-        let copy = resolution == Resolution::Original
-            && container.video_action(&stream.codec) == Some(Action::Copy);
+        let copy = copy_video && container.video_action(&stream.codec) == Some(Action::Copy);
         if copy {
             args.extend(os_args(&["-c:v", "copy"]));
         } else {
@@ -136,8 +160,8 @@ fn container_args(
     if let Some(stream) = info.audio() {
         args.extend(map(stream));
         args.extend(match container.audio_action(&stream.codec) {
-            Action::Copy => os_args(&["-c:a", "copy"]),
-            Action::Encode(codec) => codec.args(codec.preset_kbps(quality)),
+            Action::Copy if copy_audio => os_args(&["-c:a", "copy"]),
+            _ => container.audio.args(container.audio.preset_kbps(quality)),
         });
     }
     if !keep_metadata {
@@ -183,7 +207,8 @@ mod tests {
     }
 
     fn args(info: &MediaInfo, to: Format, options: &OptionValues, keep: bool) -> String {
-        let args = container_args(info, Container::of(to).unwrap(), options, keep).unwrap();
+        let encoding = Encoding::from_options(options);
+        let args = container_args(info, Container::of(to).unwrap(), encoding, keep).unwrap();
         let args: Vec<_> = args.iter().map(|arg| arg.to_string_lossy()).collect();
         args.join(" ")
     }
@@ -222,7 +247,8 @@ mod tests {
         assert_eq!(mp3, "-map 0:0 -c:a libmp3lame -b:a 128k -f mp3");
         let silent = media(vec![stream(0, StreamKind::Video, "h264")]);
         let container = Container::of(Format::M4a).unwrap();
-        let result = container_args(&silent, container, &OptionValues::default(), true);
+        let encoding = Encoding::from_options(&OptionValues::default());
+        let result = container_args(&silent, container, encoding, true);
         assert!(matches!(result, Err(OpError::Unsupported)));
     }
 
