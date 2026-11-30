@@ -26,6 +26,30 @@ fn defaults_match_requirements() {
 }
 
 #[test]
+fn image_quality_option_defaults_to_the_setting() {
+    use crate::operations::OptionKind;
+    let field = |key: &str| OptionField {
+        key: key.into(),
+        label: key.into(),
+        kind: OptionKind::Number {
+            min: Some(1.0),
+            max: Some(100.0),
+            step: 1.0,
+            unit: None,
+        },
+        default: None,
+        visible_if: None,
+    };
+    let mut fields = [field(IMAGE_QUALITY_OPTION), field("other")];
+    let settings = Settings {
+        image_quality: 60,
+        ..Settings::default()
+    };
+    settings.apply_option_defaults(&mut fields);
+    assert_eq!(fields[0].default, Some(OptionValue::Number(60.0)));
+    assert_eq!(fields[1].default, None);
+}
+#[test]
 fn missing_file_loads_defaults() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(Settings::load(dir.path()), Settings::default());

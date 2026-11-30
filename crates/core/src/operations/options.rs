@@ -79,4 +79,22 @@ impl OptionValues {
     pub fn insert(&mut self, key: impl Into<String>, value: OptionValue) {
         self.0.insert(key.into(), value);
     }
+    pub fn text(&self, key: &str) -> Option<&str> {
+        match self.get(key) {
+            Some(OptionValue::Text(text)) => Some(text),
+            _ => None,
+        }
+    }
+    pub fn number(&self, key: &str) -> Option<f64> {
+        match self.get(key) {
+            Some(OptionValue::Number(number)) => Some(*number),
+            _ => None,
+        }
+    }
+    pub fn flag(&self, key: &str) -> Option<bool> {
+        match self.get(key) {
+            Some(OptionValue::Bool(flag)) => Some(*flag),
+            _ => None,
+        }
+    }
 }

@@ -29,6 +29,7 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 - Options: quality (lossy formats, default from Settings, 85 unless changed), keep transparency (formats that support it; otherwise a background color, default white).
 - **PDF output:** with several images selected, an option chooses *one PDF per image* or *combine into one PDF* (default: combine). Page size: fit to image, A4 or Letter.
 - Animated GIF and WebP input converts the first frame to still formats.
+- EXIF metadata is kept for JPG, PNG and WebP output (FR-35); TIFF, BMP and GIF output carry none. Pictures are turned upright from their EXIF orientation.
 
 ### CONV-VID Video
 

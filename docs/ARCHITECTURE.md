@@ -114,7 +114,7 @@ pub trait Operation: Send + Sync {
 - IDs are stable strings: `convert.png`, `image.resize`, `video.trim`, `pdf.merge`, `meta.edit`, `doc.tidy`.
 - `Registry` holds all operations. `registry.for_files(&[FileInfo])` returns the descriptors the grid shows, already filtered by `accepts`, platform and engine availability.
 - Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names.
-- Engines register their tool operations in `mikasa_engines::register_all(&mut Registry)`.
+- `mikasa_engines::register_all(&mut Registry)` builds the conversion table from every engine's rows, registers the convert operations, and registers the engines' tool operations.
 
 ### Jobs (`src/jobs/`)
 
@@ -129,7 +129,7 @@ pub trait Operation: Send + Sync {
 
 ### Settings (`src/settings.rs`)
 
-One `Settings` struct with serde defaults, stored as JSON in the OS app-config folder. Unknown or invalid fields fall back to defaults instead of failing. The app loads it once and passes snapshots to jobs.
+One `Settings` struct with serde defaults, stored as JSON in the OS app-config folder. Unknown or invalid fields fall back to defaults instead of failing. The app loads it once and passes snapshots to jobs. Options whose default follows a setting (image quality) get it from `Settings::apply_option_defaults`, both when operations are listed and when a job starts.
 
 ### Sidecars (`src/sidecar.rs`)
 

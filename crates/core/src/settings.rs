@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use specta::Type;
 
+use crate::operations::{OptionField, OptionValue};
 use crate::output::OutputLocation;
 
 #[cfg(test)]
@@ -14,6 +15,8 @@ mod tests;
 
 const FILE_NAME: &str = "settings.json";
 const TEMP_FILE_NAME: &str = "settings.json.tmp";
+/// The option whose default is `Settings::image_quality`.
+pub const IMAGE_QUALITY_OPTION: &str = "imageQuality";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -82,6 +85,14 @@ impl Settings {
         fs::rename(&temp, dir.join(FILE_NAME))
     }
 
+    /// Fills in the defaults of options that follow a setting.
+    pub fn apply_option_defaults(&self, fields: &mut [OptionField]) {
+        for field in fields.iter_mut() {
+            if field.key == IMAGE_QUALITY_OPTION {
+                field.default = Some(OptionValue::Number(f64::from(self.image_quality)));
+            }
+        }
+    }
     pub fn job_concurrency(&self) -> usize {
         match self.concurrency {
             Some(count) => count.max(1) as usize,
