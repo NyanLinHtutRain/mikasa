@@ -1,6 +1,7 @@
 //! Clean Paste: turns messy clipboard HTML or text into clean structure. Pure, no I/O.
 
 mod dom;
+mod markdown;
 mod normalize;
 mod parse;
 mod render;
@@ -18,6 +19,7 @@ pub enum Style {
     #[default]
     RichText,
     PlainText,
+    Markdown,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -34,18 +36,23 @@ pub struct Output {
     /// Only set for rich text output.
     pub html: Option<String>,
     pub text: String,
+    /// Only set for Markdown output.
+    pub markdown: Option<String>,
 }
 
 pub fn clean(input: Input, options: &Options) -> Output {
     let nodes = match input {
         Input::Html(html) => parse::html(&sanitize::html(&source::fix(&html))),
+        Input::Text(text) if markdown::is_markdown(&text) => {
+            parse::html(&sanitize::html(&markdown::to_html(&text)))
+        }
         Input::Text(text) => parse::text(&text),
     };
     let nodes = normalize::run(nodes);
-    let html = (options.style == Style::RichText).then(|| render::html(&nodes, options));
     Output {
-        html,
+        html: (options.style == Style::RichText).then(|| render::html(&nodes, options)),
         text: render::text(&nodes),
+        markdown: (options.style == Style::Markdown).then(|| render::markdown(&nodes)),
     }
 }
 
@@ -61,7 +68,67 @@ mod tests {
         };
         let output = clean(Input::Html("<p><b>Hi</b></p>".into()), &options);
         assert_eq!(output.html, None);
+        assert_eq!(output.markdown, None);
         assert_eq!(output.text, "Hi");
+    }
+
+    #[test]
+    fn markdown_style_returns_markdown_and_text() {
+        let options = Options {
+            style: Style::Markdown,
+            font: Some("Inter".into()),
+            ..Options::default()
+        };
+        let output = clean(
+            Input::Html("<h1 style=\"color:red\">Hi</h1><p><b>there</b></p>".into()),
+            &options,
+        );
+        assert_eq!(output.html, None);
+        assert_eq!(output.markdown.as_deref(), Some("# Hi\n\n**there**"));
+        assert_eq!(output.text, "Hi\n\nthere");
+    }
+
+    #[test]
+    fn markdown_text_becomes_rich_text() {
+        let output = clean(
+            Input::Text(
+                "## Steps\n\n1. Run `make`\n2. Read **all** of [it](https://x.org)\n\n```\nok\n```"
+                    .into(),
+            ),
+            &Options::default(),
+        );
+        assert_eq!(
+            output.html.as_deref(),
+            Some(
+                "<h2>Steps</h2>\n<ol><li>Run <code>make</code></li><li>Read <strong>all</strong> of <a href=\"https://x.org\">it</a></li></ol>\n<pre><code>ok\n</code></pre>"
+            )
+        );
+    }
+
+    #[test]
+    fn markdown_text_drops_unsafe_links() {
+        let output = clean(
+            Input::Text("# Hi\n\n[bad](javascript:alert(1)) <img src=x onerror=y>".into()),
+            &Options::default(),
+        );
+        assert_eq!(
+            output.html.as_deref(),
+            Some("<h1>Hi</h1>\n<p>bad &lt;img src=x onerror=y&gt;</p>")
+        );
+    }
+
+    #[test]
+    fn font_wraps_rich_output_from_markdown_text() {
+        let options = Options {
+            font: Some("Georgia".into()),
+            font_size: Some(12.0),
+            ..Options::default()
+        };
+        let output = clean(Input::Text("# Hi".into()), &options);
+        assert_eq!(
+            output.html.as_deref(),
+            Some("<div style=\"font-family: 'Georgia'; font-size: 12pt\"><h1>Hi</h1></div>")
+        );
     }
 
     #[test]
