@@ -46,6 +46,14 @@ fn naming_patterns() {
         ),
         (
             &report,
+            Naming::Page {
+                number: 3,
+                format: Format::Png,
+            },
+            "report-page3.png",
+        ),
+        (
+            &report,
             Naming::Combined {
                 suffix: "merged",
                 format: Format::Pdf,

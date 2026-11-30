@@ -40,6 +40,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             jobs::list_jobs,
             jobs::answer_password,
             preview::preview_image,
+            preview::pdf_page_count,
+            preview::pdf_thumbnail,
             settings::get_settings,
             settings::set_settings,
             system::about_info,

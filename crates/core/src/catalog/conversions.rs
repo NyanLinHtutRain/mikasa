@@ -20,6 +20,24 @@ pub trait ConvertEngine: Send + Sync {
         options: &OptionValues,
         output: &Path,
     ) -> Result<(), OpError>;
+
+    /// True when converting to `to` writes one file per page through `convert_pages`.
+    fn writes_pages(&self, _to: Format) -> bool {
+        false
+    }
+
+    /// Writes one file per page into `folder` and returns each page number with its file, in order.
+    async fn convert_pages(
+        &self,
+        _ctx: &JobContext,
+        _input: &Path,
+        _from: Format,
+        _to: Format,
+        _options: &OptionValues,
+        _folder: &Path,
+    ) -> Result<Vec<(u32, PathBuf)>, OpError> {
+        Err(OpError::Unsupported)
+    }
 }
 
 /// An engine that joins several files, in order, into one file written exactly to `output`.

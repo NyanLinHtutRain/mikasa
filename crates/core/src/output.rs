@@ -34,6 +34,8 @@ pub enum Naming {
     },
     /// `report.pdf` → `report-part1.pdf`
     Part { index: u32, format: Format },
+    /// `report.pdf` page 3 → `report-page3.png`
+    Page { number: u32, format: Format },
     /// First input `report.pdf` → `report-merged.pdf`
     Combined {
         suffix: &'static str,
@@ -50,6 +52,7 @@ impl Naming {
                 base.push(format!("-{suffix}"));
             }
             Naming::Part { index, .. } => base.push(format!("-part{index}")),
+            Naming::Page { number, .. } => base.push(format!("-page{number}")),
         }
         base
     }
@@ -59,6 +62,7 @@ impl Naming {
             Naming::Converted(format)
             | Naming::Suffixed { format, .. }
             | Naming::Part { format, .. }
+            | Naming::Page { format, .. }
             | Naming::Combined { format, .. } => format,
         }
     }

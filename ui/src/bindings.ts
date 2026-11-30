@@ -25,6 +25,9 @@ export const commands = {
 	answerPassword: (id: JobId, password: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("answer_password", { id, password }, options),
 	/**  Writes a downscaled upright copy of a selected image for the image editor. */
 	previewImage: (path: string, options?: InvokeOptions) => typedError<ImagePreview, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_image", { path }, options)),
+	pdfPageCount: (path: string, options?: InvokeOptions) => typedError<number, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_page_count", { path }, options)),
+	/**  Renders a thumbnail of one PDF page into the cache folder; unchanged files reuse it. */
+	pdfThumbnail: (path: string, page: number, options?: InvokeOptions) => typedError<string, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_thumbnail", { path, page }, options)),
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
 	setSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("set_settings", { settings }, options)),
 	aboutInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AboutInfo>("about_info", undefined, options),
@@ -439,6 +442,8 @@ export type MockCommandHandlers = {
     listJobs: () => Job_Serialize[] | Promise<Job_Serialize[]>,
     answerPassword: (args: { id: JobId; password: string }) => void | Promise<void>,
     previewImage: (args: { path: string }) => ImagePreview | Promise<ImagePreview>,
+    pdfPageCount: (args: { path: string }) => number | Promise<number>,
+    pdfThumbnail: (args: { path: string; page: number }) => string | Promise<string>,
     getSettings: () => Settings_Serialize | Promise<Settings_Serialize>,
     setSettings: (args: { settings: Settings_Deserialize }) => null | Promise<null>,
     aboutInfo: () => AboutInfo | Promise<AboutInfo>,
@@ -484,6 +489,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "list_jobs": return mockCommandHandler(mockHandlers.listJobs, "list_jobs", args);
             case "answer_password": return mockCommandHandler(mockHandlers.answerPassword, "answer_password", args);
             case "preview_image": return mockCommandHandler(mockHandlers.previewImage, "preview_image", args);
+            case "pdf_page_count": return mockCommandHandler(mockHandlers.pdfPageCount, "pdf_page_count", args);
+            case "pdf_thumbnail": return mockCommandHandler(mockHandlers.pdfThumbnail, "pdf_thumbnail", args);
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
             case "about_info": return mockCommandHandler(mockHandlers.aboutInfo, "about_info", args);

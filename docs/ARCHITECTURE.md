@@ -84,7 +84,7 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 ### Catalog (`src/catalog/`)
 
 - `formats.rs`: the `Format` enum (Jpg, Png, Heic, Mp4, Pdf, Docx ...) and `Family` enum (Image, Video, Audio, Pdf, Document, Slides, Spreadsheet, Subtitle, Archive). Each format has a stable id, label, extensions, MIME types and family.
-- `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support. A row can also name a combine engine that joins several inputs into one file, such as images into one PDF.
+- `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support. A row can also name a combine engine that joins several inputs into one file, such as images into one PDF. The last step's engine can write one file per page instead, such as PDF pages to PNG.
 
 ### Detection (`src/detect.rs`)
 
@@ -204,7 +204,7 @@ Only one engine does each job. If you think a second engine is needed for a form
 | `image/` | Raster conversions, resize, rotate, compress, editor apply (crop, adjust, annotate, redact), collage |
 | `heif/`, `raw/`, `svg/` | Decoders and encoders that feed `image/` |
 | `pdfwrite/` | Images to PDF |
-| `ffmpeg/` | Probe, progress parser, `presets.rs`, video and audio conversions and tools, previews, waveform, subtitles |
+| `ffmpeg/` | Probe, progress parser, `presets.rs`, `containers.rs` (stream copy or re-encode per output container), video and audio conversions and tools, previews, waveform, subtitles |
 | `mupdf/` | PDF rendering, extraction, page operations, passwords |
 | `ghostscript/` | PDF compress, PDF/A |
 | `pandoc/` | Document conversions |
