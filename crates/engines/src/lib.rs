@@ -10,6 +10,7 @@ pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
 mod pptx;
+mod qr;
 mod raw;
 mod svg;
 use mikasa_core::catalog::ConversionTable;
@@ -30,6 +31,8 @@ pub fn register_all(registry: &mut Registry) {
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);
     mupdf::register_tools(registry);
+    ffmpeg::register_tools(registry);
     ghostscript::register_tools(registry);
     metadata::register(registry);
+    qr::register(registry);
 }

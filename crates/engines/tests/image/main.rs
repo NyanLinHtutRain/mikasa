@@ -6,6 +6,7 @@ mod heif;
 mod jobs;
 mod metadata;
 mod pdf;
+mod qr;
 mod raw;
 mod support;
 mod svg;

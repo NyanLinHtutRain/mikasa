@@ -17,6 +17,7 @@ pdf-writer = { workspace = true }
 rawler = { workspace = true }
 resvg = { workspace = true }
 roxmltree = { workspace = true }
+rxing = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
@@ -25,5 +26,6 @@ tokio-util = { workspace = true }
 webp = { workspace = true }
 zip = { workspace = true, features = ["deflate-flate2"] }
 [dev-dependencies]
+rxing = { workspace = true, features = ["encoders"] }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
