@@ -73,6 +73,8 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 Scanned PDFs without a text layer give empty text output; the job says so.
 DOCX and XLSX jobs say their result is best effort and should be checked against the PDF.
 
+Markdown and EPUB are made from MuPDF's HTML of the PDF through pandoc. Headings are text larger than the body text, and bulleted lines become lists. A PDF without any text fails with a message suggesting JPG or PNG instead.
+
 ### CONV-DOC Documents
 
 | | Formats |
@@ -113,6 +115,9 @@ All slide conversions need LibreOffice except Keynote, which uses the preview PD
 |---|---|
 | Input | SRT, VTT, ASS/SSA |
 | Output | SRT, VTT, TXT (dialogue only, no timestamps) |
+
+- Italic and bold carry over; font color carries over to SRT only. ASS positioning and other styling are dropped.
+- TXT has one line per subtitle line, without cue numbers or styling tags.
 
 ### CONV-ARC Archives
 
