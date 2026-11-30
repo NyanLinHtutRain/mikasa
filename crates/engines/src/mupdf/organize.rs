@@ -1,5 +1,5 @@
 use super::document::Document;
-use super::failed;
+use super::{failed, script};
 use async_trait::async_trait;
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::FileInfo;
@@ -11,7 +11,6 @@ use mikasa_core::operations::{
     OptionKind, OptionValues,
 };
 use mikasa_core::output::Naming;
-use std::io::Write;
 
 const EDIT: &str = "edit";
 const SCRIPT: &str = include_str!("organize.js");
@@ -73,8 +72,7 @@ impl Operation for Organize {
         let (document, count) = Document::open(ctx, &input.path).await?;
         let edit = PageEdit::parse(options.get(EDIT), count)?;
         let spec = serde_json::to_string(&edit).map_err(failed)?;
-        let mut script = tempfile::Builder::new().suffix(".js").tempfile()?;
-        script.write_all(SCRIPT.as_bytes())?;
+        let script = script(SCRIPT)?;
         let naming = Naming::Suffixed {
             suffix: "organized",
             format: Format::Pdf,

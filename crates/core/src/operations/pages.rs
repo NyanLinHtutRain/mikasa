@@ -59,4 +59,25 @@ mod tests {
         let pages: Vec<u32> = ranges.iter().flat_map(|range| range.pages(3)).collect();
         assert_eq!(pages, [2, 3]);
     }
+    #[test]
+    fn spaces_around_numbers_and_end_are_allowed() {
+        let ranges = PageRange::parse_list(" 2 - 4 ,6- end ").unwrap();
+        let expected = [
+            PageRange {
+                start: 2,
+                end: Some(4),
+            },
+            PageRange {
+                start: 6,
+                end: None,
+            },
+        ];
+        assert_eq!(ranges, expected);
+    }
+    #[test]
+    fn invalid_lists_are_rejected() {
+        for text in ["", "1,", "0", "3-1", "a", "1-2-3", "-2", "end", "1.5", "+2"] {
+            assert_eq!(PageRange::parse_list(text), None, "{text:?}");
+        }
+    }
 }
