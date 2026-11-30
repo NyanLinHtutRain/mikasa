@@ -1,4 +1,4 @@
-import type { Crop } from "../../bindings";
+import type { Rect } from "../../bindings";
 import { strings } from "../../strings";
 import styles from "../ImageEditor.module.css";
 import {
@@ -11,10 +11,10 @@ import {
 } from "./crop";
 
 type Props = {
-  crop: Crop;
+  crop: Rect;
   size: Size;
   ratio: Ratio;
-  onCrop: (crop: Crop) => void;
+  onCrop: (crop: Rect) => void;
   onRatio: (ratio: Ratio) => void;
 };
 

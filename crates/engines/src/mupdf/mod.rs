@@ -1,6 +1,9 @@
-//! PDF rendering and text extraction with the bundled `mutool`.
+//! PDF rendering, text extraction and page tools with the bundled `mutool`.
 mod document;
+mod merge;
+mod organize;
 mod render;
+mod split;
 
 use crate::image::options;
 use async_trait::async_trait;
@@ -8,10 +11,12 @@ use document::Document;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
-use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues};
+use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues, Registry};
 use mikasa_core::sidecar::Sidecars;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use tempfile::NamedTempFile;
 use tokio_util::sync::CancellationToken;
 
 const ENGINE: &str = "mupdf";
@@ -39,6 +44,12 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
             combine: None,
         });
     }
+}
+
+pub(crate) fn register_tools(registry: &mut Registry) {
+    registry.register(Arc::new(merge::Merge::new()));
+    registry.register(Arc::new(split::Split::new()));
+    registry.register(Arc::new(organize::Organize::new()));
 }
 
 fn image_fields() -> Vec<OptionField> {
@@ -117,6 +128,18 @@ impl ConvertEngine for MupdfEngine {
     }
 }
 
+/// Writes the mutool JavaScript `source` to a temporary `.js` file.
+fn script(source: &str) -> Result<NamedTempFile, OpError> {
+    let mut file = tempfile::Builder::new().suffix(".js").tempfile()?;
+    file.write_all(source.as_bytes())?;
+    Ok(file)
+}
+/// The error for a page choice that selects no page of a document of `count` pages.
+fn no_pages(count: u32) -> OpError {
+    OpError::InvalidOptions(format!(
+        "None of the chosen pages are in this PDF. Choose pages from 1 to {count}."
+    ))
+}
 fn failed(details: impl ToString) -> OpError {
     OpError::EngineFailed {
         engine: ENGINE.into(),

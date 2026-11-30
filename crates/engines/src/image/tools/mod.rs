@@ -1,6 +1,8 @@
-//! The image tools: resize, rotate and flip, compress, and the editor tools crop and adjust.
+//! The image tools: resize, rotate and flip, compress, and the editor tools.
 mod compress;
+mod draw;
 mod edit;
+mod redact;
 mod resize;
 mod rotate;
 
@@ -28,6 +30,8 @@ pub(crate) fn register(registry: &mut Registry) {
         Tool::Compress,
         Tool::Crop,
         Tool::Adjust,
+        Tool::Annotate,
+        Tool::Redact,
     ] {
         registry.register(Arc::new(ImageTool::new(tool)));
     }
@@ -40,6 +44,8 @@ enum Tool {
     Compress,
     Crop,
     Adjust,
+    Annotate,
+    Redact,
 }
 
 impl Tool {
@@ -60,6 +66,8 @@ impl Tool {
                 "SlidersHorizontal",
                 edit::fields(),
             ),
+            Tool::Annotate => ("image.annotate", "Annotate", "PenLine", edit::fields()),
+            Tool::Redact => ("image.redact", "Redact", "EyeOff", edit::fields()),
         };
         OperationDescriptor {
             id: id.into(),
@@ -73,7 +81,10 @@ impl Tool {
         }
     }
     fn is_editor(self) -> bool {
-        matches!(self, Tool::Crop | Tool::Adjust)
+        matches!(
+            self,
+            Tool::Crop | Tool::Adjust | Tool::Annotate | Tool::Redact
+        )
     }
 }
 
@@ -131,12 +142,8 @@ impl ImageTool {
                 .await
             }
             Tool::Compress => compress::run(ctx, source, options).await,
-            Tool::Crop | Tool::Adjust => {
-                let options = options.clone();
-                transform(ctx, source, "edited", move |image| {
-                    edit::apply(image, &options)
-                })
-                .await
+            Tool::Crop | Tool::Adjust | Tool::Annotate | Tool::Redact => {
+                edit::run(ctx, source, options).await
             }
         }
     }

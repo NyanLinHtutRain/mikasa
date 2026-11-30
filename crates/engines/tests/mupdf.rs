@@ -1,4 +1,6 @@
 mod common;
+#[path = "mupdf/merge_split.rs"]
+mod merge_split;
 
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::inspect;
@@ -8,6 +10,7 @@ use mikasa_core::operations::{OptionValue, OptionValues, Registry};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::{Sidecars, Tool};
 use mikasa_engines::mupdf;
+use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -87,12 +90,40 @@ impl Setup {
         assert!(status.success(), "mutool {args:?}");
     }
 
+    fn mutool_output(&self, args: &[&str]) -> String {
+        let output = Command::new(self.sidecars.path(Tool::Mutool))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "mutool {args:?}");
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    /// The text and the `/Rotate` value of each page of `pdf`.
+    fn pages(&self, pdf: &Path) -> Vec<(String, u32)> {
+        let pdf = pdf.to_str().unwrap();
+        let rotations = self.mutool_output(&["pages", pdf]);
+        let rotations = rotations.lines().filter_map(|line| {
+            let value = line.trim().strip_prefix("<Rotate v=\"")?;
+            value.trim_end_matches("\" />").parse::<u32>().ok()
+        });
+        let text = self.mutool_output(&["draw", "-F", "txt", pdf]);
+        let text = text
+            .split("Page ")
+            .skip(1)
+            .map(|page| format!("Page {}", page.trim()));
+        text.zip(rotations).collect()
+    }
+
     fn start(&self, to: Format, input: &Path, options: OptionValues) -> JobId {
-        let operation = format!("convert.{}", to.id());
+        self.start_operation(&format!("convert.{}", to.id()), input, options)
+    }
+
+    fn start_operation(&self, operation: &str, input: &Path, options: OptionValues) -> JobId {
         let settings = Arc::new(Settings::default());
         let mut ids = self
             .runner
-            .start(&operation, vec![inspect(input)], options, settings, None)
+            .start(operation, vec![inspect(input)], options, settings, None)
             .unwrap();
         ids.remove(0)
     }
@@ -116,6 +147,13 @@ impl Setup {
         let job = self.next(JobStatus::Done).await;
         assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
         job.output.unwrap().files
+    }
+
+    async fn organize(&mut self, pdf: &Path, pages: serde_json::Value) -> PathBuf {
+        self.start_operation("pdf.organize", pdf, page_edit(pages));
+        let job = self.next(JobStatus::Done).await;
+        assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
+        job.output.unwrap().files.remove(0)
     }
 
     fn path(&self, name: &str) -> PathBuf {
@@ -242,4 +280,52 @@ async fn thumbnail_fits_the_box_and_counts_pages() {
     let locked = setup.lock(&pdf, "secret");
     let count = mupdf::page_count(&setup.sidecars, &locked, &cancel).await;
     assert!(matches!(count, Err(OpError::PasswordRequired)));
+}
+
+fn page_edit(pages: serde_json::Value) -> OptionValues {
+    let mut options = OptionValues::default();
+    options.insert("edit", OptionValue::Edit(json!({ "pages": pages })));
+    options
+}
+
+#[tokio::test]
+#[ignore = "needs sidecars"]
+async fn organize_reorders_rotates_and_drops_pages() {
+    let mut setup = setup();
+    let pdf = setup.pdf(3);
+    let pages = json!([{ "page": 3, "rotate": 90 }, { "page": 1, "rotate": 0 }]);
+    let organized = setup.organize(&pdf, pages).await;
+    assert_eq!(organized, setup.path("doc-organized.pdf"));
+    let expected = [("Page 3".to_string(), 90), ("Page 1".to_string(), 0)];
+    assert_eq!(setup.pages(&organized), expected);
+    let pages = json!([{ "page": 1, "rotate": 270 }]);
+    let again = setup.organize(&organized, pages).await;
+    assert_eq!(setup.pages(&again), [("Page 3".to_string(), 0)]);
+}
+
+#[tokio::test]
+#[ignore = "needs sidecars"]
+async fn organize_opens_protected_pdfs_with_the_password() {
+    let mut setup = setup();
+    let pdf = setup.pdf(2);
+    let locked = setup.lock(&pdf, "secret");
+    let pages = json!([{ "page": 2, "rotate": 180 }]);
+    let id = setup.start_operation("pdf.organize", &locked, page_edit(pages));
+    setup.next(JobStatus::WaitingForPassword).await;
+    setup.runner.answer_password(id, "secret".into());
+    let job = setup.next(JobStatus::Done).await;
+    assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
+    let output = &job.output.unwrap().files[0];
+    let opened = setup.mutool_output(&[
+        "draw",
+        "-p",
+        "secret",
+        "-F",
+        "txt",
+        output.to_str().unwrap(),
+    ]);
+    assert!(
+        opened.contains("Page 2") && !opened.contains("Page 1"),
+        "{opened}"
+    );
 }

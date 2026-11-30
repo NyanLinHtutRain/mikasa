@@ -21,6 +21,7 @@ pub use engines::{EngineAvailability, EngineId};
 pub use options::{Choice, OptionField, OptionKind, OptionValue, OptionValues, VisibleIf};
 pub use pages::PageRange;
 pub use registry::{ListedOperation, Registry};
+pub(crate) use validate::is_hex_color;
 
 #[async_trait]
 pub trait Operation: Send + Sync {

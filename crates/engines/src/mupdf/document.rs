@@ -69,9 +69,29 @@ impl<'a> Document<'a> {
             all.extend(["-p".into(), password.into()]);
         }
         all.extend(args);
+        self.mutool(&all, on_line).await
+    }
+
+    /// Runs the JavaScript file `script` on the document; it gets the path, `args`, then the password.
+    pub(super) async fn run_script(
+        &self,
+        script: &Path,
+        args: Vec<OsString>,
+    ) -> Result<(), OpError> {
+        let mut all: Vec<OsString> = vec!["run".into(), script.into(), self.path.into()];
+        all.extend(args);
+        all.extend(self.password.clone().map(OsString::from));
+        self.mutool(&all, None).await
+    }
+
+    async fn mutool(
+        &self,
+        args: &[OsString],
+        on_line: Option<&mut (dyn FnMut(&str) + Send)>,
+    ) -> Result<(), OpError> {
         let result = self
             .sidecars
-            .run(Tool::Mutool, &all, self.cancel, on_line)
+            .run(Tool::Mutool, args, self.cancel, on_line)
             .await;
         match result {
             Err(OpError::EngineFailed { details, .. }) if details.contains(BAD_PASSWORD) => {
@@ -87,6 +107,9 @@ impl<'a> Document<'a> {
 
     pub(super) fn path(&self) -> &Path {
         self.path
+    }
+    pub(super) fn password(&self) -> Option<&str> {
+        self.password.as_deref()
     }
 }
 

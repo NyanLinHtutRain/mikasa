@@ -31,7 +31,12 @@ export const strings = {
   editorPending: "This editor is not available yet. Press Escape to go back.",
   save: "Save",
   editorTabs: "Editing tools",
-  imageTabs: { crop: "Crop", adjust: "Adjust" },
+  imageTabs: {
+    crop: "Crop",
+    adjust: "Adjust",
+    annotate: "Annotate",
+    redact: "Redact",
+  },
   loadingPreview: "Loading preview…",
   aspectRatio: "Aspect ratio",
   freeRatio: "Free",
@@ -47,6 +52,24 @@ export const strings = {
     exposure: "Exposure",
   },
   exposureStops: (stops: string) => `${stops} EV`,
+  annotateTool: "Tool",
+  shapeTools: {
+    text: "Text",
+    rectangle: "Rectangle",
+    arrow: "Arrow",
+    freehand: "Pen",
+  },
+  annotateText: "Text",
+  annotateColor: "Color",
+  annotateSize: "Size (px)",
+  annotateHint:
+    "Drag on the image to draw. For text, type it here, then click where it goes.",
+  redactStyle: "Hide with",
+  redactStyles: { fill: "Black box", blur: "Blur" },
+  redactHint:
+    "Drag over what to hide. The saved copy keeps no metadata or EXIF thumbnail.",
+  addToMiddle: "Add to the middle",
+  undo: "Undo",
   remove: (name: string) => `Remove ${name}`,
   moveUp: (name: string) => `Move ${name} up`,
   moveDown: (name: string) => `Move ${name} down`,
@@ -121,4 +144,19 @@ export const strings = {
   projectPage: "Project page",
   thirdPartyNotices: "Third-party notices",
   linkFailed: "Mikasa could not open the link. Try again from your browser.",
+  organizer: {
+    save: "Save",
+    selection: "Selected pages",
+    rotateLeft: "Rotate left",
+    rotateRight: "Rotate right",
+    remove: "Delete",
+    extract: "Extract to new PDF",
+    hint: "Click or press Space to select pages. Drag a page, or press Alt with an arrow key, to move it.",
+    loading: "Loading pages…",
+    locked:
+      "This PDF is protected by a password. Remove the password with Remove password, then organize the pages.",
+    pages: "Pages",
+    page: (page: number, rotate: number) =>
+      rotate ? `Page ${page}, turned ${rotate}°` : `Page ${page}`,
+  },
 };
