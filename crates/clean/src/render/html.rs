@@ -1,7 +1,10 @@
 use crate::Options;
 use crate::dom::{Element, Node};
 
-const VOID: &[&str] = &["br", "hr", "img"];
+const VOID: &[&str] = &[
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
+    "wbr",
+];
 
 /// Serializes top-level blocks one per line, inside a font wrapper when a font or size is set.
 pub fn html(nodes: &[Node], options: &Options) -> String {
@@ -18,6 +21,15 @@ pub fn html(nodes: &[Node], options: &Options) -> String {
         Some(style) => format!("<div style=\"{style}\">{body}</div>"),
         None => body,
     }
+}
+
+/// Serializes nodes back to HTML exactly as they are, with nothing added between them.
+pub fn fragment(nodes: &[Node]) -> String {
+    let mut out = String::new();
+    for node in nodes {
+        write_node(node, &mut out);
+    }
+    out
 }
 
 fn font_style(options: &Options) -> Option<String> {

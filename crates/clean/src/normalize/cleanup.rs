@@ -65,7 +65,7 @@ fn same_inline(a: &Element, b: &Element) -> bool {
     a.name == b.name && a.attrs == b.attrs && MERGEABLE.contains(&a.name.as_str())
 }
 
-/// `<li><p>text</p></li>` becomes `<li>text</li>`; the same for table cells.
+/// `<li><p>text</p></li>` becomes `<li>text</li>`, also before a nested list; the same for table cells.
 pub fn unwrap_sole_paragraphs(nodes: Vec<Node>) -> Vec<Node> {
     nodes.into_iter().map(unwrap_sole_paragraph).collect()
 }
@@ -76,13 +76,19 @@ fn unwrap_sole_paragraph(node: Node) -> Node {
     };
     let mut children = unwrap_sole_paragraphs(take(&mut element.children));
     if SOLE_PARAGRAPH_HOSTS.contains(&element.name.as_str())
-        && let [Node::Element(only)] = children.as_mut_slice()
-        && only.name == "p"
+        && let Some((Node::Element(first), rest)) = children.split_first_mut()
+        && first.name == "p"
+        && (rest.is_empty() || element.name == "li" && rest.iter().all(is_list))
     {
-        children = take(&mut only.children);
+        let inline = take(&mut first.children);
+        children.splice(..1, inline);
     }
     element.children = children;
     Node::Element(element)
+}
+
+fn is_list(node: &Node) -> bool {
+    node.is_named("ul") || node.is_named("ol")
 }
 
 #[cfg(test)]
@@ -149,6 +155,18 @@ mod tests {
                 "<ul><li><p>a</p></li><li><p>b</p><p>c</p></li></ul>"
             )),
             parse::html("<ul><li>a</li><li><p>b</p><p>c</p></li></ul>")
+        );
+    }
+
+    #[test]
+    fn unwraps_the_paragraph_before_a_nested_list() {
+        assert_eq!(
+            unwrap_sole_paragraphs(parse::html(
+                "<ul><li><p>a</p><ul><li><p>b</p></li></ul></li><li><p>c</p><p>d</p><ol><li>e</li></ol></li></ul>"
+            )),
+            parse::html(
+                "<ul><li>a<ul><li>b</li></ul></li><li><p>c</p><p>d</p><ol><li>e</li></ol></li></ul>"
+            )
         );
     }
 }

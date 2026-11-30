@@ -5,6 +5,7 @@ mod normalize;
 mod parse;
 mod render;
 mod sanitize;
+mod source;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
@@ -37,7 +38,7 @@ pub struct Output {
 
 pub fn clean(input: Input, options: &Options) -> Output {
     let nodes = match input {
-        Input::Html(html) => parse::html(&sanitize::html(&html)),
+        Input::Html(html) => parse::html(&sanitize::html(&source::fix(&html))),
         Input::Text(text) => parse::text(&text),
     };
     let nodes = normalize::run(nodes);

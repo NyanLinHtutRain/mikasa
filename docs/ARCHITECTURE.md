@@ -158,7 +158,7 @@ pub fn clean(input: Input, options: &Options) -> Output;
 Pipeline:
 
 1. **Parse:** HTML with `html5ever`. Plain text is checked for Markdown and rendered with `pulldown-cmark`; plain text that is not Markdown becomes paragraphs.
-2. **Source fixes:** small rule sets for known sources, for example Word `MsoListParagraph` to real lists, the Google Docs `<b style="font-weight:normal">` wrapper, chat UI code-block wrappers and copy buttons.
+2. **Source fixes:** small rule sets for known sources, for example Word `MsoListParagraph` to real lists, the Google Docs `<b style="font-weight:normal">` wrapper, chat UI code-block wrappers and copy buttons. One module per source family (AI chats, Word, Google Docs, Notion) in `src/source/`. They run only when the HTML carries that family's markers, so HTML from other sources reaches the sanitizer unchanged.
 3. **Sanitize:** `ammonia` with an allowlist of structural tags and the attributes `href`, `src`, `alt`, `colspan`, `rowspan`. All `style`, `class`, `id`, `font`, `color` and `bgcolor` are removed.
 4. **Normalize:** unwrap meaningless `span` and `div`, merge adjacent identical inline tags, drop empty elements, fix whitespace and invisible characters (CLEAN-7).
 5. **Render:** clean HTML (with the chosen font as a single wrapper style if set), plain text, and Markdown (via `htmd`).
