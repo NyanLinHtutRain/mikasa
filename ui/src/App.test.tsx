@@ -34,7 +34,12 @@ test("shows the app name and the category tiles", async () => {
 
 test("dropping files and folders adds them and opens the Files screen", async () => {
   const inspectFiles = vi.fn(inspectPaths);
-  mockCommands({ listFamilies: () => families, inspectFiles });
+  mockCommands({
+    listFamilies: () => families,
+    inspectFiles,
+    listOperations: () => [],
+    engineAvailability: () => [],
+  });
   render(<App />);
   await waitFor(() => expect(webview.onDragDrop).not.toBeNull());
   const paths = ["/files/report.txt", "/files/Album"];

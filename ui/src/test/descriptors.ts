@@ -1,0 +1,122 @@
+import type {
+  EngineId,
+  EngineStatus,
+  ListedOperation_Serialize,
+  OperationDescriptor_Serialize,
+  OptionField_Serialize,
+} from "../bindings";
+
+function descriptor(
+  id: string,
+  label: string,
+  rest: Partial<OperationDescriptor_Serialize> = {},
+): OperationDescriptor_Serialize {
+  return {
+    id,
+    group: "tools",
+    label,
+    icon: "File",
+    options: [],
+    editor: null,
+    requires: [],
+    platforms: [],
+    ...rest,
+  };
+}
+function field(
+  key: string,
+  label: string,
+  kind: OptionField_Serialize["kind"],
+  rest: Partial<OptionField_Serialize> = {},
+): OptionField_Serialize {
+  return { key, label, kind, default: null, visibleIf: null, ...rest };
+}
+export const fields = {
+  mode: field(
+    "mode",
+    "Mode",
+    {
+      type: "select",
+      choices: [
+        { value: "preset", label: "Preset" },
+        { value: "target", label: "Target size" },
+      ],
+    },
+    { default: { kind: "text", value: "preset" } },
+  ),
+  quality: field(
+    "quality",
+    "Quality",
+    { type: "number", min: 1, max: 100, step: 1, unit: "%" },
+    {
+      default: { kind: "number", value: 85 },
+      visibleIf: { key: "mode", equals: { kind: "text", value: "preset" } },
+    },
+  ),
+  targetSize: field(
+    "targetSize",
+    "Target size",
+    { type: "fileSize" },
+    {
+      default: { kind: "bytes", value: 2 * 1024 * 1024 },
+      visibleIf: { key: "mode", equals: { kind: "text", value: "target" } },
+    },
+  ),
+  keepMetadata: field(
+    "keepMetadata",
+    "Keep metadata",
+    { type: "toggle" },
+    { default: { kind: "bool", value: true } },
+  ),
+  title: field(
+    "title",
+    "Title",
+    { type: "text" },
+    { default: { kind: "text", value: "Report" } },
+  ),
+  password: field("password", "Password", { type: "password" }),
+  background: field(
+    "background",
+    "Background",
+    { type: "color" },
+    { default: { kind: "text", value: "#ffffff" } },
+  ),
+  pages: field(
+    "pages",
+    "Pages",
+    { type: "pageRanges" },
+    { default: { kind: "text", value: "1-end" } },
+  ),
+  order: field("order", "Order", { type: "order" }),
+  region: field("region", "Region", { type: "edit", editor: "image" }),
+};
+export const operations = {
+  toSomething: descriptor("convert.toSomething", "Something", {
+    group: "convert",
+  }),
+  compress: descriptor("compress", "Compress", {
+    options: [
+      fields.mode,
+      fields.quality,
+      fields.targetSize,
+      fields.keepMetadata,
+    ],
+  }),
+  office: descriptor("office", "Office", {
+    requires: ["libreOffice"],
+    options: [fields.title],
+  }),
+  crop: descriptor("crop", "Crop", {
+    editor: "image",
+    options: [fields.region],
+  }),
+};
+export function listed(
+  descriptor: OperationDescriptor_Serialize,
+  missingEngines: EngineId[] = [],
+): ListedOperation_Serialize {
+  return { descriptor, missingEngines };
+}
+export const engines: EngineStatus[] = [
+  { id: "libreOffice", label: "LibreOffice", available: false },
+];
