@@ -1,7 +1,9 @@
 //! Edit specs the editors build and the engines apply.
 mod draw;
+mod media;
 
 pub use draw::{Point, RedactStyle, Redaction, Shape, ShapeKind};
+pub use media::{MediaRanges, TimeRange};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 

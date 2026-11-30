@@ -2,7 +2,7 @@ use std::error::Error;
 use std::fs;
 
 use log::LevelFilter;
-use mikasa_core::edit::{ImageEdit, PageEdit};
+use mikasa_core::edit::{ImageEdit, MediaRanges, PageEdit};
 use tauri::Manager;
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
@@ -42,6 +42,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             preview::preview_image,
             preview::pdf_page_count,
             preview::pdf_thumbnail,
+            preview::preview_media,
+            preview::media_waveform,
             settings::get_settings,
             settings::set_settings,
             system::about_info,
@@ -52,6 +54,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         ])
         .events(collect_events![JobUpdate, FilesOpened, CleanDone])
         .typ::<ImageEdit>()
+        .typ::<MediaRanges>()
         .typ::<PageEdit>()
         .error_handling(ErrorHandlingMode::Result)
         .mocks()
@@ -107,6 +110,12 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                if let Err(error) = preview::clear_previews(&handle) {
+                    log::warn!("could not clear old previews: {error}");
+                }
+            });
             let state = AppState::new(app.handle())?;
             let settings = state.settings();
             app.manage(state);
