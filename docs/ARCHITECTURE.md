@@ -114,7 +114,7 @@ pub trait Operation: Send + Sync {
 - `OptionField { key, label, kind, default, visible_if }`. Kinds: `Select`, `Number { min, max, step, unit }`, `Toggle`, `Text`, `Password`, `Color`, `FileSize`, `PageRanges`, `Order` (reorderable file list), `Edit` (an `EditSpec` produced by an editor).
 - IDs are stable strings: `convert.png`, `image.resize`, `video.trim`, `pdf.merge`, `meta.edit`, `doc.tidy`.
 - `Registry` holds all operations. `registry.for_files(&[FileInfo])` returns the descriptors the grid shows, already filtered by `accepts`, platform and engine availability.
-- Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names. Its `descriptor_for` lists only the options of rows that convert the selected files, so the SVG width shows only when an SVG is selected. When several files are selected and their rows share a combine engine, it adds a *Combine into one <format>* toggle (default on); with the toggle on, the operation runs as one Combined job named after the first file (`photo-combined.pdf`).
+- Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names. Its `descriptor_for` lists only the options of rows that convert the selected files, so the SVG width shows only when an SVG is selected. Its `requires` likewise lists only the user-installed engines those rows' steps need (`ConvertEngine::requires`), so DOCX to PDF shows the LibreOffice note while PNG to PDF does not. When several files are selected and their rows share a combine engine, it adds a *Combine into one <format>* toggle (default on); with the toggle on, the operation runs as one Combined job named after the first file (`photo-combined.pdf`).
 - `mikasa_engines::register_all(&mut Registry)` builds the conversion table from every engine's rows, registers the convert operations, and registers the engines' tool operations.
 
 ### Jobs (`src/jobs/`)
@@ -134,12 +134,12 @@ One `Settings` struct with serde defaults, stored as JSON in the OS app-config f
 
 ### Sidecars (`src/sidecar.rs`)
 
-`Sidecars` resolves each tool's path once at startup (bundled path from the app, or a user override in settings for LibreOffice) and runs it with `tokio::process`:
+`Sidecars` resolves each tool's path once at startup (bundled path from the app; for LibreOffice, the `soffice` that `libreoffice::find_soffice` finds from the settings override, standard install paths or `PATH`) and runs it with `tokio::process`:
 
 - arguments as a list, never through a shell;
 - stdout and stderr streamed, with an optional line parser for progress;
 - killed on cancellation;
-- the last 4 KB of stderr attached to `OpError::EngineFailed` for the Details view.
+- the last 4 KB of stderr attached to `OpError::EngineFailed` for the Details view, or returned by `run_for_log` on success for tools that print what they measured (ffmpeg's loudnorm).
 
 ### Errors (`src/errors.rs`)
 
@@ -208,7 +208,7 @@ Only one engine does each job. If you think a second engine is needed for a form
 | `mupdf/` | PDF rendering, extraction, page operations, passwords |
 | `ghostscript/` | PDF compress, PDF/A |
 | `pandoc/` | Document conversions |
-| `libreoffice/` | Detection, headless conversion runner |
+| `libreoffice/` | Detection, headless conversion runner (a fresh user profile per job, so jobs run in parallel; 10-minute limit) |
 | `sheets/` | Spreadsheet read and write |
 | `archive/` | Create and extract |
 | `pptx/` | PDF pages to PPTX |

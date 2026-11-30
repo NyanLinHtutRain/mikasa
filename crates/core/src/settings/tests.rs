@@ -23,6 +23,7 @@ fn defaults_match_requirements() {
     );
     assert!(!settings.launch_at_login);
     assert!(!settings.update_check);
+    assert_eq!(settings.libre_office_path, None);
 }
 
 #[test]
@@ -73,6 +74,7 @@ fn round_trip() {
         clean_hotkey: None,
         launch_at_login: true,
         update_check: true,
+        libre_office_path: Some(PathBuf::from("/opt/libreoffice/program/soffice")),
     };
     settings.save(dir.path()).unwrap();
     assert_eq!(Settings::load(dir.path()), settings);

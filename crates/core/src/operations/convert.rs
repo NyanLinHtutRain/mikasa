@@ -222,20 +222,32 @@ impl Operation for ConvertOperation {
         &self.descriptor
     }
 
-    /// Only the options of rows that convert the selected files, and the combine toggle
-    /// when several selected files can be joined.
+    /// Only the options and engines of rows that convert the selected files, and the
+    /// combine toggle when several selected files can be joined.
     fn descriptor_for(&self, files: &[FileInfo]) -> OperationDescriptor {
         let rows = self.table.rows_to(self.output).filter(|row| {
             files
                 .iter()
                 .any(|file| file.format.is_some_and(|from| row.inputs.contains(&from)))
         });
-        let mut options = merged_options(rows);
+        let rows: Vec<&ConversionRow> = rows.collect();
+        let mut options = merged_options(rows.iter().copied());
         if files.len() > 1 && self.combiner(files).is_some() {
             options.insert(0, combine_field(self.output));
         }
+        let mut requires = Vec::new();
+        for engine in rows
+            .iter()
+            .flat_map(|row| &row.steps)
+            .filter_map(|step| step.engine.requires())
+        {
+            if !requires.contains(&engine) {
+                requires.push(engine);
+            }
+        }
         OperationDescriptor {
             options,
+            requires,
             ..self.descriptor.clone()
         }
     }

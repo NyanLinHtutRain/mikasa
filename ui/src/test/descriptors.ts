@@ -1,6 +1,6 @@
 import type {
   EngineId,
-  EngineStatus,
+  EngineStatus_Serialize,
   ListedOperation_Serialize,
   OperationDescriptor_Serialize,
   OptionField_Serialize,
@@ -131,6 +131,11 @@ export function listed(
 ): ListedOperation_Serialize {
   return { descriptor, missingEngines };
 }
-export const engines: EngineStatus[] = [
-  { id: "libreOffice", label: "LibreOffice", available: false },
+export const engines: EngineStatus_Serialize[] = [
+  {
+    id: "libreOffice",
+    label: "LibreOffice",
+    available: false,
+    installUrl: "https://www.libreoffice.org/download/",
+  },
 ];

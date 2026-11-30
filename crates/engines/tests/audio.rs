@@ -3,6 +3,8 @@ mod common;
 mod jobs;
 #[path = "common/media.rs"]
 mod media;
+#[path = "audio/tools.rs"]
+mod tools;
 
 use media::{args, convert, entries, ffmpeg, probe, titles};
 use mikasa_core::catalog::Format;

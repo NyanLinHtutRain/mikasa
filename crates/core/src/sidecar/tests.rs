@@ -39,6 +39,25 @@ fn ffmpeg_needs_ffprobe_too() {
     assert!(!engines.is_available(EngineId::Mupdf));
 }
 
+#[test]
+fn libreoffice_is_available_once_soffice_is_found() {
+    let sidecars = Sidecars::new(PathBuf::new());
+    assert!(!sidecars.availability().is_available(EngineId::LibreOffice));
+    let sidecars = sidecars.with_soffice(Some(PathBuf::from("/opt/soffice")));
+    assert!(sidecars.availability().is_available(EngineId::LibreOffice));
+}
+
+#[tokio::test]
+async fn running_soffice_without_libreoffice_reports_it_missing() {
+    let result = Sidecars::new(PathBuf::new())
+        .run_soffice(&[], &CancellationToken::new())
+        .await;
+    assert!(matches!(
+        result,
+        Err(OpError::EngineMissing(EngineId::LibreOffice))
+    ));
+}
+
 #[tokio::test]
 async fn stub_tool_reports_missing_engine() {
     let dir = tempfile::tempdir().unwrap();
@@ -62,7 +81,7 @@ mod unix {
         script: &str,
         cancel: &CancellationToken,
         on_line: Option<&mut (dyn FnMut(&str) + Send)>,
-    ) -> Result<(), OpError> {
+    ) -> Result<String, OpError> {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("tool.sh");
         fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
@@ -110,6 +129,17 @@ mod unix {
             .status()
             .unwrap();
         assert!(!alive.success(), "process {pid} is still running");
+    }
+
+    #[tokio::test]
+    async fn success_returns_the_end_of_stderr() {
+        let log = sh(
+            "echo out; echo measured >&2",
+            &CancellationToken::new(),
+            None,
+        )
+        .await;
+        assert_eq!(log.unwrap(), "measured\n");
     }
 
     #[tokio::test]

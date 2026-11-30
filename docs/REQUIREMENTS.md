@@ -44,7 +44,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 | FR-11 | Grid contents come from the backend operation registry. The UI holds no format or operation lists. |
 | FR-12 | Operations with options open an options panel before running. Options have sensible defaults, so the user can press **Start** right away. |
 | FR-13 | Operations that need a visual editor (crop, redact, annotate, trim, page organize) open that editor instead of the options panel. |
-| FR-14 | An operation that needs an engine that is not installed (only LibreOffice can be missing) is shown with an "Install LibreOffice" note instead of a Start button. |
+| FR-14 | An operation that needs an engine that is not installed (only LibreOffice can be missing) is shown with an "Install LibreOffice" note and a link to libreoffice.org instead of a Start button. |
 
 ### Jobs
 
@@ -88,7 +88,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 |---|---|
 | FR-50 | Mikasa has a tray (menu bar) icon with: Open Mikasa, Clean clipboard, Quit. |
 | FR-51 | Closing the main window keeps the app running in the tray so the hotkey keeps working. Quit exits fully. |
-| FR-52 | Settings: output location, keep metadata, default image quality, job concurrency, Clean Paste style, font and hotkey, launch at login, update check. |
+| FR-52 | Settings: output location, keep metadata, default image quality, job concurrency, LibreOffice location (found automatically unless set), Clean Paste style, font and hotkey, launch at login, update check. |
 | FR-53 | Update check is off by default. When enabled, it checks GitHub Releases at most once a day and asks before installing. |
 
 ## Non-functional requirements

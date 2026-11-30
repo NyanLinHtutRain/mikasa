@@ -41,6 +41,7 @@ impl Container {
                 Format::Opus => ("opus", None, A::Opus, &[], &["opus"]),
                 Format::Aiff => ("aiff", None, A::PcmBe, &[], &["pcm_s16be", "pcm_s24be"]),
                 Format::Wma => ("asf", None, A::Wma, &[], WMA),
+                Format::Alac => ("ipod", None, A::Alac, &[], &["alac"]),
                 _ => return None,
             };
         Some(Container {

@@ -16,12 +16,10 @@ use std::ffi::OsString;
 use tokio_util::sync::CancellationToken;
 pub(crate) use tools::register_tools;
 
-const BASE_ARGS: [&str; 8] = [
+const BASE_ARGS: [&str; 6] = [
     "-hide_banner",
     "-nostdin",
     "-y",
-    "-loglevel",
-    "error",
     "-nostats",
     "-progress",
     "pipe:1",
@@ -33,9 +31,34 @@ pub async fn run(
     args: &[OsString],
     duration: Option<f64>,
     cancel: &CancellationToken,
-    mut on_progress: impl FnMut(f32) + Send,
+    on_progress: impl FnMut(f32) + Send,
 ) -> Result<(), OpError> {
-    let mut full: Vec<OsString> = BASE_ARGS.iter().map(OsString::from).collect();
+    run_at("error", sidecars, args, duration, cancel, on_progress)
+        .await
+        .map(drop)
+}
+
+/// Like `run` at the info log level, returning the end of the log, where filters print what they measured.
+pub(crate) async fn run_for_log(
+    sidecars: &Sidecars,
+    args: &[OsString],
+    duration: Option<f64>,
+    cancel: &CancellationToken,
+    on_progress: impl FnMut(f32) + Send,
+) -> Result<String, OpError> {
+    run_at("info", sidecars, args, duration, cancel, on_progress).await
+}
+
+async fn run_at(
+    level: &str,
+    sidecars: &Sidecars,
+    args: &[OsString],
+    duration: Option<f64>,
+    cancel: &CancellationToken,
+    mut on_progress: impl FnMut(f32) + Send,
+) -> Result<String, OpError> {
+    let mut full = os_args(&BASE_ARGS);
+    full.extend(os_args(&["-loglevel", level]));
     full.extend_from_slice(args);
     let mut on_line = |line: &str| {
         if let Some(fraction) = progress::fraction(line, duration) {
@@ -43,7 +66,7 @@ pub async fn run(
         }
     };
     sidecars
-        .run(Tool::Ffmpeg, &full, cancel, Some(&mut on_line))
+        .run_for_log(Tool::Ffmpeg, &full, cancel, Some(&mut on_line))
         .await
 }
 

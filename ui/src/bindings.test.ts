@@ -13,6 +13,7 @@ const settings: Settings_Serialize = {
   cleanHotkey: "CommandOrControl+Shift+V",
   launchAtLogin: false,
   updateCheck: false,
+  libreOfficePath: null,
 };
 
 test("typed commands reach the backend through IPC", async () => {

@@ -50,7 +50,8 @@ impl Registry {
                 if !runs_here || !op.accepts(files) {
                     return None;
                 }
-                let missing_engines: Vec<EngineId> = descriptor
+                let listed = op.descriptor_for(files);
+                let missing_engines: Vec<EngineId> = listed
                     .requires
                     .iter()
                     .copied()
@@ -63,7 +64,7 @@ impl Registry {
                     return None;
                 }
                 Some(ListedOperation {
-                    descriptor: op.descriptor_for(files),
+                    descriptor: listed,
                     missing_engines,
                 })
             })
