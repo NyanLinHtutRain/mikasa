@@ -13,9 +13,12 @@ crate-type = ["rlib"]
 tauri-build = { workspace = true }
 
 [dependencies]
+clipboard-rs = { workspace = true }
 fontdb = { workspace = true }
 log = { workspace = true }
+mikasa-clean = { path = "../crates/clean" }
 mikasa-core = { path = "../crates/core" }
+mikasa-engines = { path = "../crates/engines" }
 serde = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }
@@ -23,8 +26,11 @@ tauri = { workspace = true }
 tauri-plugin-autostart = { workspace = true }
 tauri-plugin-dialog = { workspace = true }
 tauri-plugin-log = { workspace = true }
+tauri-plugin-notification = { workspace = true }
 tauri-plugin-opener = { workspace = true }
 tauri-plugin-single-instance = { workspace = true }
 tauri-specta = { workspace = true }
+tokio = { workspace = true, features = ["time"] }
+tokio-util = { workspace = true }
 [dev-dependencies]
 tempfile = { workspace = true }

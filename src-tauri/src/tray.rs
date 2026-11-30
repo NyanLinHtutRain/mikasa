@@ -2,6 +2,7 @@ use tauri::AppHandle;
 use tauri::menu::{Menu, MenuEvent, MenuItem};
 use tauri::tray::TrayIconBuilder;
 
+use crate::commands::clean;
 use crate::windows;
 
 const OPEN: &str = "open";
@@ -13,8 +14,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         app,
         &[
             &MenuItem::with_id(app, OPEN, "Open Mikasa", true, None::<&str>)?,
-            // TODO(#20): enable once the clipboard can be cleaned
-            &MenuItem::with_id(app, CLEAN_CLIPBOARD, "Clean clipboard", false, None::<&str>)?,
+            &MenuItem::with_id(app, CLEAN_CLIPBOARD, "Clean clipboard", true, None::<&str>)?,
             &MenuItem::with_id(app, QUIT, "Quit", true, None::<&str>)?,
         ],
     )?;
@@ -32,6 +32,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 fn on_menu_event(app: &AppHandle, event: MenuEvent) {
     match event.id.as_ref() {
         OPEN => windows::show_main(app),
+        CLEAN_CLIPBOARD => clean::clean_in_background(app),
         QUIT => app.exit(0),
         _ => {}
     }

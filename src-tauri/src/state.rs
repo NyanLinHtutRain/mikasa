@@ -9,6 +9,7 @@ use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Sidecars;
 use tauri::{AppHandle, Manager};
 
+use crate::clipboard::SystemClipboard;
 use crate::events::TauriJobEvents;
 use crate::paths::SessionPaths;
 
@@ -18,6 +19,8 @@ pub struct AppState {
     settings: RwLock<Arc<Settings>>,
     pub settings_dir: PathBuf,
     pub engines: EngineAvailability,
+    pub sidecars: Arc<Sidecars>,
+    pub clipboard: SystemClipboard,
     pub session_paths: Arc<SessionPaths>,
     pub fonts: OnceLock<Vec<String>>,
     startup_files: Mutex<Vec<PathBuf>>,
@@ -45,6 +48,8 @@ impl AppState {
             settings: RwLock::new(settings),
             settings_dir,
             engines: sidecars.availability(),
+            sidecars,
+            clipboard: SystemClipboard::default(),
             session_paths: Arc::default(),
             fonts: OnceLock::new(),
             startup_files: Mutex::default(),

@@ -262,14 +262,15 @@ macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses D-Bus 
 ### Clean Paste flow
 
 1. Hotkey (`tauri-plugin-global-shortcut`) or tray item fires.
-2. `clipboard.rs` reads HTML, then RTF, then text (`clipboard-rs`). RTF-only content goes through pandoc to HTML.
+2. `clipboard.rs` reads HTML, then RTF, then text (`clipboard-rs`). Blank formats are skipped. RTF-only content goes through pandoc to HTML (`mikasa-engines` `pandoc::rtf_to_html`).
 3. `mikasa_clean::clean` runs.
-4. `clipboard.rs` writes HTML and plain text, or text only.
+4. `clipboard.rs` writes HTML and plain text, or text only (the Markdown style writes Markdown as text). If the result has no text, the clipboard is left unchanged.
 5. For the hotkey, `platform.paste()` sends the paste keystroke.
+6. `clean:done` carries the notice. For the tray item and `--clean-clipboard`, the notice is also shown as a system notification (`tauri-plugin-notification`), since the window may be hidden.
 
 ### Plugins
 
-`dialog`, `opener` (open, reveal), `global-shortcut`, `single-instance` (pass CLI files to the running app), `autostart`, `updater`, `log`, `drag`.
+`dialog`, `opener` (open, reveal), `notification` (Clean Paste notices), `global-shortcut`, `single-instance` (pass CLI files to the running app), `autostart`, `updater`, `log`, `drag`.
 
 ### Security
 

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-use crate::clipboard;
+use crate::commands::clean;
 use crate::events::FilesOpened;
 use crate::state::AppState;
 use crate::windows;
@@ -33,7 +33,7 @@ pub fn parse(args: impl Iterator<Item = OsString>, cwd: &Path) -> CliCommand {
 pub fn handle_first_launch(app: &AppHandle, command: CliCommand) {
     match command {
         CliCommand::Open(paths) => app.state::<AppState>().set_startup_files(paths),
-        CliCommand::CleanClipboard => clipboard::clean_clipboard(app),
+        CliCommand::CleanClipboard => clean::clean_in_background(app),
     }
 }
 
@@ -48,7 +48,7 @@ pub fn handle_second_instance(app: &AppHandle, args: Vec<String>, cwd: String) {
             }
             windows::show_main(app);
         }
-        CliCommand::CleanClipboard => clipboard::clean_clipboard(app),
+        CliCommand::CleanClipboard => clean::clean_in_background(app),
     }
 }
 
