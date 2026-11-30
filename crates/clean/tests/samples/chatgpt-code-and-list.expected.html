@@ -1,0 +1,8 @@
+<h3>Reading a file</h3>
+<p>Use <code>open</code> with a <strong>context manager</strong>:</p>
+<pre><code>with open("notes.txt") as f:
+    text = f.read()
+</code></pre>
+<p>Why it helps:</p>
+<ul><li>The file is <em>always</em> closed.</li><li>Errors still show up.<ul><li>Even inside loops.</li></ul></li></ul>
+<ol><li>Open</li><li>Read</li></ol>
