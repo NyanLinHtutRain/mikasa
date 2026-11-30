@@ -139,6 +139,13 @@ One **Compress** tool per family, shared options:
 | COMP-AUD | Audio | Re-encode at a lower bitrate. |
 | COMP-PDF | PDF | Downsample images and recompress. Text stays sharp. |
 
+COMP-IMG details:
+
+- Presets set the quality of JPG, WebP, HEIC and AVIF output: High quality 85, Balanced 70, Small 50. Small also shrinks the longest side to 1920 px.
+- PNG, TIFF, BMP and GIF have no quality setting, so only downscaling makes them smaller. When an output is not smaller than the original, the job says so and suggests Small, a target size or another output format.
+- Target size first searches quality from 95 down to 40 at full size, then scales the image down at quality 40 (to 5% of each side at most). The output is the largest one that fits. When even the smallest attempt is too big, the job keeps it and reports the size it reached.
+- Output is named `photo-compressed.<ext>`.
+
 ### Image tools
 
 | ID | Tool | Options |
@@ -151,6 +158,11 @@ One **Compress** tool per family, shared options:
 | IMG-6 | Redact | Image editor: draw boxes that are filled solid black (or blur) and burned into the pixels. Redacted output never keeps the original pixels or EXIF thumbnail. |
 | IMG-7 | Collage | Several images into one: grid, row or column layout, spacing, background color, output format. |
 | IMG-8 | Read QR code | Detects QR codes (and common barcodes) in the image and shows the decoded text with a Copy button. No output file. |
+
+Resize, Rotate and flip, and Compress work on JPG, PNG, WebP, HEIC, TIFF, AVIF, BMP and GIF and keep the format (Compress can change it). Animated GIF and WebP keep only the first frame, as in conversions. Resize and Rotate save JPG, WebP, HEIC and AVIF at the image quality from Settings. EXIF follows the metadata setting.
+
+- Resize keeps the aspect ratio by fitting the image inside the width and height, enlarging when the box is bigger. No side may pass 16384 px. Output is named `photo-resized.<ext>`.
+- Rotate and flip names outputs `photo-rotated.<ext>` or `photo-flipped.<ext>`.
 
 The image editor combines crop, adjust, annotate and redact in one view with tabs, so a user can do several in one save.
 

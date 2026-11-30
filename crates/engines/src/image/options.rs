@@ -2,7 +2,9 @@ use super::pixels;
 use crate::svg;
 use image::Rgb;
 use mikasa_core::catalog::Format;
-use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues, VisibleIf};
+use mikasa_core::operations::{
+    Choice, OptionField, OptionKind, OptionValue, OptionValues, VisibleIf,
+};
 use mikasa_core::settings::{IMAGE_QUALITY_OPTION, Settings};
 const KEEP_TRANSPARENCY: &str = "keepTransparency";
 const BACKGROUND: &str = "background";
@@ -43,10 +45,7 @@ impl Encoding {
 /// The options shown for converting to `output`.
 pub fn fields(output: Format) -> Vec<OptionField> {
     let mut fields = Vec::new();
-    if matches!(
-        output,
-        Format::Jpg | Format::Webp | Format::Heic | Format::Avif
-    ) {
+    if has_quality(output) {
         fields.push(field(
             IMAGE_QUALITY_OPTION,
             "Quality",
@@ -79,6 +78,13 @@ pub fn fields(output: Format) -> Vec<OptionField> {
     }
     fields.push(background);
     fields
+}
+/// True for outputs whose encoder takes a quality setting.
+pub fn has_quality(format: Format) -> bool {
+    matches!(
+        format,
+        Format::Jpg | Format::Webp | Format::Heic | Format::Avif
+    )
 }
 /// The chosen pixel width for SVG input; `None` uses the SVG's own size.
 pub fn svg_width(options: &OptionValues) -> Option<u32> {
@@ -131,4 +137,28 @@ pub fn field(
         default,
         visible_if: None,
     }
+}
+/// A select field of `(value, label)` choices, starting on `default`.
+pub fn select(key: &str, label: &str, choices: &[(&str, &str)], default: &str) -> OptionField {
+    let choices = choices
+        .iter()
+        .map(|(value, label)| Choice {
+            value: (*value).into(),
+            label: (*label).into(),
+        })
+        .collect();
+    field(
+        key,
+        label,
+        OptionKind::Select { choices },
+        Some(OptionValue::Text(default.into())),
+    )
+}
+/// `field`, shown only while the option `key` is `equals`.
+pub fn shown_when(mut field: OptionField, key: &str, equals: &str) -> OptionField {
+    field.visible_if = Some(VisibleIf {
+        key: key.into(),
+        equals: OptionValue::Text(equals.into()),
+    });
+    field
 }

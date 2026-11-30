@@ -9,7 +9,7 @@ use mikasa_core::catalog::{
 };
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
-use mikasa_core::operations::{Choice, OptionField, OptionKind, OptionValue, OptionValues};
+use mikasa_core::operations::{OptionField, OptionValues};
 use page::PageSize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -38,18 +38,8 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
     }
 }
 fn page_size_field() -> OptionField {
-    let choices = [("fit", "Fit to image"), ("a4", "A4"), ("letter", "Letter")]
-        .map(|(value, label)| Choice {
-            value: value.into(),
-            label: label.into(),
-        })
-        .to_vec();
-    options::field(
-        PAGE_SIZE,
-        "Page size",
-        OptionKind::Select { choices },
-        Some(OptionValue::Text("fit".into())),
-    )
+    let choices = [("fit", "Fit to image"), ("a4", "A4"), ("letter", "Letter")];
+    options::select(PAGE_SIZE, "Page size", &choices, "fit")
 }
 struct PdfEngine;
 #[async_trait]

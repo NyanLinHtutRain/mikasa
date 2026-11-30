@@ -14,4 +14,5 @@ pub fn register_all(registry: &mut Registry) {
     image::add_conversions(&mut table);
     pdfwrite::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
+    image::register_tools(registry);
 }
