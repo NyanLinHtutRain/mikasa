@@ -8,4 +8,6 @@ repository.workspace = true
 [dependencies]
 ammonia = { workspace = true }
 html5ever = { workspace = true }
+htmd = { workspace = true }
 markup5ever_rcdom = { workspace = true }
+pulldown-cmark = { workspace = true }
