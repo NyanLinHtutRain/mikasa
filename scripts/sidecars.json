@@ -74,15 +74,30 @@
       "sourceSha256": "98a5c10cda20c3992cdf76ff6b2a1149c32bd79cc796d3f703230b1185b7e934",
       "homepage": "https://mupdf.com",
       "targets": {
-        "aarch64-apple-darwin": "build",
-        "x86_64-apple-darwin": "build",
+        "aarch64-apple-darwin": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-mutool-1.28.5/mutool-aarch64-apple-darwin",
+          "sha256": "ad6f5cd4f559d846417cf783e601f30d982483e6d542ba4662961c9035de3c65",
+          "archive": "none",
+          "path": "mutool-aarch64-apple-darwin"
+        },
+        "x86_64-apple-darwin": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-mutool-1.28.5/mutool-x86_64-apple-darwin",
+          "sha256": "7e99b096a70ec547fb2c4ebca54e3c3bf7d8fadd0c81dfbe0da304a5378ec3af",
+          "archive": "none",
+          "path": "mutool-x86_64-apple-darwin"
+        },
         "x86_64-pc-windows-msvc": {
           "url": "https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.28.5/mupdf-1.28.5-windows.zip",
           "sha256": "13476a53e84f5527983158acb6442c7853b3cdc022f3b24880780dcfba1fcc99",
           "archive": "zip",
           "path": "mupdf-1.28.5-windows/mutool.exe"
         },
-        "x86_64-unknown-linux-gnu": "build"
+        "x86_64-unknown-linux-gnu": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-mutool-1.28.5/mutool-x86_64-unknown-linux-gnu",
+          "sha256": "e8e0427f8a5598f777697820fe69b5c52e040dcb0db8e9395bbec6d7b951735b",
+          "archive": "none",
+          "path": "mutool-x86_64-unknown-linux-gnu"
+        }
       }
     },
     {
@@ -93,10 +108,25 @@
       "sourceSha256": "caf199e3f233f1290b27d0972d636f66c303355f2353309b7bfddf1edda06b3d",
       "homepage": "https://www.ghostscript.com",
       "targets": {
-        "aarch64-apple-darwin": "build",
-        "x86_64-apple-darwin": "build",
+        "aarch64-apple-darwin": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-gs-10.08.0/gs-aarch64-apple-darwin",
+          "sha256": "243021822c1a94d3b4591f37b5c7d653ef7cd1830e434548f38a73b3cb43c5d4",
+          "archive": "none",
+          "path": "gs-aarch64-apple-darwin"
+        },
+        "x86_64-apple-darwin": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-gs-10.08.0/gs-x86_64-apple-darwin",
+          "sha256": "c806ad42d72ebf63ed6ddd64af3b0adf37f96971a3a87c37c4ac3cc585ea7c59",
+          "archive": "none",
+          "path": "gs-x86_64-apple-darwin"
+        },
         "x86_64-pc-windows-msvc": "build",
-        "x86_64-unknown-linux-gnu": "build"
+        "x86_64-unknown-linux-gnu": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-gs-10.08.0/gs-x86_64-unknown-linux-gnu",
+          "sha256": "4d47affaf3e98c752d3dcdb7d66f1cebbb3f3992fe60c73e5d8f91fab7ab2457",
+          "archive": "none",
+          "path": "gs-x86_64-unknown-linux-gnu"
+        }
       }
     },
     {
