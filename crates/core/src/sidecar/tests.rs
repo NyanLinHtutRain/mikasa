@@ -81,7 +81,7 @@ mod unix {
         script: &str,
         cancel: &CancellationToken,
         on_line: Option<&mut (dyn FnMut(&str) + Send)>,
-    ) -> Result<(), OpError> {
+    ) -> Result<String, OpError> {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("tool.sh");
         fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
@@ -129,6 +129,17 @@ mod unix {
             .status()
             .unwrap();
         assert!(!alive.success(), "process {pid} is still running");
+    }
+
+    #[tokio::test]
+    async fn success_returns_the_end_of_stderr() {
+        let log = sh(
+            "echo out; echo measured >&2",
+            &CancellationToken::new(),
+            None,
+        )
+        .await;
+        assert_eq!(log.unwrap(), "measured\n");
     }
 
     #[tokio::test]
