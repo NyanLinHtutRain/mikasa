@@ -142,6 +142,8 @@ mod tests {
             width: None,
             height: None,
             bits,
+            sample_rate: None,
+            channels: None,
         }
     }
 

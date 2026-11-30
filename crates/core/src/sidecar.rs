@@ -100,6 +100,19 @@ impl Sidecars {
         cancel: &CancellationToken,
         on_line: Option<&mut (dyn FnMut(&str) + Send)>,
     ) -> Result<(), OpError> {
+        self.run_for_log(tool, args, cancel, on_line)
+            .await
+            .map(drop)
+    }
+
+    /// Like `run`, returning the last 4 KB of stderr, where some tools print what they measured.
+    pub async fn run_for_log(
+        &self,
+        tool: Tool,
+        args: &[OsString],
+        cancel: &CancellationToken,
+        on_line: Option<&mut (dyn FnMut(&str) + Send)>,
+    ) -> Result<String, OpError> {
         if !self.is_available(tool) {
             return Err(OpError::EngineMissing(tool.engine()));
         }
@@ -113,7 +126,7 @@ async fn run_program(
     args: &[OsString],
     cancel: &CancellationToken,
     on_line: Option<&mut (dyn FnMut(&str) + Send)>,
-) -> Result<(), OpError> {
+) -> Result<String, OpError> {
     let mut child = Command::new(program)
         .args(args)
         .stdin(Stdio::null())
@@ -139,12 +152,13 @@ async fn run_program(
         return Err(OpError::Cancelled);
     };
     let (status, tail) = outcome?;
+    let tail = String::from_utf8_lossy(&tail).into_owned();
     if status.success() {
-        Ok(())
+        Ok(tail)
     } else {
         Err(OpError::EngineFailed {
             engine: name.to_string(),
-            details: String::from_utf8_lossy(&tail).into_owned(),
+            details: tail,
         })
     }
 }

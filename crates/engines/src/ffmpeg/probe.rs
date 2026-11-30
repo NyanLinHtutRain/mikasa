@@ -24,6 +24,9 @@ pub struct Stream {
     pub height: Option<u32>,
     /// Bits per sample of lossless audio, for example 24.
     pub bits: Option<u32>,
+    /// Audio samples per second, for example 44100.
+    pub sample_rate: Option<u32>,
+    pub channels: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -113,6 +116,8 @@ struct RawStream {
     width: Option<u32>,
     height: Option<u32>,
     bits_per_raw_sample: Option<String>,
+    sample_rate: Option<String>,
+    channels: Option<u32>,
     #[serde(default)]
     disposition: Disposition,
 }
@@ -139,6 +144,8 @@ impl From<RawStream> for Stream {
             width: raw.width,
             height: raw.height,
             bits: raw.bits_per_raw_sample.and_then(|text| text.parse().ok()),
+            sample_rate: raw.sample_rate.and_then(|text| text.parse().ok()),
+            channels: raw.channels,
         }
     }
 }
@@ -151,7 +158,8 @@ mod tests {
     fn cover_art_is_not_the_video_stream() {
         let json = r#"{
             "streams": [
-                {"index": 0, "codec_type": "audio", "codec_name": "flac", "bits_per_raw_sample": "24"},
+                {"index": 0, "codec_type": "audio", "codec_name": "flac", "bits_per_raw_sample": "24",
+                 "sample_rate": "44100", "channels": 2},
                 {"index": 1, "codec_type": "video", "codec_name": "mjpeg", "width": 500, "height": 500,
                  "disposition": {"attached_pic": 1}}
             ],
@@ -164,6 +172,8 @@ mod tests {
             Some("flac")
         );
         assert_eq!(info.streams[0].bits, Some(24));
+        assert_eq!(info.streams[0].sample_rate, Some(44100));
+        assert_eq!(info.streams[0].channels, Some(2));
         assert_eq!(info.video(), None);
         assert_eq!(info.cover().map(|stream| stream.index), Some(1));
     }

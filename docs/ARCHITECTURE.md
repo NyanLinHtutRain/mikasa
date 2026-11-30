@@ -139,7 +139,7 @@ One `Settings` struct with serde defaults, stored as JSON in the OS app-config f
 - arguments as a list, never through a shell;
 - stdout and stderr streamed, with an optional line parser for progress;
 - killed on cancellation;
-- the last 4 KB of stderr attached to `OpError::EngineFailed` for the Details view.
+- the last 4 KB of stderr attached to `OpError::EngineFailed` for the Details view, or returned by `run_for_log` on success for tools that print what they measured (ffmpeg's loudnorm).
 
 ### Errors (`src/errors.rs`)
 

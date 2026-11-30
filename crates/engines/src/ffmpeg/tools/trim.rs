@@ -62,7 +62,7 @@ impl Operation for Trim {
     }
 }
 
-fn kept(ranges: &[TimeRange]) -> Result<TimeRange, OpError> {
+pub(super) fn kept(ranges: &[TimeRange]) -> Result<TimeRange, OpError> {
     match ranges {
         [range] => Ok(*range),
         [] => Err(OpError::InvalidOptions(

@@ -1,4 +1,5 @@
-//! Video tools that work on the media editor's marks: trim, split and snapshot.
+//! Video and audio tools; most work on the media editor's marks.
+mod audio;
 mod cut;
 mod snapshot;
 mod split;
@@ -22,6 +23,21 @@ pub(crate) fn register_tools(registry: &mut Registry) {
     registry.register(Arc::new(trim::Trim::new()));
     registry.register(Arc::new(split::Split::new()));
     registry.register(Arc::new(snapshot::Snapshot::new()));
+    audio::register(registry);
+}
+
+/// A tool that runs with `options` and no editor.
+fn plain(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> OperationDescriptor {
+    OperationDescriptor {
+        id: id.into(),
+        group: OperationGroup::Tools,
+        label: label.into(),
+        icon: icon.into(),
+        options,
+        editor: None,
+        requires: Vec::new(),
+        platforms: Vec::new(),
+    }
 }
 
 /// A media editor tool: the editor's marks plus `options`.
@@ -36,23 +52,21 @@ fn descriptor(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> O
         visible_if: None,
     };
     OperationDescriptor {
-        id: id.into(),
-        group: OperationGroup::Tools,
-        label: label.into(),
-        icon: icon.into(),
-        options: [vec![edit], options].concat(),
         editor: Some(EditorKind::Media),
-        requires: Vec::new(),
-        platforms: Vec::new(),
+        ..plain(id, label, icon, [vec![edit], options].concat())
     }
 }
 
 /// The media editor opens one file at a time.
 fn is_one_video(files: &[FileInfo]) -> bool {
-    matches!(files, [file] if file.family == Some(Family::Video))
+    is_one(files, Family::Video)
 }
 
-/// A probed video and the marks the editor saved for it.
+fn is_one(files: &[FileInfo], family: Family) -> bool {
+    matches!(files, [file] if file.family == Some(family))
+}
+
+/// A probed file and the marks the editor saved for it.
 struct Marked {
     info: MediaInfo,
     duration: f64,
