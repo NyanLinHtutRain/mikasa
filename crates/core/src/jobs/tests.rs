@@ -15,6 +15,7 @@ use crate::operations::{
 };
 use crate::output::Naming;
 use crate::settings::Settings;
+use crate::sidecar::Sidecars;
 
 use super::{Job, JobContext, JobEvents, JobId, JobRunner, JobStatus};
 
@@ -153,8 +154,9 @@ impl Setup {
         let mut registry = Registry::default();
         registry.register(fake.clone());
         let events = Arc::new(Recorder::default());
-        let runner = JobRunner::new(Arc::new(registry), events.clone(), concurrency);
         let dir = tempfile::tempdir().unwrap();
+        let sidecars = Arc::new(Sidecars::new(dir.path().to_path_buf()));
+        let runner = JobRunner::new(Arc::new(registry), events.clone(), sidecars, concurrency);
         Self {
             runner,
             fake,

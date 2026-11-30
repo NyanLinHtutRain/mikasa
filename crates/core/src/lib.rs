@@ -5,3 +5,4 @@ pub mod jobs;
 pub mod operations;
 pub mod output;
 pub mod settings;
+pub mod sidecar;
