@@ -63,7 +63,7 @@ impl Registry {
                     return None;
                 }
                 Some(ListedOperation {
-                    descriptor: descriptor.clone(),
+                    descriptor: op.descriptor_for(files),
                     missing_engines,
                 })
             })

@@ -1,8 +1,9 @@
-//! Raster conversions with the `image` and `webp` crates, and libheif through `heif/`.
+//! Raster conversions with the `image` and `webp` crates; HEIF, RAW and SVG input via sibling modules.
 mod codec;
 mod exif;
 mod options;
 mod pixels;
+use crate::{raw, svg};
 use async_trait::async_trait;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
@@ -26,18 +27,23 @@ const RASTER: [Format; 8] = [
 pub(crate) fn add_conversions(table: &mut ConversionTable) {
     let engine: Arc<dyn ConvertEngine> = Arc::new(ImageEngine);
     for output in RASTER {
-        table.add(ConversionRow {
-            inputs: RASTER
-                .into_iter()
-                .filter(|input| *input != output)
-                .collect(),
-            output,
-            steps: vec![Step {
-                engine: engine.clone(),
-                to: output,
-            }],
-            options: options::fields(output),
-        });
+        let raster = RASTER.into_iter().filter(|input| *input != output);
+        let rows = [
+            (raster.collect(), options::fields(output)),
+            (vec![Format::Svg], options::svg_fields(output)),
+            (raw::FORMATS.to_vec(), options::fields(output)),
+        ];
+        for (inputs, options) in rows {
+            table.add(ConversionRow {
+                inputs,
+                output,
+                steps: vec![Step {
+                    engine: engine.clone(),
+                    to: output,
+                }],
+                options,
+            });
+        }
     }
 }
 struct ImageEngine;
@@ -68,7 +74,10 @@ fn convert(
     encoding: &Encoding,
 ) -> Result<Vec<u8>, OpError> {
     let data = fs::read(input)?;
-    let image = codec::decode(&data, from)?;
+    let image = match from {
+        Format::Svg => svg::render(&data, input.parent(), encoding.width)?,
+        _ => codec::decode(&data, from)?,
+    };
     let image = pixels::prepare(image, to, encoding.background);
     let metadata = encoding
         .keep_metadata

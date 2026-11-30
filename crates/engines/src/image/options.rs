@@ -1,10 +1,14 @@
 use super::pixels;
+use crate::svg;
 use image::Rgb;
 use mikasa_core::catalog::Format;
 use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues, VisibleIf};
 use mikasa_core::settings::{IMAGE_QUALITY_OPTION, Settings};
 const KEEP_TRANSPARENCY: &str = "keepTransparency";
 const BACKGROUND: &str = "background";
+const CUSTOM_WIDTH: &str = "customWidth";
+const WIDTH: &str = "width";
+const DEFAULT_WIDTH: f64 = 2048.0;
 const WHITE: &str = "#ffffff";
 /// How one conversion encodes its output, resolved from the job's options and settings.
 pub struct Encoding {
@@ -12,6 +16,8 @@ pub struct Encoding {
     /// `None` keeps transparency; otherwise transparent pixels are laid on this color.
     pub background: Option<Rgb<u8>>,
     pub keep_metadata: bool,
+    /// Pixel width for SVG input, set only when a custom width is on; `None` uses the SVG's size.
+    pub width: Option<u32>,
 }
 impl Encoding {
     pub fn new(options: &OptionValues, to: Format, settings: &Settings) -> Self {
@@ -26,10 +32,14 @@ impl Encoding {
             let hex = options.text(BACKGROUND).unwrap_or(WHITE);
             pixels::parse_color(hex).unwrap_or(Rgb([255, 255, 255]))
         });
+        let width = options
+            .number(WIDTH)
+            .map(|width| width.clamp(1.0, f64::from(svg::MAX_SIDE)) as u32);
         Self {
             quality,
             background,
             keep_metadata: settings.keep_metadata,
+            width,
         }
     }
 }
@@ -71,6 +81,34 @@ pub fn fields(output: Format) -> Vec<OptionField> {
         });
     }
     fields.push(background);
+    fields
+}
+/// [`fields`] plus an output width for SVG input; without one the SVG's own size is used.
+pub fn svg_fields(output: Format) -> Vec<OptionField> {
+    let mut fields = fields(output);
+    fields.push(field(
+        CUSTOM_WIDTH,
+        "Custom width",
+        OptionKind::Toggle,
+        Some(OptionValue::Bool(false)),
+    ));
+    let kind = OptionKind::Number {
+        min: Some(1.0),
+        max: Some(f64::from(svg::MAX_SIDE)),
+        step: 1.0,
+        unit: Some("px".into()),
+    };
+    let mut width = field(
+        WIDTH,
+        "Width",
+        kind,
+        Some(OptionValue::Number(DEFAULT_WIDTH)),
+    );
+    width.visible_if = Some(VisibleIf {
+        key: CUSTOM_WIDTH.into(),
+        equals: OptionValue::Bool(true),
+    });
+    fields.push(width);
     fields
 }
 fn field(key: &str, label: &str, kind: OptionKind, default: Option<OptionValue>) -> OptionField {

@@ -1,5 +1,5 @@
 use super::{exif, failed};
-use crate::heif;
+use crate::{heif, raw};
 use image::codecs::jpeg::JpegEncoder;
 use image::metadata::Orientation;
 use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader};
@@ -13,6 +13,7 @@ pub fn decode(data: &[u8], format: Format) -> Result<DynamicImage, OpError> {
     let (mut image, orientation) = match format {
         Format::Webp => decode_webp(data)?,
         Format::Heic | Format::Avif => (heif::decode(data)?, Orientation::NoTransforms),
+        format if raw::FORMATS.contains(&format) => raw::decode(data)?,
         _ => decode_with_image(data, image_format(format))?,
     };
     image.apply_orientation(orientation);

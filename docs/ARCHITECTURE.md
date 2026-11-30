@@ -99,6 +99,7 @@ Everything in the Convert and Tools groups is an `Operation`.
 ```rust
 pub trait Operation: Send + Sync {
     fn descriptor(&self) -> &OperationDescriptor;
+    fn descriptor_for(&self, files: &[FileInfo]) -> OperationDescriptor; // defaults to descriptor()
     fn accepts(&self, files: &[FileInfo]) -> bool;
     fn grouping(&self) -> Grouping; // PerFile or Combined
     async fn run(&self, ctx: &JobContext, inputs: &[FileInfo], options: &OptionValues)
@@ -113,7 +114,7 @@ pub trait Operation: Send + Sync {
 - `OptionField { key, label, kind, default, visible_if }`. Kinds: `Select`, `Number { min, max, step, unit }`, `Toggle`, `Text`, `Password`, `Color`, `FileSize`, `PageRanges`, `Order` (reorderable file list), `Edit` (an `EditSpec` produced by an editor).
 - IDs are stable strings: `convert.png`, `image.resize`, `video.trim`, `pdf.merge`, `meta.edit`, `doc.tidy`.
 - `Registry` holds all operations. `registry.for_files(&[FileInfo])` returns the descriptors the grid shows, already filtered by `accepts`, platform and engine availability.
-- Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names.
+- Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names. Its `descriptor_for` lists only the options of rows that convert the selected files, so the SVG width shows only when an SVG is selected.
 - `mikasa_engines::register_all(&mut Registry)` builds the conversion table from every engine's rows, registers the convert operations, and registers the engines' tool operations.
 
 ### Jobs (`src/jobs/`)

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::catalog::{ConversionTable, Format};
+use crate::catalog::{ConversionRow, ConversionTable, Format};
 use crate::detect::FileInfo;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
@@ -24,6 +24,15 @@ pub fn register(registry: &mut Registry, table: Arc<ConversionTable>) {
     }
 }
 
+fn merged_options<'a>(rows: impl Iterator<Item = &'a ConversionRow>) -> Vec<OptionField> {
+    let mut options: Vec<OptionField> = Vec::new();
+    for field in rows.flat_map(|row| &row.options) {
+        if !options.iter().any(|known| known.key == field.key) {
+            options.push(field.clone());
+        }
+    }
+    options
+}
 struct ConvertOperation {
     output: Format,
     table: Arc<ConversionTable>,
@@ -32,12 +41,7 @@ struct ConvertOperation {
 
 impl ConvertOperation {
     fn new(output: Format, table: Arc<ConversionTable>) -> Self {
-        let mut options: Vec<OptionField> = Vec::new();
-        for field in table.rows_to(output).flat_map(|row| &row.options) {
-            if !options.iter().any(|known| known.key == field.key) {
-                options.push(field.clone());
-            }
-        }
+        let options = merged_options(table.rows_to(output));
         let descriptor = OperationDescriptor {
             id: format!("convert.{}", output.id()),
             group: OperationGroup::Convert,
@@ -98,6 +102,18 @@ impl Operation for ConvertOperation {
         &self.descriptor
     }
 
+    /// Only the options of rows that convert the selected files.
+    fn descriptor_for(&self, files: &[FileInfo]) -> OperationDescriptor {
+        let rows = self.table.rows_to(self.output).filter(|row| {
+            files
+                .iter()
+                .any(|file| file.format.is_some_and(|from| row.inputs.contains(&from)))
+        });
+        OperationDescriptor {
+            options: merged_options(rows),
+            ..self.descriptor.clone()
+        }
+    }
     /// Folders are accepted only when they have a format, such as RTFD bundles.
     fn accepts(&self, files: &[FileInfo]) -> bool {
         !files.is_empty()

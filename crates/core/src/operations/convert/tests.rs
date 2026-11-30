@@ -252,3 +252,27 @@ fn one_descriptor_per_output_with_merged_options() {
     assert!(registry.get("convert.webp").is_some());
     assert!(registry.get("convert.heic").is_none());
 }
+#[test]
+fn listed_options_follow_the_selected_formats() {
+    let engine = FakeEngine::new("image", Behavior::Write);
+    let mut png_to_jpg = row(&[Format::Png], &[(&engine, Format::Jpg)]);
+    png_to_jpg.options = vec![option("quality", "Quality")];
+    let mut svg_to_jpg = row(&[Format::Svg], &[(&engine, Format::Jpg)]);
+    svg_to_jpg.options = vec![option("quality", "Quality"), option("width", "Width")];
+    let jpg = registry(vec![png_to_jpg, svg_to_jpg])
+        .get("convert.jpg")
+        .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let png = source(dir.path(), "a.png", Format::Png);
+    let svg = source(dir.path(), "b.svg", Format::Svg);
+    let keys = |files: &[FileInfo]| -> Vec<String> {
+        let descriptor = jpg.descriptor_for(files);
+        descriptor
+            .options
+            .into_iter()
+            .map(|field| field.key)
+            .collect()
+    };
+    assert_eq!(keys(std::slice::from_ref(&png)), ["quality"]);
+    assert_eq!(keys(&[png, svg]), ["quality", "width"]);
+}
