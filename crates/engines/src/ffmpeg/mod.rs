@@ -1,9 +1,12 @@
 //! The FFmpeg integration every video and audio feature uses: probe, presets, containers and runs with progress.
 pub mod containers;
+mod convert;
+mod gif;
 pub mod presets;
 pub mod probe;
 mod progress;
 
+pub(crate) use convert::add_conversions;
 use mikasa_core::errors::OpError;
 use mikasa_core::sidecar::{Sidecars, Tool};
 use std::ffi::OsString;

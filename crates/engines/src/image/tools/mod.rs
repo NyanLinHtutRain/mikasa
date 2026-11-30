@@ -1,5 +1,6 @@
-//! The image tools that need no editor: resize, rotate and flip, compress.
+//! The image tools: resize, rotate and flip, compress, and the editor tools crop and adjust.
 mod compress;
+mod edit;
 mod resize;
 mod rotate;
 
@@ -12,8 +13,8 @@ use mikasa_core::detect::FileInfo;
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
 use mikasa_core::operations::{
-    Grouping, JobOutput, Operation, OperationDescriptor, OperationGroup, OptionField, OptionValues,
-    Registry,
+    EditorKind, Grouping, JobOutput, Operation, OperationDescriptor, OperationGroup, OptionField,
+    OptionValues, Registry,
 };
 use mikasa_core::output::Naming;
 use std::fs;
@@ -21,7 +22,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub(crate) fn register(registry: &mut Registry) {
-    for tool in [Tool::Resize, Tool::Rotate, Tool::Compress] {
+    for tool in [
+        Tool::Resize,
+        Tool::Rotate,
+        Tool::Compress,
+        Tool::Crop,
+        Tool::Adjust,
+    ] {
         registry.register(Arc::new(ImageTool::new(tool)));
     }
 }
@@ -31,6 +38,8 @@ enum Tool {
     Resize,
     Rotate,
     Compress,
+    Crop,
+    Adjust,
 }
 
 impl Tool {
@@ -44,6 +53,13 @@ impl Tool {
                 rotate::fields(),
             ),
             Tool::Compress => ("image.compress", "Compress", "Shrink", compress::fields()),
+            Tool::Crop => ("image.crop", "Crop", "Crop", edit::fields()),
+            Tool::Adjust => (
+                "image.adjust",
+                "Adjust",
+                "SlidersHorizontal",
+                edit::fields(),
+            ),
         };
         OperationDescriptor {
             id: id.into(),
@@ -51,10 +67,13 @@ impl Tool {
             label: label.into(),
             icon: icon.into(),
             options,
-            editor: None,
+            editor: self.is_editor().then_some(EditorKind::Image),
             requires: Vec::new(),
             platforms: Vec::new(),
         }
+    }
+    fn is_editor(self) -> bool {
+        matches!(self, Tool::Crop | Tool::Adjust)
     }
 }
 
@@ -112,6 +131,13 @@ impl ImageTool {
                 .await
             }
             Tool::Compress => compress::run(ctx, source, options).await,
+            Tool::Crop | Tool::Adjust => {
+                let options = options.clone();
+                transform(ctx, source, "edited", move |image| {
+                    edit::apply(image, &options)
+                })
+                .await
+            }
         }
     }
 }
@@ -123,7 +149,12 @@ impl Operation for ImageTool {
     }
 
     fn accepts(&self, files: &[FileInfo]) -> bool {
-        !files.is_empty()
+        let count_fits = if self.tool.is_editor() {
+            files.len() == 1
+        } else {
+            !files.is_empty()
+        };
+        count_fits
             && files
                 .iter()
                 .all(|file| file.format.is_some_and(|format| RASTER.contains(&format)))

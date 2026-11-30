@@ -23,6 +23,8 @@ export const commands = {
 	cancelJob: (id: JobId, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_job", { id }, options),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job_Serialize[]>("list_jobs", undefined, options),
 	answerPassword: (id: JobId, password: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("answer_password", { id, password }, options),
+	/**  Writes a downscaled upright copy of a selected image for the image editor. */
+	previewImage: (path: string, options?: InvokeOptions) => typedError<ImagePreview, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_image", { path }, options)),
 	pdfPageCount: (path: string, options?: InvokeOptions) => typedError<number, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_page_count", { path }, options)),
 	/**  Renders a thumbnail of one PDF page into the cache folder; unchanged files reuse it. */
 	pdfThumbnail: (path: string, page: number, options?: InvokeOptions) => typedError<string, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_thumbnail", { path, page }, options)),
@@ -48,6 +50,25 @@ export type AboutInfo = {
 	version: string,
 	repository: string,
 	notices: string,
+};
+
+/**  Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops. */
+export type Adjust = Adjust_Serialize | Adjust_Deserialize;
+
+/**  Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops. */
+export type Adjust_Deserialize = {
+	brightness?: number | null,
+	contrast?: number | null,
+	saturation?: number | null,
+	exposure?: number | null,
+};
+
+/**  Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops. */
+export type Adjust_Serialize = {
+	brightness: number | null,
+	contrast: number | null,
+	saturation: number | null,
+	exposure: number | null,
 };
 
 export type Choice = {
@@ -77,6 +98,14 @@ export type Cleaned_Deserialize = {
 export type Cleaned_Serialize = {
 	html: string | null,
 	text: string,
+};
+
+/**  A rectangle in pixels of the upright full-resolution image. */
+export type Crop = {
+	x: number,
+	y: number,
+	width: number,
+	height: number,
 };
 
 export type EditorKind = "image" | "media" | "pages";
@@ -147,6 +176,28 @@ export type FilesOpened = {
 };
 
 export type Format = "jpg" | "png" | "webp" | "heic" | "tiff" | "avif" | "bmp" | "gif" | "svg" | "dng" | "cr2" | "cr3" | "nef" | "arw" | "raf" | "orf" | "rw2" | "pef" | "srw" | "mp4" | "mov" | "mkv" | "webm" | "avi" | "wmv" | "m4v" | "flv" | "mpeg" | "3gp" | "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus" | "aiff" | "wma" | "alac" | "pdf" | "pdfa" | "docx" | "odt" | "rtf" | "rtfd" | "md" | "txt" | "html" | "epub" | "pages" | "pptx" | "ppt" | "odp" | "key" | "xlsx" | "xls" | "ods" | "csv" | "tsv" | "srt" | "vtt" | "ass" | "zip" | "tar" | "targz" | "gz" | "rar" | "7z";
+
+/**  What the image editor asks for, applied in field order to the upright image. */
+export type ImageEdit = ImageEdit_Serialize | ImageEdit_Deserialize;
+
+/**  What the image editor asks for, applied in field order to the upright image. */
+export type ImageEdit_Deserialize = {
+	crop?: Crop | null,
+	adjust?: Adjust_Deserialize,
+};
+
+/**  What the image editor asks for, applied in field order to the upright image. */
+export type ImageEdit_Serialize = {
+	crop: Crop | null,
+	adjust: Adjust_Serialize,
+};
+
+/**  A preview copy in the cache folder; `width` and `height` are the full image's. */
+export type ImagePreview = {
+	path: string,
+	width: number,
+	height: number,
+};
 
 export type Job = Job_Serialize | Job_Deserialize;
 
@@ -418,6 +469,7 @@ export type MockCommandHandlers = {
     cancelJob: (args: { id: JobId }) => void | Promise<void>,
     listJobs: () => Job_Serialize[] | Promise<Job_Serialize[]>,
     answerPassword: (args: { id: JobId; password: string }) => void | Promise<void>,
+    previewImage: (args: { path: string }) => ImagePreview | Promise<ImagePreview>,
     pdfPageCount: (args: { path: string }) => number | Promise<number>,
     pdfThumbnail: (args: { path: string; page: number }) => string | Promise<string>,
     getSettings: () => Settings_Serialize | Promise<Settings_Serialize>,
@@ -464,6 +516,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "cancel_job": return mockCommandHandler(mockHandlers.cancelJob, "cancel_job", args);
             case "list_jobs": return mockCommandHandler(mockHandlers.listJobs, "list_jobs", args);
             case "answer_password": return mockCommandHandler(mockHandlers.answerPassword, "answer_password", args);
+            case "preview_image": return mockCommandHandler(mockHandlers.previewImage, "preview_image", args);
             case "pdf_page_count": return mockCommandHandler(mockHandlers.pdfPageCount, "pdf_page_count", args);
             case "pdf_thumbnail": return mockCommandHandler(mockHandlers.pdfThumbnail, "pdf_thumbnail", args);
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);

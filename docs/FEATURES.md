@@ -43,6 +43,7 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 - Options: quality preset (Small file / Balanced / High quality, default Balanced), resolution (Original, 2160p, 1080p, 720p, 480p).
 - GIF output options: width (default 480 px), frame rate (default 15), optional start and end time.
 - Copies streams without re-encoding when the target container supports the source codecs, so MKV → MP4 of H.264 is near instant.
+- The main video and the first audio track are converted. Quality applies to re-encoded streams; a resolution other than Original re-encodes the video. GIF output never enlarges the video.
 
 ### CONV-AUD Audio
 
@@ -163,6 +164,7 @@ Resize, Rotate and flip, and Compress work on JPG, PNG, WebP, HEIC, TIFF, AVIF, 
 
 - Resize keeps the aspect ratio by fitting the image inside the width and height, enlarging when the box is bigger. No side may pass 16384 px. Output is named `photo-resized.<ext>`.
 - Rotate and flip names outputs `photo-rotated.<ext>` or `photo-flipped.<ext>`.
+- Crop and Adjust open the image editor on one image of those formats. The editor shows a preview copy of at most 2048 px per side; Save applies the crop and adjustments to the full-resolution image, keeps its format and names it `photo-edited.<ext>`. Brightness, contrast and saturation range from 0% to 200%, exposure from −2 to +2 EV. The crop box moves with the arrow keys (Shift for 10 px steps).
 
 The image editor combines crop, adjust, annotate and redact in one view with tabs, so a user can do several in one save.
 
