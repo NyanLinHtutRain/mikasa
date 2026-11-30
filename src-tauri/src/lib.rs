@@ -2,6 +2,7 @@ use std::error::Error;
 use std::fs;
 
 use log::LevelFilter;
+use mikasa_core::edit::PageEdit;
 use tauri::Manager;
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
@@ -49,6 +50,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             system::reveal_path,
         ])
         .events(collect_events![JobUpdate, FilesOpened, CleanDone])
+        .typ::<PageEdit>()
         .error_handling(ErrorHandlingMode::Result)
         .mocks()
 }

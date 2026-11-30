@@ -289,6 +289,34 @@ export type OptionValues = { [key in string]: OptionValue };
 
 export type OutputLocation = "nextToOriginal" | { folder: string };
 
+/**  What the page organizer asks for: the output's pages, in order. */
+export type PageEdit = PageEdit_Serialize | PageEdit_Deserialize;
+
+/**  What the page organizer asks for: the output's pages, in order. */
+export type PageEdit_Deserialize = {
+	pages: PageOp_Deserialize[],
+};
+
+/**  What the page organizer asks for: the output's pages, in order. */
+export type PageEdit_Serialize = {
+	pages: PageOp_Serialize[],
+};
+
+/**  One output page: a source page number from 1 and the degrees it turns clockwise. */
+export type PageOp = PageOp_Serialize | PageOp_Deserialize;
+
+/**  One output page: a source page number from 1 and the degrees it turns clockwise. */
+export type PageOp_Deserialize = {
+	page: number,
+	rotate?: number,
+};
+
+/**  One output page: a source page number from 1 and the degrees it turns clockwise. */
+export type PageOp_Serialize = {
+	page: number,
+	rotate: number,
+};
+
 /**  Whether Mikasa can send the paste keystroke to the focused app. */
 export type PasteSupport = "ready" | 
 /**  macOS without Accessibility permission. */
