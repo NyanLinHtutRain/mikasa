@@ -114,9 +114,7 @@ fn chosen_pages(ranges: Option<&str>, count: u32) -> Result<Vec<u32>, OpError> {
     pages.sort_unstable();
     pages.dedup();
     if pages.is_empty() {
-        return Err(OpError::InvalidOptions(format!(
-            "None of the chosen pages are in this PDF. Choose pages from 1 to {count}."
-        )));
+        return Err(super::no_pages(count));
     }
     Ok(pages)
 }

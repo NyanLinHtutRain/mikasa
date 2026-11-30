@@ -108,6 +108,9 @@ impl<'a> Document<'a> {
     pub(super) fn path(&self) -> &Path {
         self.path
     }
+    pub(super) fn password(&self) -> Option<&str> {
+        self.password.as_deref()
+    }
 }
 
 fn page_number(line: &str) -> Option<u32> {
