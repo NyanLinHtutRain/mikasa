@@ -4,7 +4,9 @@ mod edit;
 mod heif;
 #[path = "../common/jobs.rs"]
 mod jobs;
+mod metadata;
 mod pdf;
+mod qr;
 mod raw;
 mod support;
 mod svg;

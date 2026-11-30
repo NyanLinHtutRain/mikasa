@@ -55,7 +55,7 @@ pub(crate) fn register_tools(registry: &mut Registry) {
     registry.register(Arc::new(password::Unprotect::new()));
 }
 
-fn image_fields() -> Vec<OptionField> {
+pub(crate) fn image_fields() -> Vec<OptionField> {
     let dpi = [
         ("72", "72 DPI"),
         ("150", "150 DPI"),
@@ -95,7 +95,7 @@ pub async fn thumbnail(
     render::fit_png(&document, page, size, output).await
 }
 
-struct MupdfEngine;
+pub(crate) struct MupdfEngine;
 
 #[async_trait]
 impl ConvertEngine for MupdfEngine {

@@ -148,6 +148,12 @@ COMP-IMG details:
 - Target size first searches quality from 95 down to 40 at full size, then scales the image down at quality 40 (to 5% of each side at most). The output is the largest one that fits. When even the smallest attempt is too big, the job keeps it and reports the size it reached.
 - Output is named `photo-compressed.<ext>`.
 
+COMP-PDF details:
+
+- Presets downsample images to 300 DPI (High quality), 150 DPI (Balanced) or 72 DPI (Small) and recompress them. Text and vector art are kept as they are. When the output is not smaller than the original, the job says so.
+- Target size tries image resolutions from 300 down to 36 DPI and keeps the sharpest output that fits. When even 36 DPI is too big, the job keeps it and reports the size it reached.
+- Output is named `report-compressed.pdf`. A protected PDF asks for its password; the compressed copy and the PDF/A copy (CONV-PDF) have none.
+
 ### Image tools
 
 | ID | Tool | Options |
@@ -168,6 +174,7 @@ Resize, Rotate and flip, and Compress work on JPG, PNG, WebP, HEIC, TIFF, AVIF, 
 - Collage takes two or more images and makes one job. Order follows the Order list. A row scales every image to the smallest height and a column to the smallest width; a grid has about as many columns as rows, with equal cells the size of the smallest width and height, each image fitted and centered. Images never grow; the whole collage shrinks to stay within 16384 px a side. Spacing (0 to 1000 px, default 16) goes between images and around the edge, filled with the background color (default white). Output is PNG unless another format is chosen, saved at the image quality from Settings, without metadata, and named after the first image: `photo-collage.<ext>`.
 - Crop, Adjust, Annotate and Redact open the image editor on one image of those formats. The editor shows a preview copy of at most 2048 px per side; Save applies every tab's changes to the full-resolution image (adjust, then annotations, then redactions, then the crop), keeps its format and names it `photo-edited.<ext>`. Brightness, contrast and saturation range from 0% to 200%, exposure from −2 to +2 EV. The crop box moves with the arrow keys (Shift for 10 px steps).
 - Annotate draws one line of text (in the bundled Tuffy font), rectangles, arrows and freehand lines by dragging or clicking on the preview, in a chosen color and size (1 to 1000 px). Redact draws boxes filled solid black or blurred: the blur first averages the box into blocks of at least 12 px, so no detail survives. Both tabs have Undo, and an "Add to the middle" button for keyboard users. A saved copy with any redaction keeps no metadata or EXIF thumbnail, whatever the metadata setting.
+- Read QR code works on images of those formats and finds QR, Data Matrix, Aztec, PDF417, MaxiCode and the common 1D barcodes (EAN, UPC, Code 128, Code 39, Code 93, Codabar, ITF), at any rotation. Several codes are listed top to bottom, then left to right, separated by a blank line. An image with no code says so.
 
 The image editor combines crop, adjust, annotate and redact in one view with tabs, so a user can do several in one save.
 
@@ -223,6 +230,10 @@ One **Metadata** tool for images, video, audio and PDF. Opens a panel with three
 - **View:** a table of all fields, grouped (Camera, Location, Dates, Author, Software ...).
 - **Edit:** change common fields: title, author, date, description, copyright, GPS (images: remove only).
 - **Remove all:** writes a copy with all metadata stripped, including GPS, camera serials and embedded thumbnails.
+
+Edit leaves empty fields as they are and writes `photo-tagged.<ext>`; Remove all writes `photo-stripped.<ext>`. Both change only the metadata blocks, never the image or media data.
+
+Images (JPEG, PNG, WebP) use EXIF. Edit writes Title to XPTitle, Author to Artist, Date to DateTimeOriginal, Description to ImageDescription and Copyright to Copyright. *Remove GPS location* deletes the EXIF GPS fields and the XMP packet, which can hold a copy of them. Remove all drops EXIF, XMP, IPTC, comments, text chunks and embedded previews, and keeps the color profile.
 
 ### Document tidy (TIDY)
 
