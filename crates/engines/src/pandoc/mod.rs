@@ -3,6 +3,7 @@ mod rtfd;
 mod text;
 
 use crate::image::options;
+use crate::mupdf::MupdfEngine;
 use crate::script;
 use async_trait::async_trait;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
@@ -21,6 +22,7 @@ const FLAVOR: &str = "flavor";
 const COMMONMARK: &str = "commonmark";
 const GITHUB: &str = "gfm";
 const FILTER: &str = include_str!("media.lua");
+const PDF_FILTER: &str = include_str!("pdf.lua");
 const INPUTS: [Format; 8] = [
     Format::Docx,
     Format::Odt,
@@ -41,13 +43,8 @@ const OUTPUTS: [Format; 6] = [
 ];
 
 pub(crate) fn add_conversions(table: &mut ConversionTable) {
-    let engine = Arc::new(PandocEngine);
+    let engine = Arc::new(PandocEngine { from_pdf: false });
     for output in OUTPUTS {
-        let options = if output == Format::Markdown {
-            vec![flavor_field()]
-        } else {
-            Vec::new()
-        };
         table.add(ConversionRow {
             inputs: INPUTS
                 .into_iter()
@@ -58,9 +55,39 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
                 engine: engine.clone(),
                 to: output,
             }],
-            options,
+            options: fields(output),
             combine: None,
         });
+    }
+    let (html, reflow) = (
+        Arc::new(MupdfEngine),
+        Arc::new(PandocEngine { from_pdf: true }),
+    );
+    for output in [Format::Markdown, Format::Epub] {
+        table.add(ConversionRow {
+            inputs: vec![Format::Pdf],
+            output,
+            steps: vec![
+                Step {
+                    engine: html.clone(),
+                    to: Format::Html,
+                },
+                Step {
+                    engine: reflow.clone(),
+                    to: output,
+                },
+            ],
+            options: fields(output),
+            combine: None,
+        });
+    }
+}
+
+fn fields(output: Format) -> Vec<OptionField> {
+    if output == Format::Markdown {
+        vec![flavor_field()]
+    } else {
+        Vec::new()
     }
 }
 
@@ -74,7 +101,10 @@ fn flavor_field() -> OptionField {
     options::select(FLAVOR, "Flavor", &flavors, GITHUB)
 }
 
-struct PandocEngine;
+struct PandocEngine {
+    /// The input is MuPDF's HTML of a PDF, whose headings and lists need fixing.
+    from_pdf: bool,
+}
 
 #[async_trait]
 impl ConvertEngine for PandocEngine {
@@ -93,16 +123,18 @@ impl ConvertEngine for PandocEngine {
         let (original, folder) = (input.to_path_buf(), staging.path().to_path_buf());
         let work = tokio::task::spawn_blocking(move || stage(&original, from, &folder));
         let source = work.await.map_err(failed)??;
+        let pdf_filter = self.from_pdf.then(|| script::write(PDF_FILTER, ".lua"));
+        let pdf_filter = pdf_filter.transpose()?;
         let filter = script::write(FILTER, ".lua")?;
         let mut args: Vec<OsString> = vec![
             "--sandbox".into(),
             format!("--from={reader}").into(),
             format!("--to={writer}").into(),
-            "--lua-filter".into(),
-            filter.path().into(),
-            "--output".into(),
-            output.into(),
         ];
+        for filter in pdf_filter.iter().chain([&filter]) {
+            args.extend(["--lua-filter".into(), filter.path().into()]);
+        }
+        args.extend(["--output".into(), output.into()]);
         if to == Format::Html {
             args.extend(["--standalone".into(), "--embed-resources".into()]);
         }
