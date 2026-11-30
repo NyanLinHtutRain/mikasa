@@ -19,6 +19,7 @@ export const commands = {
 	answerPassword: (id: JobId, password: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("answer_password", { id, password }, options),
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
 	setSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("set_settings", { settings }, options)),
+	aboutInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AboutInfo>("about_info", undefined, options),
 	engineAvailability: (options?: InvokeOptions) => __TAURI_INVOKE<EngineStatus[]>("engine_availability", undefined, options),
 	/**  Installed font family names, sorted. The system scan runs once per session. */
 	listFonts: (options?: InvokeOptions) => typedError<string[], ErrorInfo_Serialize>(__TAURI_INVOKE("list_fonts", undefined, options)),
@@ -33,6 +34,12 @@ export const events = {
 };
 
 /* Types */
+export type AboutInfo = {
+	version: string,
+	repository: string,
+	notices: string,
+};
+
 export type Choice = {
 	value: string,
 	label: string,
@@ -343,6 +350,7 @@ export type MockCommandHandlers = {
     answerPassword: (args: { id: JobId; password: string }) => void | Promise<void>,
     getSettings: () => Settings_Serialize | Promise<Settings_Serialize>,
     setSettings: (args: { settings: Settings_Deserialize }) => null | Promise<null>,
+    aboutInfo: () => AboutInfo | Promise<AboutInfo>,
     engineAvailability: () => EngineStatus[] | Promise<EngineStatus[]>,
     listFonts: () => string[] | Promise<string[]>,
     openPath: (args: { path: string }) => null | Promise<null>,
@@ -383,6 +391,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "answer_password": return mockCommandHandler(mockHandlers.answerPassword, "answer_password", args);
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
+            case "about_info": return mockCommandHandler(mockHandlers.aboutInfo, "about_info", args);
             case "engine_availability": return mockCommandHandler(mockHandlers.engineAvailability, "engine_availability", args);
             case "list_fonts": return mockCommandHandler(mockHandlers.listFonts, "list_fonts", args);
             case "open_path": return mockCommandHandler(mockHandlers.openPath, "open_path", args);

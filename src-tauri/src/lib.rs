@@ -35,6 +35,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             jobs::answer_password,
             settings::get_settings,
             settings::set_settings,
+            system::about_info,
             system::engine_availability,
             system::list_fonts,
             system::open_path,

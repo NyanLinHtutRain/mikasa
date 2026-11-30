@@ -85,6 +85,24 @@ test("the Settings button opens the settings screen", async () => {
   ).not.toBeInTheDocument();
 });
 
+test("the About button opens the about screen", async () => {
+  useStore.setState({ screen: "home", files: [] });
+  mockCommands({
+    listFamilies: () => families,
+    listJobs: () => [],
+    takeStartupFiles: () => [],
+    aboutInfo: () => ({ version: "0.1.0", repository: "", notices: "" }),
+  });
+  render(<App />);
+  await userEvent.click(screen.getByRole("button", { name: strings.about }));
+  expect(
+    await screen.findByRole("region", { name: strings.thirdPartyNotices }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: strings.about }),
+  ).not.toBeInTheDocument();
+});
+
 test("files from the command line and from another launch open the Files screen", async () => {
   useStore.setState({ screen: "home", files: [] });
   const inspectFiles = vi.fn(inspectPaths);

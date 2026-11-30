@@ -2,6 +2,7 @@ import { type ComponentType, useEffect } from "react";
 import AppShell from "./components/AppShell";
 import EditorStub from "./components/EditorStub";
 import JobsPanel from "./components/JobsPanel";
+import About from "./screens/About";
 import CleanPaste from "./screens/CleanPaste";
 import Files from "./screens/Files";
 import Home from "./screens/Home";
@@ -15,6 +16,7 @@ const screens: Record<Screen, ComponentType> = {
   cleanPaste: CleanPaste,
   editor: EditorStub,
   settings: Settings,
+  about: About,
 };
 export default function App() {
   const Current = screens[useStore((state) => state.screen)];
