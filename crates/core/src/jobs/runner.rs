@@ -62,7 +62,9 @@ impl JobRunner {
             .get(operation_id)
             .filter(|operation| operation.accepts(&files))
             .ok_or(OpError::Unsupported)?;
-        let options = options.validate(&operation.descriptor().options)?;
+        let mut fields = operation.descriptor().options.clone();
+        settings.apply_option_defaults(&mut fields);
+        let options = options.validate(&fields)?;
         let location =
             output_folder.map_or_else(|| settings.output_location.clone(), OutputLocation::Folder);
         let planner = Arc::new(OutputPlanner::new(location));

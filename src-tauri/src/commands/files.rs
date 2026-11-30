@@ -32,9 +32,14 @@ pub async fn inspect_files(
 #[tauri::command]
 #[specta::specta]
 pub fn list_operations(state: State<'_, AppState>, files: Vec<FileInfo>) -> Vec<ListedOperation> {
-    state
+    let settings = state.settings();
+    let mut listed = state
         .registry
-        .for_files(&files, Platform::current(), &state.engines)
+        .for_files(&files, Platform::current(), &state.engines);
+    for operation in &mut listed {
+        settings.apply_option_defaults(&mut operation.descriptor.options);
+    }
+    listed
 }
 
 #[tauri::command]

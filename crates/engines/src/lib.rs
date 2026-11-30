@@ -1,2 +1,12 @@
 //! Engine adapters: one module per engine, each running its conversions and tools.
+mod image;
 pub mod pandoc;
+use mikasa_core::catalog::ConversionTable;
+use mikasa_core::operations::{Registry, convert};
+use std::sync::Arc;
+/// Adds every engine's conversions and tools to `registry`.
+pub fn register_all(registry: &mut Registry) {
+    let mut table = ConversionTable::default();
+    image::add_conversions(&mut table);
+    convert::register(registry, Arc::new(table));
+}

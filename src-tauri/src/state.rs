@@ -3,9 +3,8 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
-use mikasa_core::catalog::ConversionTable;
 use mikasa_core::jobs::JobRunner;
-use mikasa_core::operations::{EngineAvailability, Registry, convert};
+use mikasa_core::operations::{EngineAvailability, Registry};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Sidecars;
 use tauri::{AppHandle, Manager};
@@ -38,7 +37,7 @@ impl AppState {
         let bin_dir = exe.parent().ok_or("the app has no folder")?;
         let sidecars = Arc::new(Sidecars::new(bin_dir.to_path_buf()));
         let mut registry = Registry::default();
-        convert::register(&mut registry, Arc::new(ConversionTable::default()));
+        mikasa_engines::register_all(&mut registry);
         let registry = Arc::new(registry);
         let runner = JobRunner::new(
             registry.clone(),

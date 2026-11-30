@@ -1,0 +1,135 @@
+use image::codecs::gif::GifEncoder;
+use image::{DynamicImage, Frame, ImageFormat, RgbaImage};
+use mikasa_core::catalog::Format;
+use mikasa_core::detect::inspect;
+use mikasa_core::jobs::{Job, JobEvents, JobRunner, JobStatus};
+use mikasa_core::operations::{OptionValues, Registry};
+use mikasa_core::settings::Settings;
+use mikasa_core::sidecar::Sidecars;
+use std::fs;
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use webp::{AnimEncoder, AnimFrame, Encoder, WebPConfig};
+pub const RASTER: [Format; 6] = [
+    Format::Jpg,
+    Format::Png,
+    Format::Webp,
+    Format::Tiff,
+    Format::Bmp,
+    Format::Gif,
+];
+struct Finished(UnboundedSender<Job>);
+impl JobEvents for Finished {
+    fn job_updated(&self, job: &Job) {
+        if matches!(
+            job.status,
+            JobStatus::Done | JobStatus::Failed | JobStatus::Cancelled
+        ) {
+            let _ = self.0.send(job.clone());
+        }
+    }
+}
+/// Runs `convert.<to>` on `input` through the job runner and returns the output path.
+pub async fn convert(
+    input: &Path,
+    to: Format,
+    options: OptionValues,
+    settings: Settings,
+) -> PathBuf {
+    let mut registry = Registry::default();
+    mikasa_engines::register_all(&mut registry);
+    let (sender, mut finished) = unbounded_channel();
+    let runner = JobRunner::new(
+        Arc::new(registry),
+        Arc::new(Finished(sender)),
+        Arc::new(Sidecars::new(PathBuf::new())),
+        1,
+    );
+    let operation = format!("convert.{}", to.id());
+    runner
+        .start(
+            &operation,
+            vec![inspect(input)],
+            options,
+            Arc::new(settings),
+            None,
+        )
+        .unwrap();
+    let job = finished.recv().await.unwrap();
+    assert_eq!(
+        job.status,
+        JobStatus::Done,
+        "{operation} on {input:?}: {:?}",
+        job.error
+    );
+    job.output.unwrap().files.remove(0)
+}
+/// Writes `pixels` to `dir` as `name` in `format`.
+pub fn write(dir: &Path, name: &str, format: Format, pixels: &RgbaImage) -> PathBuf {
+    let path = dir.join(format!("{name}.{}", format.extensions()[0]));
+    fs::write(&path, encode(format, pixels)).unwrap();
+    path
+}
+pub fn encode(format: Format, pixels: &RgbaImage) -> Vec<u8> {
+    let image = DynamicImage::ImageRgba8(pixels.clone());
+    let image = match format {
+        Format::Jpg | Format::Bmp => DynamicImage::ImageRgb8(image.to_rgb8()),
+        _ => image,
+    };
+    if format == Format::Webp {
+        let encoder = Encoder::from_rgba(pixels, pixels.width(), pixels.height());
+        return encoder.encode_lossless().to_vec();
+    }
+    let mut bytes = Vec::new();
+    image
+        .write_to(&mut Cursor::new(&mut bytes), image_format(format))
+        .unwrap();
+    bytes
+}
+pub fn animated_gif(dir: &Path, frames: &[RgbaImage]) -> PathBuf {
+    let path = dir.join("animated.gif");
+    let mut bytes = Vec::new();
+    GifEncoder::new(&mut bytes)
+        .encode_frames(frames.iter().map(|pixels| Frame::new(pixels.clone())))
+        .unwrap();
+    fs::write(&path, bytes).unwrap();
+    path
+}
+pub fn animated_webp(dir: &Path, frames: &[RgbaImage]) -> PathBuf {
+    let path = dir.join("animated.webp");
+    let config = WebPConfig::new().unwrap();
+    let (width, height) = frames[0].dimensions();
+    let mut encoder = AnimEncoder::new(width, height, &config);
+    for (index, pixels) in frames.iter().enumerate() {
+        let timestamp = i32::try_from(index).unwrap() * 100;
+        encoder.add_frame(AnimFrame::from_rgba(pixels, width, height, timestamp));
+    }
+    fs::write(&path, &*encoder.encode()).unwrap();
+    path
+}
+/// Decodes an output file to RGBA pixels.
+pub fn decode(path: &Path, format: Format) -> RgbaImage {
+    let data = fs::read(path).unwrap();
+    if format == Format::Webp {
+        return webp::Decoder::new(&data)
+            .decode()
+            .unwrap()
+            .to_image()
+            .to_rgba8();
+    }
+    image::load_from_memory_with_format(&data, image_format(format))
+        .unwrap()
+        .to_rgba8()
+}
+fn image_format(format: Format) -> ImageFormat {
+    ImageFormat::from_extension(format.extensions()[0]).unwrap()
+}
+/// True when every channel is within `tolerance` of `expected`.
+pub fn near(actual: [u8; 4], expected: [u8; 4], tolerance: u8) -> bool {
+    actual
+        .iter()
+        .zip(expected)
+        .all(|(a, e)| a.abs_diff(e) <= tolerance)
+}
