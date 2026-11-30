@@ -1,5 +1,6 @@
 use super::os_args;
 use crate::image::options::select;
+use mikasa_core::catalog::Format;
 use mikasa_core::operations::{OptionField, OptionValues};
 use std::ffi::OsString;
 
@@ -187,6 +188,13 @@ impl VideoCodec {
     }
 }
 
+/// Encoder arguments for one video frame saved as JPG or, for any other format, PNG.
+pub fn still_args(format: Format) -> Vec<OsString> {
+    match format {
+        Format::Jpg => os_args(&["-c:v", "mjpeg", "-q:v", "2", "-pix_fmt", "yuvj420p"]),
+        _ => os_args(&["-c:v", "png"]),
+    }
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AudioCodec {
     Aac,

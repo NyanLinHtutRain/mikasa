@@ -46,6 +46,15 @@ fn naming_patterns() {
         ),
         (
             &report,
+            Naming::Numbered {
+                suffix: "snapshot",
+                index: 2,
+                format: Format::Png,
+            },
+            "report-snapshot2.png",
+        ),
+        (
+            &report,
             Naming::Page {
                 number: 3,
                 format: Format::Png,

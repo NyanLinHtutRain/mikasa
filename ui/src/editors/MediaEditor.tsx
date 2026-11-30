@@ -6,6 +6,13 @@ import {
   type MediaRanges_Deserialize,
   type OperationDescriptor_Serialize,
 } from "../bindings";
+import OptionField from "../components/OptionField";
+import {
+  initialValues,
+  isVisible,
+  panelFields,
+  submittedValues,
+} from "../components/optionValues";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
 import styles from "./MediaEditor.module.css";
@@ -31,7 +38,8 @@ const labels = strings.media;
 
 /** Plays one video or audio file on a timeline where the user marks ranges and points. */
 export default function MediaEditor({ descriptor }: Props) {
-  const file = useStore((state) => state.files[0]);
+  const files = useStore((state) => state.files);
+  const file = files[0];
   const navigate = useStore((state) => state.navigate);
   const startOperation = useStore((state) => state.startOperation);
   const [preview, setPreview] = useState<MediaPreview | null>(null);
@@ -40,6 +48,8 @@ export default function MediaEditor({ descriptor }: Props) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [marks, setMarks] = useState<Marks>(noMarks);
+  const fields = panelFields(descriptor);
+  const [values, setValues] = useState(() => initialValues(fields, 1));
   const player = useRef<HTMLMediaElement>(null);
   const duration = preview?.duration ?? 0;
 
@@ -90,9 +100,10 @@ export default function MediaEditor({ descriptor }: Props) {
     const value = {
       ranges: marks.ranges,
       points: marks.points,
-      current: time,
+      current: clampTime(time, duration),
     } satisfies MediaRanges_Deserialize;
     const failure = await startOperation(descriptor.id, {
+      ...submittedValues(fields, values),
       [key]: { kind: "edit", value },
     });
     if (failure) setError(failure);
@@ -180,6 +191,26 @@ export default function MediaEditor({ descriptor }: Props) {
             </button>
           </div>
           <p className={styles.hint}>{labels.hint}</p>
+          {fields.length > 0 && (
+            <div className={styles.options}>
+              {fields
+                .filter((field) => isVisible(field, values))
+                .map((field) => (
+                  <OptionField
+                    key={field.key}
+                    field={field}
+                    value={values[field.key]}
+                    files={files}
+                    onChange={(value) =>
+                      setValues((current) => ({
+                        ...current,
+                        [field.key]: value,
+                      }))
+                    }
+                  />
+                ))}
+            </div>
+          )}
           <MarkList
             marks={marks}
             onRemoveRange={(index) => setMarks(removeRange(marks, index))}

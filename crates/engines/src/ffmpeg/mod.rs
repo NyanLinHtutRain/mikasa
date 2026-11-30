@@ -7,12 +7,14 @@ pub mod presets;
 pub mod preview;
 pub mod probe;
 mod progress;
+mod tools;
 
 pub(crate) use convert::add_conversions;
 use mikasa_core::errors::OpError;
 use mikasa_core::sidecar::{Sidecars, Tool};
 use std::ffi::OsString;
 use tokio_util::sync::CancellationToken;
+pub(crate) use tools::register_tools;
 
 const BASE_ARGS: [&str; 8] = [
     "-hide_banner",

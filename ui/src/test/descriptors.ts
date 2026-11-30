@@ -120,6 +120,10 @@ export const operations = {
     editor: "media",
     options: [fields.mediaEdit],
   }),
+  split: descriptor("media.split", "Split", {
+    editor: "media",
+    options: [fields.mediaEdit, fields.mode, fields.quality, fields.targetSize],
+  }),
 };
 export function listed(
   descriptor: OperationDescriptor_Serialize,

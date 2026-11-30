@@ -3,6 +3,8 @@ mod common;
 mod jobs;
 #[path = "common/media.rs"]
 mod media;
+#[path = "video/tools.rs"]
+mod tools;
 
 use media::{args, convert, ffmpeg, probe, titles};
 use mikasa_core::catalog::Format;

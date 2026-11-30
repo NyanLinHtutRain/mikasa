@@ -65,7 +65,7 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 | Markdown | Text with detected headings, lists and paragraphs. |
 | EPUB | Reflowable e-book from the text and images. |
 | DOCX | Best effort: text and images in reading order, basic paragraph styles. Needs LibreOffice. |
-| PPTX | One slide per page, each page placed as a full-slide image. |
+| PPTX | One slide per page, each page placed as a full-slide image rendered at 200 DPI. Slides take the first page's size; pages of another shape are centered. |
 | XLSX | Best effort: tables detected from text layout, one sheet per page. Needs LibreOffice. |
 | PDF/A | Archival PDF (PDF/A-2b). Listed under Convert to as "PDF/A". |
 | Pages | `mac` only, needs Apple Pages installed. Via DOCX. |
@@ -190,6 +190,9 @@ The image editor combines crop, adjust, annotate and redact in one view with tab
 | VID-6 | Crop | Pick a rectangle on a frame, optional ratio. |
 | VID-7 | Mute | Remove the audio track. |
 | VID-8 | Rotate | 90° left, 90° right, 180°. |
+- Trim, Split and Snapshot open the media editor on one video. Trim keeps the one marked range: `clip-trimmed.mp4`. Split cuts at the marked points, every N seconds (default 60) or into N equal parts (2 to 1000): `clip-part1.mp4`, `clip-part2.mp4` and so on.
+- Trim and Split keep the video's format (M4V, FLV, MPEG and 3GP become MP4) with its main video and first audio track. Exact mode (the default) re-encodes at high quality and cuts within one frame. Fast mode copies the streams, so a cut can start up to one keyframe interval early.
+- Snapshot saves the frame at each marked point, or at the playhead when no point is marked, as PNG (default) or JPG: `clip-snapshot.png`, or `clip-snapshot1.png`, `clip-snapshot2.png` for several.
 
 ### Audio tools
 

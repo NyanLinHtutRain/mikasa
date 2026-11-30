@@ -92,6 +92,23 @@ test("I and O mark a range and Save sends ranges, points and the current time", 
   });
 });
 
+test("the tool's options show in the editor and Save sends them with the marks", async () => {
+  const { startJob } = mockBackend();
+  render(<MediaEditor descriptor={operations.split} />);
+  const mode = await screen.findByRole("combobox", { name: "Mode" });
+  expect(screen.getByRole("spinbutton", { name: "Quality" })).toBeVisible();
+  await userEvent.selectOptions(mode, "target");
+  expect(screen.queryByRole("spinbutton", { name: "Quality" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: strings.save }));
+  const options = startJob.mock.lastCall?.[0].options;
+  expect(options?.mode).toEqual({ kind: "text", value: "target" });
+  expect(options?.quality).toBeUndefined();
+  expect(options?.targetSize).toEqual({
+    kind: "bytes",
+    value: 2 * 1024 * 1024,
+  });
+  expect(options?.edit?.kind).toBe("edit");
+});
 test("Mark out waits for an in point before it and marks can be removed", async () => {
   mockBackend();
   render(<MediaEditor descriptor={operations.trim} />);

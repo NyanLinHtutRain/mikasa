@@ -95,6 +95,18 @@ pub async fn thumbnail(
     render::fit_png(&document, page, size, output).await
 }
 
+/// Renders every page of `input` into `folder` as PNG at `dpi`, in page order.
+pub(crate) async fn png_pages(
+    ctx: &JobContext,
+    input: &Path,
+    dpi: u32,
+    folder: &Path,
+) -> Result<Vec<PathBuf>, OpError> {
+    let mut options = OptionValues::default();
+    options.insert(DPI, OptionValue::Text(dpi.to_string()));
+    let pages = render::pages(ctx, input, Format::Png, &options, folder).await?;
+    Ok(pages.into_iter().map(|(_, path)| path).collect())
+}
 pub(crate) struct MupdfEngine;
 
 #[async_trait]
