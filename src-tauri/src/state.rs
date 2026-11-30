@@ -1,0 +1,63 @@
+use std::error::Error;
+use std::path::PathBuf;
+use std::sync::{Arc, PoisonError, RwLock};
+
+use mikasa_core::catalog::ConversionTable;
+use mikasa_core::jobs::JobRunner;
+use mikasa_core::operations::{EngineAvailability, Registry, convert};
+use mikasa_core::settings::Settings;
+use mikasa_core::sidecar::Sidecars;
+use tauri::{AppHandle, Manager};
+
+use crate::events::TauriJobEvents;
+use crate::paths::SessionPaths;
+
+pub struct AppState {
+    pub registry: Arc<Registry>,
+    pub runner: JobRunner,
+    settings: RwLock<Arc<Settings>>,
+    pub settings_dir: PathBuf,
+    pub engines: EngineAvailability,
+    pub session_paths: Arc<SessionPaths>,
+}
+
+impl AppState {
+    pub fn new(app: &AppHandle) -> Result<Self, Box<dyn Error>> {
+        let settings_dir = app.path().app_config_dir()?;
+        let settings = Arc::new(Settings::load(&settings_dir));
+        let exe = std::env::current_exe()?;
+        let bin_dir = exe.parent().ok_or("the app has no folder")?;
+        let sidecars = Arc::new(Sidecars::new(bin_dir.to_path_buf()));
+        let mut registry = Registry::default();
+        convert::register(&mut registry, Arc::new(ConversionTable::default()));
+        let registry = Arc::new(registry);
+        let runner = JobRunner::new(
+            registry.clone(),
+            Arc::new(TauriJobEvents(app.clone())),
+            sidecars.clone(),
+            settings.job_concurrency(),
+        );
+        Ok(Self {
+            registry,
+            runner,
+            settings: RwLock::new(settings),
+            settings_dir,
+            engines: sidecars.availability(),
+            session_paths: Arc::default(),
+        })
+    }
+
+    pub fn settings(&self) -> Arc<Settings> {
+        self.settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub fn replace_settings(&self, settings: Settings) {
+        *self
+            .settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Arc::new(settings);
+    }
+}

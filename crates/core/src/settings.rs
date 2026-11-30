@@ -111,7 +111,7 @@ impl Settings {
             .filter(Settings::is_valid)
     }
 
-    fn is_valid(&self) -> bool {
+    pub fn is_valid(&self) -> bool {
         (1..=100).contains(&self.image_quality)
             && self.concurrency.is_none_or(|count| count >= 1)
             && self

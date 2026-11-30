@@ -12,7 +12,8 @@ flate2 = { workspace = true }
 infer = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-specta = { workspace = true, features = ["serde_json"] }
+specta = { workspace = true }
+specta-typescript = { workspace = true }
 tempfile = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "macros", "process", "rt", "sync", "time"] }

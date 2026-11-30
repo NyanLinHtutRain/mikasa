@@ -65,7 +65,7 @@ pub enum OptionValue {
     Bytes(#[specta(type = f64)] u64),
     /// Input file indexes in the chosen order.
     Order(Vec<u32>),
-    Edit(serde_json::Value),
+    Edit(#[specta(type = specta_typescript::Unknown)] serde_json::Value),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]

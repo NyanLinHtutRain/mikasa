@@ -15,6 +15,13 @@ pub enum EngineId {
 }
 
 impl EngineId {
+    pub const ALL: [EngineId; 5] = [
+        EngineId::Ffmpeg,
+        EngineId::Mupdf,
+        EngineId::Ghostscript,
+        EngineId::Pandoc,
+        EngineId::LibreOffice,
+    ];
     pub fn label(self) -> &'static str {
         match self {
             EngineId::Ffmpeg => "FFmpeg",
