@@ -54,7 +54,7 @@ pub fn fix(nodes: Vec<Node>) -> Vec<Node> {
     out
 }
 
-// A one-word `div` right before a code block is the block's language label.
+// A styled one-word `div` right before a code block is its language label; chat prose is never a classed `div`.
 fn drop_language_label(out: &mut Vec<Node>) {
     let Some(index) = out
         .iter()
@@ -69,10 +69,13 @@ fn drop_language_label(out: &mut Vec<Node>) {
     text_of(&element.children, &mut text);
     let text = text.trim();
     let is_label = element.name == "div"
+        && element.attr("class").is_some()
         && !contains(&element.children, CONTENT)
         && !text.is_empty()
         && text.chars().count() <= LABEL_TEXT_LIMIT
-        && !text.contains(char::is_whitespace);
+        && text
+            .chars()
+            .all(|c| c.is_alphanumeric() || "+#._-".contains(c));
     if is_label {
         out.remove(index);
     }
@@ -156,10 +159,16 @@ mod tests {
     fn removes_a_language_label_before_a_code_block() {
         assert_eq!(
             fixed(
-                "<div>bash</div>\n<pre><code>ls</code></pre><div>Output here</div><pre><code>a</code></pre>"
+                "<div class=\"label\">bash</div>\n<pre><code>ls</code></pre><div>Output here</div><pre><code>a</code></pre>"
             ),
             "\n<pre><code>ls</code></pre><div>Output here</div><pre><code>a</code></pre>"
         );
+    }
+
+    #[test]
+    fn keeps_a_one_word_line_of_content_before_a_code_block() {
+        let html = "<div>Output</div><pre><code>a</code></pre><div class=\"x\">Output:</div><pre><code>b</code></pre>";
+        assert_eq!(fixed(html), html);
     }
 
     #[test]

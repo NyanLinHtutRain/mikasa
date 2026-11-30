@@ -8,7 +8,6 @@ pub const MARKERS: &[&str] = &[
     "class=\"bulleted-list\"",
     "class=\"numbered-list\"",
     "class=\"to-do-list\"",
-    "notion-",
 ];
 
 /// Joins the one-item lists Notion writes per bullet and keeps to-do check marks as text.

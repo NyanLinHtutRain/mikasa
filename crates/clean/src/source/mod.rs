@@ -47,7 +47,7 @@ fn detect(html: &str) -> Option<Source> {
     }
 }
 
-/// The lowercase value of one CSS property in the element's `style` attribute.
+// The lowercase value of one CSS property in the element's `style` attribute.
 fn style(element: &Element, property: &str) -> Option<String> {
     element.attr("style")?.split(';').find_map(|declaration| {
         let (name, value) = declaration.split_once(':')?;
@@ -115,6 +115,12 @@ mod tests {
         let html =
             r#"<div class="markdown-body"><pre><code>x</code><button>Copy</button></pre></div>"#;
         assert!(matches!(fix(html), Cow::Borrowed(same) if same == html));
+    }
+
+    #[test]
+    fn ignores_the_word_notion_in_ordinary_pages() {
+        let html = r#"<p>See <a href="https://github.com/makenotion/notion-sdk-js">notion-sdk-js</a></p><ul><li>a</li></ul><ul><li>b</li></ul>"#;
+        assert_eq!(detect(html), None);
     }
 
     #[test]

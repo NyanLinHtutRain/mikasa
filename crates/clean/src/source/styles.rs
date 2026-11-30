@@ -5,11 +5,11 @@ use crate::dom::{Element, Node};
 
 const MONOSPACE: &[&str] = &[
     "mono",
+    "monospace",
     "courier",
     "consolas",
     "menlo",
     "monaco",
-    "source code",
 ];
 
 #[derive(Clone, Copy, Default)]
@@ -75,10 +75,17 @@ fn tags(span: &Element, context: Context) -> Vec<&'static str> {
         _ => {}
     }
     let family = style(span, "font-family").unwrap_or_default();
-    if !context.pre && MONOSPACE.iter().any(|font| family.contains(font)) {
+    if !context.pre && is_monospace(&family) {
         tags.push("code");
     }
     tags
+}
+
+fn is_monospace(family: &str) -> bool {
+    family.contains("source code")
+        || family
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|word| MONOSPACE.contains(&word))
 }
 
 fn is_bold(weight: &str) -> bool {
@@ -108,5 +115,15 @@ mod tests {
     fn leaves_normal_weight_bold_in_headings_and_underline_in_links() {
         let html = r#"<span style="font-weight:400">n</span><h2><span style="font-weight:700">T</span></h2><a href="x"><span style="text-decoration:underline">l</span></a>"#;
         assert_eq!(tagged(html), html);
+    }
+
+    #[test]
+    fn treats_only_whole_monospace_font_names_as_code() {
+        let html = r#"<span style="font-family:'Monotype Corsiva'">a</span>"#;
+        assert_eq!(tagged(html), html);
+        assert_eq!(
+            tagged(r#"<span style="font-family:'Roboto Mono'">b</span>"#),
+            r#"<code><span style="font-family:'Roboto Mono'">b</span></code>"#
+        );
     }
 }
