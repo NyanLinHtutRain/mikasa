@@ -65,7 +65,7 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 | Markdown | Text with detected headings, lists and paragraphs. |
 | EPUB | Reflowable e-book from the text and images. |
 | DOCX | Best effort: text and images in reading order, basic paragraph styles. Needs LibreOffice. |
-| PPTX | One slide per page, each page placed as a full-slide image. |
+| PPTX | One slide per page, each page placed as a full-slide image rendered at 200 DPI. Slides take the first page's size; pages of another shape are centered. |
 | XLSX | Best effort: tables detected from text layout, one sheet per page. Needs LibreOffice. |
 | PDF/A | Archival PDF (PDF/A-2b). Listed under Convert to as "PDF/A". |
 | Pages | `mac` only, needs Apple Pages installed. Via DOCX. |
