@@ -251,8 +251,7 @@ Commands return quickly. Anything slow is a job.
 ```rust
 pub trait Platform {
     fn share(&self, paths: &[PathBuf]) -> Result<()>;          // AirDrop on macOS, Share on Windows
-    fn copy_files(&self, paths: &[PathBuf]) -> Result<()>;
-    fn open_terminal(&self, dir: &Path) -> Result<()>;
+    fn open_terminal(&self, dir: &Path) -> Result<()>;         // default terminal app
     fn paste(&self) -> Result<()>;                              // simulated Cmd/Ctrl+V
     fn can_paste(&self) -> PasteSupport;                        // permission or Wayland checks
     fn request_paste_permission(&self);                         // macOS Accessibility prompt
@@ -260,6 +259,8 @@ pub trait Platform {
 ```
 
 macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses XTest through `x11rb` for paste and D-Bus and desktop conventions for the rest. All `unsafe` code in the project lives here.
+
+Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`clipboard.rs`) rather than this interface, since `clipboard-rs` already puts file lists on the clipboard on all three systems and Linux needs its kept-open clipboard. Move (ACT-4) lives in `src/moving.rs`: it checks every item before moving any, never replaces an existing item, and copies then deletes when the target is on another drive.
 
 ### Clean Paste flow
 

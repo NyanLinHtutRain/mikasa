@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ListedOperation_Serialize } from "../bindings";
+import type { ActionId, ListedOperation_Serialize } from "../bindings";
 import FileList from "../components/FileList";
 import OperationGroups from "../components/OperationGroups";
 import OptionsPanel from "../components/OptionsPanel";
@@ -10,6 +10,8 @@ import styles from "./Files.module.css";
 export default function Files() {
   const files = useStore((state) => state.files);
   const operations = useStore((state) => state.operations);
+  const actions = useStore((state) => state.actions);
+  const runAction = useStore((state) => state.runAction);
   const loadOperations = useStore((state) => state.loadOperations);
   const startOperation = useStore((state) => state.startOperation);
   const openEditor = useStore((state) => state.openEditor);
@@ -38,6 +40,10 @@ export default function Files() {
       setSelected(listed);
     }
   }
+  async function act(id: ActionId) {
+    const failure = await runAction(id);
+    if (failure) showError(failure);
+  }
   function closePanel() {
     setSelected(null);
     activeTile.current?.focus();
@@ -45,7 +51,12 @@ export default function Files() {
   return (
     <section aria-label={strings.files} className={styles.files}>
       <FileList />
-      <OperationGroups operations={operations} onActivate={activate} />
+      <OperationGroups
+        operations={operations}
+        actions={actions}
+        onActivate={activate}
+        onAction={act}
+      />
       {selected && (
         <OptionsPanel
           key={selected.descriptor.id}

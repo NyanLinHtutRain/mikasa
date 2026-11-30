@@ -24,6 +24,7 @@ export const strings = {
   dropFiles: "Drop files or folders to add them",
   convertTo: "Convert to",
   tools: "Tools",
+  actions: "Actions",
   start: "Start",
   close: "Close",
   kilobytes: "KB",

@@ -38,6 +38,26 @@ impl Platform for Native {
     fn can_paste(&self) -> PasteSupport {
         PasteSupport::Ready
     }
+    fn open_terminal(&self, dir: &Path) -> Result<(), String> {
+        let terminal = Command::new("wt.exe")
+            .arg("-d")
+            .arg(dir)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        // Without Windows Terminal, a new console opens in the terminal set as default in Windows.
+        let child = match terminal {
+            Err(error) if error.kind() == ErrorKind::NotFound => Command::new("cmd.exe")
+                .current_dir(dir)
+                .creation_flags(CREATE_NEW_CONSOLE)
+                .spawn(),
+            other => other,
+        }
+        .map_err(|error| error.to_string())?;
+        reap(child);
+        Ok(())
+    }
 }
 
 fn is_down(key: VIRTUAL_KEY) -> bool {

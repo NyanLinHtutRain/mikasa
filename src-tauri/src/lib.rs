@@ -8,7 +8,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::commands::{clean, files, jobs, preview, settings, system};
+use crate::commands::{actions, clean, files, jobs, preview, settings, system};
 use crate::events::{CleanDone, FilesOpened, JobUpdate};
 use crate::state::AppState;
 
@@ -17,6 +17,7 @@ mod clipboard;
 mod commands;
 mod events;
 mod hotkey;
+mod moving;
 mod paths;
 mod platform;
 mod state;
@@ -28,6 +29,8 @@ const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/src/bind
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(collect_commands![
+            actions::list_actions,
+            actions::run_action,
             clean::clean_clipboard,
             clean::paste_support,
             clean::preview_clean,

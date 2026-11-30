@@ -254,6 +254,9 @@ mod tests {
         fn request_paste_permission(&self) {
             self.prompts.set(self.prompts.get() + 1);
         }
+        fn open_terminal(&self, _dir: &std::path::Path) -> Result<(), String> {
+            Ok(())
+        }
     }
 
     #[test]
