@@ -207,6 +207,7 @@ The media editor is shared by video and audio tools: a player, a timeline (wavef
 - Merge takes two or more PDFs and writes one file named after the first in the chosen order (`report-merged.pdf`). A protected PDF asks for its password; the merged PDF has none.
 - Split writes `report-part1.pdf`, `report-part2.pdf` and so on: one part per page range, per N pages, or per page. Pages the PDF does not have are skipped. Parts of a protected PDF keep its password.
 - Organize pages works on one PDF. Rotate, Delete and Extract act on the selected pages; Save writes all remaining pages in the shown order and Extract writes only the selected ones, both as `report-organized.pdf`. Pages move by drag or with Alt and an arrow key. The organizer cannot show a password-protected PDF and asks the user to remove the password first (PDF-5).
+- Add password writes `report-protected.pdf`, encrypted with AES-256. Restricting printing and copying needs an owner password that differs from the open password. Remove password writes `report-unprotected.pdf` without encryption; a missing or wrong password asks again.
 
 Building a PDF from images is the PDF output of CONV-IMG with *combine*. It is not a separate tool.
 
