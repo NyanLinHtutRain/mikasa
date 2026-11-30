@@ -174,7 +174,7 @@ One module per engine. A module contains the engine's adapter, its conversion su
 
 | Engine | Kind | Used for | License |
 |---|---|---|---|
-| `image`, `imageproc`, `ab_glyph` | crate | JPG, PNG, TIFF, BMP, GIF; resize, rotate, crop, adjust, annotate, redact, collage | MIT / Apache-2.0 |
+| `image`, `imageproc`, `ab_glyph`, Tuffy font (`crates/engines/fonts/`) | crate, bundled font | JPG, PNG, TIFF, BMP, GIF; resize, rotate, crop, adjust, annotate, redact, collage | MIT / Apache-2.0, public domain (Tuffy) |
 | `webp` (libwebp) | crate, builds C | WebP encode and decode | MIT / BSD-3 |
 | `libheif-rs` (libheif + libde265 + x265 + libaom) | crate, static C build (`scripts/build-heif.sh`) | HEIC and AVIF encode and decode | LGPL-3.0, GPL-2.0+ (x265), BSD-2 (libaom) |
 | `resvg` | crate | SVG rendering | Apache-2.0 / MIT |

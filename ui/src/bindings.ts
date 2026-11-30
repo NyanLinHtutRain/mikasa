@@ -100,14 +100,6 @@ export type Cleaned_Serialize = {
 	text: string,
 };
 
-/**  A rectangle in pixels of the upright full-resolution image. */
-export type Crop = {
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-};
-
 export type EditorKind = "image" | "media" | "pages";
 
 /**  External programs an operation can need; crate engines are always present. */
@@ -177,19 +169,23 @@ export type FilesOpened = {
 
 export type Format = "jpg" | "png" | "webp" | "heic" | "tiff" | "avif" | "bmp" | "gif" | "svg" | "dng" | "cr2" | "cr3" | "nef" | "arw" | "raf" | "orf" | "rw2" | "pef" | "srw" | "mp4" | "mov" | "mkv" | "webm" | "avi" | "wmv" | "m4v" | "flv" | "mpeg" | "3gp" | "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus" | "aiff" | "wma" | "alac" | "pdf" | "pdfa" | "docx" | "odt" | "rtf" | "rtfd" | "md" | "txt" | "html" | "epub" | "pages" | "pptx" | "ppt" | "odp" | "key" | "xlsx" | "xls" | "ods" | "csv" | "tsv" | "srt" | "vtt" | "ass" | "zip" | "tar" | "targz" | "gz" | "rar" | "7z";
 
-/**  What the image editor asks for, applied in field order to the upright image. */
+/**  What the image editor asks for, in pixels of the upright full-resolution image. */
 export type ImageEdit = ImageEdit_Serialize | ImageEdit_Deserialize;
 
-/**  What the image editor asks for, applied in field order to the upright image. */
+/**  What the image editor asks for, in pixels of the upright full-resolution image. */
 export type ImageEdit_Deserialize = {
-	crop?: Crop | null,
+	crop?: Rect | null,
 	adjust?: Adjust_Deserialize,
+	shapes?: Shape[],
+	redactions?: Redaction[],
 };
 
-/**  What the image editor asks for, applied in field order to the upright image. */
+/**  What the image editor asks for, in pixels of the upright full-resolution image. */
 export type ImageEdit_Serialize = {
-	crop: Crop | null,
+	crop: Rect | null,
 	adjust: Adjust_Serialize,
+	shapes: Shape[],
+	redactions: Redaction[],
 };
 
 /**  A preview copy in the cache folder; `width` and `height` are the full image's. */
@@ -377,6 +373,26 @@ export type PasteSupport = "ready" |
 
 export type Platform = "macos" | "windows" | "linux";
 
+export type Point = {
+	x: number | null,
+	y: number | null,
+};
+
+export type Rect = {
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+};
+
+export type RedactStyle = "fill" | "blur";
+
+/**  A box whose pixels are replaced in the output. */
+export type Redaction = {
+	area: Rect,
+	style: RedactStyle,
+};
+
 export type Settings = Settings_Serialize | Settings_Deserialize;
 
 export type Settings_Deserialize = {
@@ -412,6 +428,17 @@ export type Settings_Serialize = {
 	launchAtLogin: boolean,
 	updateCheck: boolean,
 };
+
+/**  A mark drawn in `color` (`#rrggbb`); `size` is the line width or the text height in pixels. */
+export type Shape = {
+	kind: ShapeKind,
+	color: string,
+	size: number,
+};
+
+export type ShapeKind = 
+/**  One line of text whose top-left corner is `at`. */
+{ type: "text"; at: Point; text: string } | { type: "rectangle"; from: Point; to: Point } | { type: "arrow"; from: Point; to: Point } | { type: "freehand"; points: Point[] };
 
 /**  Shows a field only while the option `key` has the value `equals`. */
 export type VisibleIf = {

@@ -1,6 +1,8 @@
+use super::{Edited, Source, draw, transform};
 use image::{DynamicImage, GenericImageView};
 use mikasa_core::edit::{Adjust, ImageEdit};
 use mikasa_core::errors::OpError;
+use mikasa_core::jobs::JobContext;
 use mikasa_core::operations::{EditorKind, OptionField, OptionKind, OptionValues};
 
 const EDIT: &str = "edit";
@@ -17,15 +19,27 @@ pub fn fields() -> Vec<OptionField> {
     }]
 }
 
-/// Applies the editor's spec from `options` to `image` at full resolution.
-pub fn apply(image: &DynamicImage, options: &OptionValues) -> Result<DynamicImage, OpError> {
-    let (width, height) = image.dimensions();
+/// Applies the editor's spec from `options` at full resolution; redacted outputs keep no metadata.
+pub async fn run(
+    ctx: &JobContext,
+    mut source: Source,
+    options: &OptionValues,
+) -> Result<Edited, OpError> {
+    let (width, height) = source.image.dimensions();
     let edit = ImageEdit::parse(options.get(EDIT), width, height)?;
-    let image = match edit.crop {
+    if !edit.redactions.is_empty() {
+        source.metadata = None;
+    }
+    transform(ctx, source, "edited", move |image| apply(image, &edit)).await
+}
+
+fn apply(image: &DynamicImage, edit: &ImageEdit) -> Result<DynamicImage, OpError> {
+    let image = adjust(image.clone(), &edit.adjust);
+    let image = draw::apply(image, &edit.shapes, &edit.redactions)?;
+    Ok(match edit.crop {
         Some(crop) => image.crop_imm(crop.x, crop.y, crop.width, crop.height),
-        None => image.clone(),
-    };
-    Ok(adjust(image, &edit.adjust))
+        None => image,
+    })
 }
 
 fn adjust(image: DynamicImage, adjust: &Adjust) -> DynamicImage {

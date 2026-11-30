@@ -93,7 +93,7 @@ fn check_number(
     Ok(())
 }
 
-fn is_hex_color(text: &str) -> bool {
+pub(crate) fn is_hex_color(text: &str) -> bool {
     text.strip_prefix('#')
         .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
 }

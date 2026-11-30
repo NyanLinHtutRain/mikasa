@@ -1,3 +1,8 @@
+@font-face {
+  font-family: "Mikasa Tuffy";
+  src: url("../../../crates/engines/fonts/Tuffy.ttf") format("truetype");
+}
+
 .editor {
   display: flex;
   flex-direction: column;
@@ -125,6 +130,63 @@
   right: -6px;
   bottom: -6px;
   cursor: nwse-resize;
+}
+
+.marks,
+.drawLayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.marks {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.markText {
+  font-family: "Mikasa Tuffy", sans-serif;
+  white-space: pre;
+}
+
+.drawLayer {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.redaction {
+  position: absolute;
+  pointer-events: none;
+}
+
+.fill {
+  background: #000000;
+}
+
+.blur {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .panel {

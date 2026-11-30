@@ -1,4 +1,4 @@
-import type { Crop } from "../../bindings";
+import type { Rect } from "../../bindings";
 import { strings } from "../../strings";
 
 export type Size = { width: number; height: number };
@@ -18,12 +18,12 @@ export const ratios: { label: string; value: Ratio }[] = [
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
-export function fullCrop(size: Size): Crop {
+export function fullCrop(size: Size): Rect {
   return { x: 0, y: 0, width: size.width, height: size.height };
 }
 
 /** The largest crop of `ratio` centered on `crop`, or `crop` itself when the ratio is free. */
-export function fitRatio(crop: Crop, ratio: Ratio, size: Size): Crop {
+export function fitRatio(crop: Rect, ratio: Ratio, size: Size): Rect {
   if (ratio === null) return crop;
   const fitsWidth = size.height * ratio <= size.width;
   const width = fitsWidth ? Math.round(size.height * ratio) : size.width;
@@ -38,7 +38,7 @@ export function fitRatio(crop: Crop, ratio: Ratio, size: Size): Crop {
   };
 }
 
-export function moveCrop(crop: Crop, dx: number, dy: number, size: Size) {
+export function moveCrop(crop: Rect, dx: number, dy: number, size: Size) {
   return {
     ...crop,
     x: Math.round(clamp(crop.x + dx, 0, size.width - crop.width)),
@@ -47,7 +47,7 @@ export function moveCrop(crop: Crop, dx: number, dy: number, size: Size) {
 }
 
 /** Sets the crop's width, keeping its top-left corner; the height follows a fixed ratio. */
-export function setWidth(crop: Crop, width: number, ratio: Ratio, size: Size) {
+export function setWidth(crop: Rect, width: number, ratio: Ratio, size: Size) {
   const max =
     ratio === null ? size.width - crop.x : maxWidth(crop, ratio, size);
   const next = clamp(Math.round(width), 1, max);
@@ -61,7 +61,7 @@ export function setWidth(crop: Crop, width: number, ratio: Ratio, size: Size) {
 
 /** Sets the crop's height, keeping its top-left corner; the width follows a fixed ratio. */
 export function setHeight(
-  crop: Crop,
+  crop: Rect,
   height: number,
   ratio: Ratio,
   size: Size,
@@ -71,7 +71,7 @@ export function setHeight(
   return { ...crop, height: next };
 }
 
-function maxWidth(crop: Crop, ratio: number, size: Size) {
+function maxWidth(crop: Rect, ratio: number, size: Size) {
   return Math.floor(
     Math.min(size.width - crop.x, (size.height - crop.y) * ratio),
   );
@@ -79,13 +79,13 @@ function maxWidth(crop: Crop, ratio: number, size: Size) {
 
 /** Drags `corner` by `dx`, `dy` while the opposite corner stays put. */
 export function resizeCrop(
-  crop: Crop,
+  crop: Rect,
   corner: Corner,
   dx: number,
   dy: number,
   ratio: Ratio,
   size: Size,
-): Crop {
+): Rect {
   const west = corner === "nw" || corner === "sw";
   const north = corner === "nw" || corner === "ne";
   const anchorX = west ? crop.x + crop.width : crop.x;

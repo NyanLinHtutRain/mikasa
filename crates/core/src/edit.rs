@@ -1,26 +1,39 @@
 //! Edit specs the editors build and the engines apply.
+mod draw;
+
+pub use draw::{Point, RedactStyle, Redaction, Shape, ShapeKind};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::errors::OpError;
 use crate::operations::OptionValue;
 
-/// What the image editor asks for, applied in field order to the upright image.
+/// What the image editor asks for, in pixels of the upright full-resolution image.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ImageEdit {
-    pub crop: Option<Crop>,
+    pub crop: Option<Rect>,
     pub adjust: Adjust,
+    pub shapes: Vec<Shape>,
+    pub redactions: Vec<Redaction>,
 }
 
-/// A rectangle in pixels of the upright full-resolution image.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct Crop {
+pub struct Rect {
     pub x: u32,
     pub y: u32,
     pub width: u32,
     pub height: u32,
+}
+
+impl Rect {
+    fn fits(&self, width: u32, height: u32) -> bool {
+        let fits = |start: u32, size: u32, limit: u32| {
+            size > 0 && start.checked_add(size).is_some_and(|end| end <= limit)
+        };
+        fits(self.x, self.width, width) && fits(self.y, self.height, height)
+    }
 }
 
 /// Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops.
@@ -62,23 +75,32 @@ impl Adjust {
 }
 
 impl ImageEdit {
+    pub const MARKS_MAX: usize = 1000;
+
     /// Reads the spec from an option value and checks it against an image of `width` × `height`.
     pub fn parse(value: Option<&OptionValue>, width: u32, height: u32) -> Result<Self, OpError> {
         let Some(OptionValue::Edit(value)) = value else {
             return Err(invalid_spec());
         };
         let edit: Self = serde_json::from_value(value.clone()).map_err(|_| invalid_spec())?;
-        if let Some(crop) = edit.crop {
-            let fits = |start: u32, size: u32, limit: u32| {
-                size > 0 && start.checked_add(size).is_some_and(|end| end <= limit)
-            };
-            if !fits(crop.x, crop.width, width) || !fits(crop.y, crop.height, height) {
-                return Err(OpError::InvalidOptions(
-                    "The crop area is outside the image. Draw it again.".into(),
-                ));
-            }
+        if edit.crop.is_some_and(|crop| !crop.fits(width, height)) {
+            return Err(OpError::InvalidOptions(
+                "The crop area is outside the image. Draw it again.".into(),
+            ));
         }
-        if !edit.adjust.is_valid() {
+        if edit.redactions.iter().any(|r| !r.area.fits(width, height)) {
+            return Err(OpError::InvalidOptions(
+                "A redaction box is outside the image. Draw it again.".into(),
+            ));
+        }
+        let valid = edit.adjust.is_valid()
+            && edit.shapes.len() <= Self::MARKS_MAX
+            && edit.redactions.len() <= Self::MARKS_MAX
+            && edit
+                .shapes
+                .iter()
+                .all(|shape| shape.is_valid(width, height));
+        if !valid {
             return Err(invalid_spec());
         }
         Ok(edit)

@@ -1,5 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import type { Crop } from "../../bindings";
+import type { Rect } from "../../bindings";
 import { strings } from "../../strings";
 import styles from "../ImageEditor.module.css";
 import {
@@ -11,10 +11,10 @@ import {
 } from "./crop";
 
 type Props = {
-  crop: Crop;
+  crop: Rect;
   size: Size;
   ratio: Ratio;
-  onChange: (crop: Crop) => void;
+  onChange: (crop: Rect) => void;
 };
 
 const corners: Corner[] = ["nw", "ne", "sw", "se"];
