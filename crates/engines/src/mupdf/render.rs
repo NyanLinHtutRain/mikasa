@@ -31,12 +31,17 @@ pub(super) async fn pages(
     Ok(written)
 }
 
-/// Writes the text of every page of `input` to `output`.
-pub(super) async fn text(ctx: &JobContext, input: &Path, output: &Path) -> Result<(), OpError> {
+/// Writes the text of every page of `input` to `output` in a `mutool draw` text format.
+pub(super) async fn text(
+    ctx: &JobContext,
+    input: &Path,
+    format: &str,
+    output: &Path,
+) -> Result<(), OpError> {
     let (document, _) = Document::open(ctx, input).await?;
     let args = vec![
         "-F".into(),
-        "txt".into(),
+        format.into(),
         "-o".into(),
         output.into(),
         input.into(),
