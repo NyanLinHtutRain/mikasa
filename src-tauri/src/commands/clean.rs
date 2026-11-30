@@ -33,6 +33,17 @@ pub async fn clean_clipboard(app: AppHandle) -> CleanDone {
     done
 }
 
+/// What Clean Paste would write for the current clipboard, which stays unchanged; `None` when it has no text.
+#[tauri::command]
+#[specta::specta]
+pub async fn preview_clean(app: AppHandle) -> Result<Option<Cleaned>, ErrorInfo> {
+    let Some(input) = read_input(&app).await? else {
+        return Ok(None);
+    };
+    let settings = app.state::<AppState>().settings();
+    blocking(move || Ok(cleaned(input, &settings))).await
+}
+
 /// Whether the Clean Paste hotkey can paste for the user on this system.
 #[tauri::command]
 #[specta::specta]
@@ -122,17 +133,8 @@ async fn clean_and_describe(app: &AppHandle) -> CleanDone {
 
 /// Returns whether the clipboard was rewritten.
 async fn clean(app: &AppHandle) -> Result<bool, ErrorInfo> {
-    let reader = app.clone();
-    let content = blocking(move || {
-        let state = reader.state::<AppState>();
-        state.clipboard.with(clipboard::read)
-    })
-    .await?;
-    let input = match content {
-        None => return Ok(false),
-        Some(Content::Html(html)) => Input::Html(html),
-        Some(Content::Text(text)) => Input::Text(text),
-        Some(Content::Rtf(rtf)) => Input::Html(rtf_to_html(app, &rtf).await?),
+    let Some(input) = read_input(app).await? else {
+        return Ok(false);
     };
     let writer = app.clone();
     blocking(move || {
@@ -144,18 +146,29 @@ async fn clean(app: &AppHandle) -> Result<bool, ErrorInfo> {
     })
     .await
 }
+
+async fn read_input(app: &AppHandle) -> Result<Option<Input>, ErrorInfo> {
+    let reader = app.clone();
+    let content = blocking(move || {
+        let state = reader.state::<AppState>();
+        state.clipboard.with(clipboard::read)
+    })
+    .await?;
+    Ok(match content {
+        None => None,
+        Some(Content::Html(html)) => Some(Input::Html(html)),
+        Some(Content::Text(text)) => Some(Input::Text(text)),
+        Some(Content::Rtf(rtf)) => Some(Input::Html(rtf_to_html(app, &rtf).await?)),
+    })
+}
+
 fn clean_into(
     clipboard: &impl ClipboardAccess,
     input: Input,
     settings: &Settings,
 ) -> Result<bool, ErrorInfo> {
-    let output = mikasa_clean::clean(input, &options(settings));
-    if output.text.trim().is_empty() {
+    let Some(cleaned) = cleaned(input, settings) else {
         return Ok(false);
-    }
-    let cleaned = Cleaned {
-        html: output.html,
-        text: output.markdown.unwrap_or(output.text),
     };
     clipboard.write(cleaned).map_err(|details| ErrorInfo {
         code: "clipboardWriteFailed".into(),
@@ -164,6 +177,18 @@ fn clean_into(
     })?;
     Ok(true)
 }
+
+fn cleaned(input: Input, settings: &Settings) -> Option<Cleaned> {
+    let output = mikasa_clean::clean(input, &options(settings));
+    if output.text.trim().is_empty() {
+        return None;
+    }
+    Some(Cleaned {
+        html: output.html,
+        text: output.markdown.unwrap_or(output.text),
+    })
+}
+
 fn options(settings: &Settings) -> Options {
     Options {
         style: match settings.clean_style {
@@ -175,6 +200,7 @@ fn options(settings: &Settings) -> Options {
         font_size: settings.clean_font_size,
     }
 }
+
 async fn rtf_to_html(app: &AppHandle, rtf: &str) -> Result<String, ErrorInfo> {
     let sidecars = app.state::<AppState>().sidecars.clone();
     let rtf_failed = |details| ErrorInfo {
@@ -261,9 +287,12 @@ mod tests {
             clean_style,
             ..Settings::default()
         };
+        let preview = cleaned(input.clone(), &settings);
         let rewritten = clean_into(&clipboard, input, &settings).unwrap();
         assert_eq!(rewritten, clipboard.written.borrow().is_some());
-        clipboard.written.take()
+        let written = clipboard.written.take();
+        assert_eq!(preview, written, "the preview shows what is written");
+        written
     }
     #[test]
     fn rich_text_writes_html_and_plain_text() {

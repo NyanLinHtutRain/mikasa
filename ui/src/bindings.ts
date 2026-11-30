@@ -11,6 +11,8 @@ export const commands = {
 	cleanClipboard: (options?: InvokeOptions) => __TAURI_INVOKE<CleanDone>("clean_clipboard", undefined, options),
 	/**  Whether the Clean Paste hotkey can paste for the user on this system. */
 	pasteSupport: (options?: InvokeOptions) => __TAURI_INVOKE<PasteSupport>("paste_support", undefined, options),
+	/**  What Clean Paste would write for the current clipboard, which stays unchanged; `None` when it has no text. */
+	previewClean: (options?: InvokeOptions) => typedError<Cleaned_Serialize | null, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_clean", undefined, options)),
 	/**  Identifies the files the user added and remembers them as selected. */
 	inspectFiles: (paths: string[], options?: InvokeOptions) => typedError<FileInfo_Serialize[], ErrorInfo_Serialize>(__TAURI_INVOKE("inspect_files", { paths }, options)),
 	listOperations: (files: FileInfo_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<ListedOperation_Serialize[]>("list_operations", { files }, options),
@@ -58,6 +60,21 @@ export type CleanDone = {
 };
 
 export type CleanStyle = "richText" | "plainText" | "markdown";
+
+/**  What Clean Paste writes back; `html` always comes with its plain-text version. */
+export type Cleaned = Cleaned_Serialize | Cleaned_Deserialize;
+
+/**  What Clean Paste writes back; `html` always comes with its plain-text version. */
+export type Cleaned_Deserialize = {
+	html?: string | null,
+	text: string,
+};
+
+/**  What Clean Paste writes back; `html` always comes with its plain-text version. */
+export type Cleaned_Serialize = {
+	html: string | null,
+	text: string,
+};
 
 export type EditorKind = "image" | "media" | "pages";
 
@@ -361,6 +378,7 @@ function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload:
 export type MockCommandHandlers = {
     cleanClipboard: () => CleanDone | Promise<CleanDone>,
     pasteSupport: () => PasteSupport | Promise<PasteSupport>,
+    previewClean: () => Cleaned_Serialize | null | Promise<Cleaned_Serialize | null>,
     inspectFiles: (args: { paths: string[] }) => FileInfo_Serialize[] | Promise<FileInfo_Serialize[]>,
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
     listFamilies: () => FamilyInfo[] | Promise<FamilyInfo[]>,
@@ -404,6 +422,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
         switch (cmd) {
             case "clean_clipboard": return mockCommandHandler(mockHandlers.cleanClipboard, "clean_clipboard", args);
             case "paste_support": return mockCommandHandler(mockHandlers.pasteSupport, "paste_support", args);
+            case "preview_clean": return mockCommandHandler(mockHandlers.previewClean, "preview_clean", args);
             case "inspect_files": return mockCommandHandler(mockHandlers.inspectFiles, "inspect_files", args);
             case "list_operations": return mockCommandHandler(mockHandlers.listOperations, "list_operations", args);
             case "list_families": return mockCommandHandler(mockHandlers.listFamilies, "list_families", args);

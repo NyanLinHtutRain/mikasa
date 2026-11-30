@@ -29,6 +29,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(collect_commands![
             clean::clean_clipboard,
             clean::paste_support,
+            clean::preview_clean,
             files::inspect_files,
             files::list_operations,
             files::list_families,

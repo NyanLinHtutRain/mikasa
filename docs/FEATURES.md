@@ -12,7 +12,7 @@ A grid of category tiles. Clicking one opens a file picker filtered to that cate
 
 Images · Video · Audio · PDF · Documents · Slides · Spreadsheets · Subtitles · Archives · Clean Paste
 
-Clean Paste opens its settings and a short "how to use" card. Files can also be dropped anywhere on the window.
+Clean Paste opens its settings, a short "how to use" card and a "Try it" box that shows the cleaned clipboard without changing it. Files can also be dropped anywhere on the window.
 
 ## Conversions
 

@@ -1,5 +1,7 @@
 use clipboard_rs::{Clipboard, ClipboardContent, ClipboardContext};
 use mikasa_core::errors::ErrorInfo;
+use serde::Serialize;
+use specta::Type;
 use std::sync::{Mutex, PoisonError};
 /// What the clipboard holds, in the order Clean Paste prefers it.
 #[derive(Debug, PartialEq, Eq)]
@@ -9,7 +11,7 @@ pub enum Content {
     Text(String),
 }
 /// What Clean Paste writes back; `html` always comes with its plain-text version.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize, Type)]
 pub struct Cleaned {
     pub html: Option<String>,
     pub text: String,
