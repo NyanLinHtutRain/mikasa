@@ -148,6 +148,12 @@ COMP-IMG details:
 - Target size first searches quality from 95 down to 40 at full size, then scales the image down at quality 40 (to 5% of each side at most). The output is the largest one that fits. When even the smallest attempt is too big, the job keeps it and reports the size it reached.
 - Output is named `photo-compressed.<ext>`.
 
+COMP-PDF details:
+
+- Presets downsample images to 300 DPI (High quality), 150 DPI (Balanced) or 72 DPI (Small) and recompress them. Text and vector art are kept as they are. When the output is not smaller than the original, the job says so.
+- Target size tries image resolutions from 300 down to 36 DPI and keeps the sharpest output that fits. When even 36 DPI is too big, the job keeps it and reports the size it reached.
+- Output is named `report-compressed.pdf`. A protected PDF asks for its password; the compressed copy and the PDF/A copy (CONV-PDF) have none.
+
 ### Image tools
 
 | ID | Tool | Options |
@@ -194,7 +200,7 @@ The image editor combines crop, adjust, annotate and redact in one view with tab
 | AUD-4 | Channels | Stereo to mono, mono to stereo, swap left and right. |
 | AUD-5 | Change speed | 0.5× to 2×, pitch preserved. |
 
-The media editor is shared by video and audio tools: a player, a timeline (waveform for audio), range and point markers. Formats the system webview cannot play get a temporary low-resolution preview copy.
+The media editor is shared by video and audio tools: a player, a timeline (waveform for audio), range and point markers. Space plays and pauses, the arrow keys move the playhead 1 second (10 seconds with Shift), Home and End jump to the start and end, and I and O mark where a range starts and ends. Formats the system webview cannot play get a temporary low-resolution preview copy (360p).
 
 ### PDF tools
 
@@ -209,6 +215,7 @@ The media editor is shared by video and audio tools: a player, a timeline (wavef
 - Merge takes two or more PDFs and writes one file named after the first in the chosen order (`report-merged.pdf`). A protected PDF asks for its password; the merged PDF has none.
 - Split writes `report-part1.pdf`, `report-part2.pdf` and so on: one part per page range, per N pages, or per page. Pages the PDF does not have are skipped. Parts of a protected PDF keep its password.
 - Organize pages works on one PDF. Rotate, Delete and Extract act on the selected pages; Save writes all remaining pages in the shown order and Extract writes only the selected ones, both as `report-organized.pdf`. Pages move by drag or with Alt and an arrow key. The organizer cannot show a password-protected PDF and asks the user to remove the password first (PDF-5).
+- Add password writes `report-protected.pdf`, encrypted with AES-256. Restricting printing and copying needs an owner password that differs from the open password. Remove password writes `report-unprotected.pdf` without encryption; a missing or wrong password asks again.
 
 Building a PDF from images is the PDF output of CONV-IMG with *combine*. It is not a separate tool.
 

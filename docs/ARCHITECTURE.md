@@ -223,7 +223,7 @@ Editor-based tools (crop, adjust, annotate, redact, trim, split, bleep, snapshot
 
 ### Previews
 
-Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app cache folder: downscaled images, low-resolution media proxies (MP4 H.264 on macOS and Windows, WebM on Linux), audio waveforms (JSON peaks), and PDF page thumbnails. The UI loads them through Tauri's asset protocol, scoped to the cache folder.
+Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app cache folder: downscaled images, low-resolution media proxies (MP4 H.264 on macOS and Windows, WebM on Linux), audio waveforms (JSON peaks), and PDF page thumbnails. The UI loads them through Tauri's asset protocol, scoped to the cache folder. Previews are keyed to the file's path, size and modification time, so unchanged files reuse them; the folder is emptied at every launch.
 
 ## App shell (src-tauri)
 
@@ -278,7 +278,7 @@ macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses XTest 
 
 - Capabilities grant each window only the commands it uses. Float windows get preview and drag only.
 - Strict CSP, no remote URLs, no `eval`.
-- The asset protocol is scoped to the cache folder. User files reach the UI only as preview copies.
+- The asset protocol is scoped to the cache folder. User files reach the UI only as preview copies, except media the webview plays as it is: `preview_media` adds that one selected file to the scope instead of copying it.
 - Paths from the UI are validated in commands: they must exist and be files or folders the user selected in this session.
 
 ## UI

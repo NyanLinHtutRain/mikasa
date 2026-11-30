@@ -85,12 +85,16 @@ impl Resolution {
 
     /// A scale filter that fits the shorter side to the chosen lines, never enlarges, and keeps sides even.
     pub fn filter(self) -> String {
-        match self.lines() {
-            None => "scale=trunc(iw/2)*2:trunc(ih/2)*2".into(),
-            Some(lines) => format!(
-                "scale=w='if(gt(iw,ih),-2,min(trunc(iw/2)*2,{lines}))':h='if(gt(iw,ih),min(trunc(ih/2)*2,{lines}),-2)'"
-            ),
-        }
+        scale_filter(self.lines())
+    }
+}
+
+pub(crate) fn scale_filter(lines: Option<u32>) -> String {
+    match lines {
+        None => "scale=trunc(iw/2)*2:trunc(ih/2)*2".into(),
+        Some(lines) => format!(
+            "scale=w='if(gt(iw,ih),-2,min(trunc(iw/2)*2,{lines}))':h='if(gt(iw,ih),min(trunc(ih/2)*2,{lines}),-2)'"
+        ),
     }
 }
 
@@ -155,6 +159,29 @@ impl VideoCodec {
         if self == VideoCodec::H265 {
             args.extend(os_args(&["-x265-params", "log-level=error"]));
         }
+        args.extend(os_args(&["-pix_fmt", "yuv420p"]));
+        args
+    }
+    /// Fast, low-quality encoder arguments for the media editor's preview copies.
+    pub fn preview_args(self) -> Vec<OsString> {
+        let mut args = match self {
+            VideoCodec::H264 => os_args(&["-c:v", "libx264", "-preset", "veryfast", "-crf", "30"]),
+            VideoCodec::Vp9 => os_args(&[
+                "-c:v",
+                "libvpx-vp9",
+                "-crf",
+                "40",
+                "-b:v",
+                "0",
+                "-deadline",
+                "realtime",
+                "-cpu-used",
+                "8",
+                "-row-mt",
+                "1",
+            ]),
+            _ => return self.args(Quality::Small),
+        };
         args.extend(os_args(&["-pix_fmt", "yuv420p"]));
         args
     }

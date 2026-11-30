@@ -1,6 +1,8 @@
 mod common;
 #[path = "mupdf/merge_split.rs"]
 mod merge_split;
+#[path = "mupdf/passwords.rs"]
+mod passwords;
 
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::inspect;

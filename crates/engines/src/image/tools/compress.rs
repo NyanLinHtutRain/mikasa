@@ -1,25 +1,16 @@
 use super::resize::scale_to;
 use super::{Edited, Source, blocking, encode};
+use crate::compress::{self, Goal, Preset, size_label};
 use crate::image::RASTER;
-use crate::image::options::{field, has_quality, select, shown_when};
+use crate::image::options::{has_quality, select};
 use mikasa_core::catalog::Format;
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
-use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues};
+use mikasa_core::operations::{OptionField, OptionValues};
 use std::sync::Arc;
 
-const MODE: &str = "compressMode";
-const PRESET: &str = "preset";
-const TARGET: &str = "target";
-const TARGET_SIZE: &str = "targetSize";
 const FORMAT: &str = "outputFormat";
 const ORIGINAL: &str = "original";
-const PRESETS: [(&str, &str); 3] = [
-    ("small", "Small"),
-    ("balanced", "Balanced"),
-    ("high", "High quality"),
-];
-const MEGABYTE: u64 = 1024 * 1024;
 /// Longest side the Small preset keeps.
 const SMALL_SIDE: u32 = 1920;
 /// Lowest quality the target search tries before it scales the image down.
@@ -30,21 +21,11 @@ const SCALE_STEPS: u32 = 8;
 const MAX_ATTEMPTS: u32 = 16;
 
 pub fn fields() -> Vec<OptionField> {
-    let modes = [(PRESET, "Preset"), (TARGET, "Target size")];
     let mut formats = vec![(ORIGINAL, "Same as original")];
     formats.extend(RASTER.map(|format| (format.id(), format.label())));
-    let target = field(
-        TARGET_SIZE,
-        "Target size",
-        OptionKind::FileSize,
-        Some(OptionValue::Bytes(MEGABYTE)),
-    );
-    vec![
-        select(MODE, "Mode", &modes, PRESET),
-        shown_when(select(PRESET, "Preset", &PRESETS, "balanced"), MODE, PRESET),
-        shown_when(target, MODE, TARGET),
-        select(FORMAT, "Output format", &formats, ORIGINAL),
-    ]
+    let mut fields = compress::fields();
+    fields.push(select(FORMAT, "Output format", &formats, ORIGINAL));
+    fields
 }
 
 pub async fn run(
@@ -62,12 +43,9 @@ pub async fn run(
         to,
         attempts: 0,
     };
-    let (bytes, note) = match options.text(MODE) {
-        Some(TARGET) => {
-            let target = options.bytes(TARGET_SIZE).unwrap_or(MEGABYTE);
-            search.target(target).await?
-        }
-        _ => search.preset(options.text(PRESET)).await?,
+    let (bytes, note) = match compress::goal(options) {
+        Goal::Target(target) => search.target(target).await?,
+        Goal::Preset(preset) => search.preset(preset).await?,
     };
     Ok(Edited {
         bytes,
@@ -85,11 +63,11 @@ struct Search<'a> {
 }
 
 impl Search<'_> {
-    async fn preset(&mut self, preset: Option<&str>) -> Result<(Vec<u8>, Option<String>), OpError> {
+    async fn preset(&mut self, preset: Preset) -> Result<(Vec<u8>, Option<String>), OpError> {
         let (quality, longest) = match preset {
-            Some("small") => (50, Some(SMALL_SIDE)),
-            Some("high") => (85, None),
-            _ => (70, None),
+            Preset::Small => (50, Some(SMALL_SIDE)),
+            Preset::High => (85, None),
+            Preset::Balanced => (70, None),
         };
         let image = &self.source.image;
         let side = f64::from(image.width().max(image.height()));
@@ -169,27 +147,5 @@ impl Search<'_> {
             encode(scaled, to, quality, source.metadata.as_ref())
         })
         .await
-    }
-}
-
-/// A size the way the UI's size field shows it, in 1024-byte kilobytes.
-fn size_label(bytes: u64) -> String {
-    let kilobytes = bytes as f64 / 1024.0;
-    if kilobytes < 1024.0 {
-        format!("{} KB", kilobytes.ceil())
-    } else {
-        format!("{:.1} MB", kilobytes / 1024.0)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::size_label;
-
-    #[test]
-    fn sizes_read_like_the_size_field() {
-        assert_eq!(size_label(51_200), "50 KB");
-        assert_eq!(size_label(51_201), "51 KB");
-        assert_eq!(size_label(3 * 1024 * 1024 / 2), "1.5 MB");
     }
 }
