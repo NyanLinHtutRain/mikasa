@@ -135,7 +135,7 @@ fn jpeg_header(data: &[u8]) -> Option<JpegHeader> {
                     color,
                 });
             }
-            0xC3..=0xCF | 0xDA | 0xD9 => return None,
+            0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF | 0xDA | 0xD9 => return None,
             _ => at += length,
         }
     }
@@ -178,6 +178,16 @@ mod tests {
         assert_eq!(jpeg_header(&lossless), None);
         assert_eq!(jpeg_header(&[0xFF, 0xD8, 0xFF]), None);
         assert_eq!(jpeg_header(b"not a jpeg"), None);
+    }
+    #[test]
+    fn table_segments_before_the_frame_header_are_skipped() {
+        let mut bytes = vec![0xFF, 0xD8];
+        for marker in [0xC4, 0xC8, 0xCC] {
+            bytes.extend([0xFF, marker, 0x00, 0x03, 0x00]);
+        }
+        bytes.extend(&jpeg(&DynamicImage::ImageRgb8(RgbImage::new(6, 2)))[2..]);
+        let header = jpeg_header(&bytes).map(|header| (header.width, header.height));
+        assert_eq!(header, Some((6, 2)));
     }
     #[test]
     fn opaque_alpha_is_dropped() {
