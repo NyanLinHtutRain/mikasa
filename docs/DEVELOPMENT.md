@@ -1,0 +1,87 @@
+# Development
+
+Setup, commands, testing and CI. Code rules are in [AGENTS.md](../AGENTS.md).
+
+## Prerequisites
+
+| Tool | Version | Notes |
+|---|---|---|
+| Rust | stable, pinned in `rust-toolchain.toml` | Install with [rustup](https://rustup.rs). |
+| Node.js | 22 LTS or later | npm comes with it. No other package manager. |
+| CMake, Ninja, a C/C++ compiler | recent | Needed by crates that build C libraries (libheif, libwebp, libarchive). |
+
+Per platform:
+
+- **macOS:** Xcode Command Line Tools (`xcode-select --install`), then `brew install cmake ninja nasm pkg-config`.
+- **Windows:** Visual Studio 2022 Build Tools with "Desktop development with C++", WebView2 (preinstalled on Windows 11), CMake, Ninja and NASM.
+- **Linux (Debian/Ubuntu):**
+  ```sh
+  sudo apt install build-essential curl wget file cmake ninja-build nasm pkg-config \
+    libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+  ```
+
+Optional: LibreOffice, to work on Office conversions.
+
+## First run
+
+```sh
+npm install
+npm run sidecars        # downloads FFmpeg, MuPDF, Ghostscript, pandoc for your platform
+npm run dev             # starts the app with hot reload
+```
+
+`npm run sidecars -- --stub` creates empty placeholder sidecars. Use it when you only need the app to compile, for example for lint and unit tests.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Run the app in development mode. Regenerates `ui/src/bindings.ts`. |
+| `npm run build` | Build a release bundle for the current platform. |
+| `npm run check` | Everything CI checks: `check:rust` and `check:ui`. Run before every PR. |
+| `npm run check:rust` | `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` |
+| `npm run check:ui` | `biome ci`, `tsc --noEmit`, `vitest run` |
+| `npm run fix` | `cargo fmt` and `biome check --write` |
+| `npm run test:engines` | Sidecar integration tests (`cargo test -p mikasa-engines -- --ignored`). Needs real sidecars. |
+| `npm run bindings` | Regenerate `ui/src/bindings.ts` without starting the app. |
+| `npm run sidecars` | Download sidecars listed in `scripts/sidecars.json`. |
+
+## Sidecars
+
+`scripts/sidecars.json` is the single list of bundled tools. Each entry has a name, version, license, source-code URL, and per-target download URL with SHA-256 checksum (or a `build` recipe where no official binary exists).
+
+`scripts/fetch-sidecars.mjs` downloads, verifies checksums, and places binaries at `src-tauri/binaries/<name>-<rust-target-triple>[.exe]`, the layout Tauri's `externalBin` expects. It also writes the third-party notices file bundled with the app.
+
+To update a sidecar: change its version, URLs and checksums in `sidecars.json`, run `npm run sidecars`, run `npm run test:engines`.
+
+## Testing
+
+- Run `npm run check` before pushing.
+- Put small fixtures in `tests/fixtures/`, under 100 KB each. Where possible, generate inputs inside the test instead (for example, create a 16×16 PNG in code).
+- Clean Paste samples: copy real content from the source app, save the clipboard HTML as `crates/clean/tests/samples/<source>-<case>.input.html`, write the expected clean result next to it as `.expected.html`.
+- Engine tests that need sidecars: mark with `#[ignore = "needs sidecars"]`.
+- UI tests: Vitest with Testing Library. Mock Tauri commands with the helpers in `ui/src/test/`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Ubuntu:
+
+1. Rust: install toolchain and Linux packages, stub sidecars, `npm run check:rust`.
+2. UI: `npm ci`, `npm run check:ui`.
+3. Bindings: regenerate and fail if `ui/src/bindings.ts` changed.
+
+Each job skips itself until the files it checks exist, so CI is green before the project is scaffolded.
+
+Release builds for all platforms run from a separate workflow on version tags (see the release issue in the [roadmap](ROADMAP.md)).
+
+## Branches and pull requests
+
+- `main` is always releasable. Work happens on `issue-<number>-<slug>` branches.
+- Squash-merge PRs. The squash title is a Conventional Commit.
+- A PR needs green CI before merge.
+
+## Debugging
+
+- Logs: macOS `~/Library/Logs/io.github.nyanlinhtutrain.mikasa/`, Windows `%LOCALAPPDATA%\io.github.nyanlinhtutrain.mikasa\logs\`, Linux `~/.local/share/io.github.nyanlinhtutrain.mikasa/logs/`.
+- Set `RUST_LOG=mikasa=debug` for verbose logs in development.
+- Open the webview developer tools with right-click > Inspect in development builds.

@@ -1,0 +1,60 @@
+# Decisions
+
+Short records of choices that shape the project. Add a new entry instead of editing an old one when a decision changes; mark the old one **Superseded by D-n**.
+
+## D-1 Tauri 2 with a Rust backend and React UI
+
+**Context:** one codebase for macOS, Windows and Linux, small downloads, native file and process access.
+**Decision:** Tauri 2. Rust for all file work, React with TypeScript for the UI.
+**Why not others:** Electron bundles Chromium (150 MB+ before any engine). Swift is macOS only. Flutter and Qt have weaker web-style UI tooling and smaller contributor pools for this kind of app.
+
+## D-2 GPL-3.0 license
+
+**Decision:** the project is GPL-3.0.
+**Why:** it lets us bundle the GPL builds of FFmpeg and pandoc and the AGPL tools MuPDF and Ghostscript, and it keeps forks of a free app free.
+
+## D-3 Fully offline
+
+**Decision:** no servers, accounts or telemetry. The only network call is an opt-in update check against GitHub Releases.
+**Why:** privacy is the main reason people choose a local converter, and it keeps running costs at zero.
+
+## D-4 Grids instead of drag gestures
+
+**Decision:** a normal window with tile grids: pick files, pick an operation.
+**Why:** discoverable, works the same on every platform, accessible by keyboard, and needs no global mouse monitoring or special permissions.
+
+## D-5 Engines: crates first, sidecars for heavy tools, one engine per job
+
+**Decision:** use Rust crates compiled into the app where a good one exists. Use bundled command-line tools for FFmpeg, MuPDF, Ghostscript and pandoc. Each job has exactly one engine (see the Engines table in ARCHITECTURE.md).
+**Why:** crates are fast and simple to ship. The sidecar tools have no Rust equivalent of similar quality, and running them as child processes isolates crashes (NFR-11) and keeps license boundaries clear.
+**Trade-off:** sidecars make the download large (estimated 250–350 MB installed). Accepted for v1 so everything works offline from the first launch.
+
+## D-6 LibreOffice is not bundled
+
+**Decision:** Office-to-PDF and PDF-to-Office use a LibreOffice the user installs. The UI explains how when it is missing.
+**Why:** LibreOffice is over 500 MB. Bundling it would more than double the download for features many users never use.
+
+## D-7 No code signing for now
+
+**Decision:** releases are unsigned. The README explains the one-time "Open Anyway" / "Run anyway" step.
+**Why:** signing costs money on macOS ($99 per year) and Windows. It can be added later without code changes. Free signing for open source (SignPath Foundation) can be applied for once the project has releases.
+
+## D-8 Typed IPC with tauri-specta
+
+**Decision:** Rust types and commands are exported to `ui/src/bindings.ts`.
+**Why:** one definition of every shared type. The UI cannot drift from the backend.
+
+## D-9 Backend-described UI
+
+**Decision:** the backend sends operation descriptors and option schemas; the UI renders them generically.
+**Why:** adding an operation is a Rust-only change, and format knowledge lives in one place.
+
+## D-10 Biome and npm
+
+**Decision:** Biome for TypeScript lint and format. npm as the only package manager.
+**Why:** one fast tool instead of ESLint plus Prettier, and npm ships with Node so contributors install nothing extra.
+
+## D-11 App identifier
+
+**Decision:** bundle identifier `io.github.nyanlinhtutrain.mikasa`.
+**Why:** tied to the GitHub account the project lives under; it does not claim a domain we do not own.

@@ -1,0 +1,255 @@
+# Features
+
+Every feature, format and option. Behavior rules that apply to all features (naming, jobs, metadata) are in [REQUIREMENTS.md](REQUIREMENTS.md). Which engine runs each feature is in [ARCHITECTURE.md](ARCHITECTURE.md#engines).
+
+Feature IDs (`CONV-IMG`, `IMG-3` ...) are referenced from issues.
+
+Platform marks: **all** unless stated. `mac`, `win`, `linux` mean only that platform.
+
+## Home screen
+
+A grid of category tiles. Clicking one opens a file picker filtered to that category.
+
+Images · Video · Audio · PDF · Documents · Slides · Spreadsheets · Subtitles · Archives · Clean Paste
+
+Clean Paste opens its settings and a short "how to use" card. Files can also be dropped anywhere on the window.
+
+## Conversions
+
+Conversions show in the **Convert to** group. One tile per output format. Combined-file behavior is noted where it applies.
+
+### CONV-IMG Images
+
+| | Formats |
+|---|---|
+| Input | JPG, PNG, WebP, HEIC/HEIF, TIFF, AVIF, BMP, GIF, SVG, camera RAW (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2, PEF, SRW) |
+| Output | JPG, PNG, WebP, HEIC, TIFF, AVIF, BMP, GIF, PDF |
+
+- SVG and RAW are input only.
+- Options: quality (lossy formats, default from Settings), keep transparency (formats that support it; otherwise a background color, default white).
+- **PDF output:** with several images selected, an option chooses *one PDF per image* or *combine into one PDF* (default: combine). Page size: fit to image, A4 or Letter.
+- Animated GIF and WebP input converts the first frame to still formats.
+
+### CONV-VID Video
+
+| | Formats |
+|---|---|
+| Input | MP4, MOV, MKV, WebM, AVI, WMV, GIF, M4V, FLV, MPEG/TS, 3GP |
+| Output | MP4, MOV, MKV, WebM, AVI, WMV, GIF, MP3 (audio only), M4A (audio only) |
+
+- Options: quality preset (Small file / Balanced / High quality, default Balanced), resolution (Original, 2160p, 1080p, 720p, 480p).
+- GIF output options: width (default 480 px), frame rate (default 15), optional start and end time.
+- Copies streams without re-encoding when the target container supports the source codecs, so MKV → MP4 of H.264 is near instant.
+
+### CONV-AUD Audio
+
+| | Formats |
+|---|---|
+| Input | MP3, M4A/AAC, WAV, FLAC, OGG, Opus, AIFF, WMA, ALAC |
+| Output | MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA |
+
+- Options: bitrate for lossy formats (default 192 kbps; Opus 128 kbps), sample rate (Original, 48 kHz, 44.1 kHz).
+
+### CONV-PDF PDF
+
+| Output | Notes |
+|---|---|
+| JPG, PNG | One image per page, 300 DPI by default (option: 72, 150, 300, 600). Page range option, default all pages. |
+| SVG | One SVG per page. |
+| TXT | Text of all pages. |
+| Markdown | Text with detected headings, lists and paragraphs. |
+| EPUB | Reflowable e-book from the text and images. |
+| DOCX | Best effort: text and images in reading order, basic paragraph styles. Needs LibreOffice. |
+| PPTX | One slide per page, each page placed as a full-slide image. |
+| XLSX | Best effort: tables detected from text layout, one sheet per page. Needs LibreOffice. |
+| PDF/A | Archival PDF (PDF/A-2b). Listed under Convert to as "PDF/A". |
+| Pages | `mac` only, needs Apple Pages installed. Via DOCX. |
+
+Scanned PDFs without a text layer give empty text output; the job says so.
+
+### CONV-DOC Documents
+
+| | Formats |
+|---|---|
+| Input | DOCX, ODT, RTF, RTFD (`mac`), Markdown, TXT, HTML, EPUB, Pages (to PDF only) |
+| Output | DOCX, ODT, Markdown, TXT, HTML, EPUB, PDF, Pages (`mac`, needs Apple Pages) |
+
+- PDF output needs LibreOffice.
+- Pages input: the preview PDF embedded in the file is extracted. If the file has no preview, the job explains how to export from Pages.
+- Pages output goes through DOCX, then Apple Pages converts it.
+- Option for Markdown output: flavor (GitHub, CommonMark; default GitHub).
+
+### CONV-SLD Slides
+
+| | Formats |
+|---|---|
+| Input | PPTX, PPT, ODP, Keynote (from its embedded preview) |
+| Output | PDF, JPG (one per slide), PNG (one per slide), PPTX (from PPT and ODP) |
+
+All slide conversions need LibreOffice except Keynote, which uses the preview PDF embedded in the file.
+
+### CONV-SHT Spreadsheets
+
+| | Formats |
+|---|---|
+| Input | XLSX, XLS, ODS, CSV, TSV |
+| Output | XLSX, ODS, CSV, TSV, PDF |
+
+- CSV/TSV output of a workbook with several sheets: one file per sheet, named `book-Sheet1.csv`.
+- CSV input options: delimiter (auto-detect by default), encoding (auto-detect, UTF-8 output).
+- PDF output needs LibreOffice.
+
+### CONV-SUB Subtitles
+
+| | Formats |
+|---|---|
+| Input | SRT, VTT, ASS/SSA |
+| Output | SRT, VTT, TXT (dialogue only, no timestamps) |
+
+### CONV-ARC Archives
+
+| | Formats |
+|---|---|
+| Input (extract) | ZIP, TAR, TAR.GZ/TGZ, GZ, RAR, 7Z |
+| Output (create) | ZIP, TAR, TAR.GZ |
+
+- Creating an archive from several files or folders makes one archive, named after the first item or the common parent folder.
+- Extracting puts the contents in a new folder next to the archive, named after the archive.
+- Password-protected ZIP and RAR: the job asks for the password.
+- Zip-bomb protection: extraction stops if the output passes 20× the archive size or 10 GB, and asks the user to continue.
+
+## Tools
+
+Tools show in the **Tools** group for files of the matching type.
+
+### Compress (COMP)
+
+One **Compress** tool per family, shared options:
+
+- **Mode:** *Preset* (Small / Balanced / High quality, default Balanced) or *Target size* (enter MB or KB).
+- Target size is best effort for images and PDFs (iterates quality and scale) and close to exact for video and audio (computed bitrate, two-pass for video).
+
+| ID | File type | How |
+|---|---|---|
+| COMP-IMG | Images | Re-encode with lower quality, optional downscale. Keeps format unless the user picks another. |
+| COMP-VID | Video | Re-encode H.264/H.265 with bitrate or CRF, optional downscale. |
+| COMP-AUD | Audio | Re-encode at a lower bitrate. |
+| COMP-PDF | PDF | Downsample images and recompress. Text stays sharp. |
+
+### Image tools
+
+| ID | Tool | Options |
+|---|---|---|
+| IMG-1 | Resize | Width, height, keep aspect ratio (default on), or percentage. Batch-friendly. |
+| IMG-2 | Rotate and flip | 90° left, 90° right, 180°, flip horizontal, flip vertical. |
+| IMG-3 | Crop | Image editor: free or fixed ratio (1:1, 4:3, 16:9, 3:2). |
+| IMG-4 | Adjust | Image editor: brightness, contrast, saturation, exposure sliders with live preview. |
+| IMG-5 | Annotate | Image editor: text, rectangle, arrow, freehand pen; color and size. |
+| IMG-6 | Redact | Image editor: draw boxes that are filled solid black (or blur) and burned into the pixels. Redacted output never keeps the original pixels or EXIF thumbnail. |
+| IMG-7 | Collage | Several images into one: grid, row or column layout, spacing, background color, output format. |
+| IMG-8 | Read QR code | Detects QR codes (and common barcodes) in the image and shows the decoded text with a Copy button. No output file. |
+
+The image editor combines crop, adjust, annotate and redact in one view with tabs, so a user can do several in one save.
+
+### Video tools
+
+| ID | Tool | Options |
+|---|---|---|
+| VID-1 | Trim | Media editor: start and end. Fast mode (cut at keyframes, no re-encode) or exact mode (re-encode). |
+| VID-2 | Split | Media editor: split at chosen points, or every N seconds, or into N equal parts. |
+| VID-3 | Join | Several videos into one, in the order shown (drag to reorder). Re-encodes only when the inputs differ. |
+| VID-4 | Snapshot | Media editor: save the current frame as PNG or JPG. Can take several. |
+| VID-5 | Change speed | 0.25× to 4×. Audio pitch is preserved. |
+| VID-6 | Crop | Pick a rectangle on a frame, optional ratio. |
+| VID-7 | Mute | Remove the audio track. |
+| VID-8 | Rotate | 90° left, 90° right, 180°. |
+
+### Audio tools
+
+| ID | Tool | Options |
+|---|---|---|
+| AUD-1 | Trim | Media editor with waveform: start and end, optional fade in and out. |
+| AUD-2 | Normalize | Loudness normalize to a target (Podcast −16 LUFS, Music −14 LUFS, Broadcast −23 LUFS). |
+| AUD-3 | Bleep | Media editor: mark ranges that are replaced with a beep tone or silence. |
+| AUD-4 | Channels | Stereo to mono, mono to stereo, swap left and right. |
+| AUD-5 | Change speed | 0.5× to 2×, pitch preserved. |
+
+The media editor is shared by video and audio tools: a player, a timeline (waveform for audio), range and point markers. Formats the system webview cannot play get a temporary low-resolution preview copy.
+
+### PDF tools
+
+| ID | Tool | Options |
+|---|---|---|
+| PDF-1 | Merge | Several PDFs into one, in the order shown (drag to reorder). |
+| PDF-2 | Split | By page ranges (`1-3, 4, 5-end`), every N pages, or one file per page. |
+| PDF-3 | Organize pages | Page organizer: thumbnail grid to reorder, delete, rotate and extract pages. |
+| PDF-4 | Add password | Password to open, optional separate owner password with print and copy restrictions. AES-256. |
+| PDF-5 | Remove password | The user enters the current password. Mikasa never tries to crack passwords. |
+
+Building a PDF from images is the PDF output of CONV-IMG with *combine*. It is not a separate tool.
+
+### Metadata (META)
+
+One **Metadata** tool for images, video, audio and PDF. Opens a panel with three choices:
+
+- **View:** a table of all fields, grouped (Camera, Location, Dates, Author, Software ...).
+- **Edit:** change common fields: title, author, date, description, copyright, GPS (images: remove only).
+- **Remove all:** writes a copy with all metadata stripped, including GPS, camera serials and embedded thumbnails.
+
+### Document tidy (TIDY)
+
+For DOCX, ODT, Markdown and HTML files. Writes a clean copy with the suffix `-tidy`, same format.
+
+Uses the same cleaning rules as Clean Paste (FR-42): removes colors, backgrounds, stray fonts and sizes, empty paragraphs, double spaces and invisible characters. Keeps headings, lists, emphasis, links, tables, images and footnotes. DOCX and ODT output use the font from the Clean Paste settings.
+
+## File actions (ACT)
+
+Shown in the **Actions** group for any selection, including folders and unsupported files.
+
+| ID | Action | Behavior | Platforms |
+|---|---|---|---|
+| ACT-1 | AirDrop | Opens the AirDrop sheet with the files. | `mac` |
+| ACT-2 | Share | Opens the system share dialog. | `win` |
+| ACT-3 | Copy | Puts the files on the clipboard so they paste in Finder, Explorer or the file manager. | all |
+| ACT-4 | Move | Asks for a folder, then moves the files. The only action that changes the original's location; it asks for confirmation. | all |
+| ACT-5 | Copy path | Copies full paths, one per line. | all |
+| ACT-6 | Open in Terminal | Opens the default terminal in the file's folder (or the folder itself). | all |
+| ACT-7 | Float | Opens a small always-on-top window with a preview of each file. The preview can be dragged into other apps. Closing it changes nothing. | all |
+
+## Clean Paste (CLEAN)
+
+| ID | Feature |
+|---|---|
+| CLEAN-1 | Global hotkey: clean the clipboard and paste. Default `Cmd+Shift+V` / `Ctrl+Shift+V`. |
+| CLEAN-2 | Tray menu: Clean clipboard (no paste). |
+| CLEAN-3 | Cleans HTML from AI chats (ChatGPT, Claude, Gemini, Copilot), Word, Google Docs, Notion and web pages. |
+| CLEAN-4 | Turns raw Markdown in plain text into rich text. |
+| CLEAN-5 | Output style: Clean rich text (default), Plain text or Markdown. |
+| CLEAN-6 | Font for rich output: System default (default), or any installed font; font size (default: none, so the target app decides). |
+| CLEAN-7 | Fixes: non-breaking and double spaces, zero-width characters, soft hyphens, hard line breaks inside paragraphs, mixed bullet characters, smart quotes left as-is. |
+
+Platform note: on Linux with Wayland, global hotkeys and simulated paste may be unavailable depending on the desktop. The tray item always works, and Settings explains how to bind a desktop shortcut to `mikasa --clean-clipboard`.
+
+macOS note: pasting needs Accessibility permission. The first use shows a one-time guide. Without permission, the hotkey still cleans the clipboard and shows "Cleaned. Press Cmd+V to paste."
+
+## App
+
+| ID | Feature |
+|---|---|
+| APP-1 | Jobs panel: progress, cancel, open output, reveal in folder, error details. Clear finished jobs. |
+| APP-2 | Settings window (see FR-52). |
+| APP-3 | Tray icon and menu. Runs in the background after the window closes. |
+| APP-4 | Launch at login (off by default). |
+| APP-5 | Opt-in update check from GitHub Releases. |
+| APP-6 | About window with version, license and third-party notices. |
+| APP-7 | Command line: `mikasa <files>` opens the app with those files selected; `mikasa --clean-clipboard` runs Clean Paste once. |
+
+## Not in v1
+
+Ideas kept out of scope so v1 ships. Each needs its own issue before work starts.
+
+- OCR for scanned PDFs and images.
+- Batch rename.
+- Translations.
+- Windows on ARM and Linux ARM builds.
+- Finder, Explorer and file manager context-menu integration.

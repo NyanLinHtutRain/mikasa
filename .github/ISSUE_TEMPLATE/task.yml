@@ -1,0 +1,40 @@
+name: Development task
+description: A scoped piece of code work that one pull request can finish.
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What this task delivers, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What to build. Reference FEATURES.md and REQUIREMENTS.md IDs.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A checklist a reviewer can verify.
+      value: "- [ ] \n- [ ] `npm run check` passes"
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: "#1, #2"
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Doc sections to read first.
