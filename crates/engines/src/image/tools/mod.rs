@@ -198,7 +198,7 @@ impl Operation for ImageTool {
 }
 
 /// Runs `work` on the blocking pool; a cancelled job stops waiting for it.
-pub(super) async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     ctx: &JobContext,
     work: impl FnOnce() -> Result<T, OpError> + Send + 'static,
 ) -> Result<T, OpError> {

@@ -29,7 +29,7 @@ pub fn prepare(image: DynamicImage, to: Format, background: Option<Rgb<u8>>) -> 
         _ => DynamicImage::ImageRgb8(image.to_rgb8()),
     }
 }
-fn flatten(image: &DynamicImage, background: Rgb<u8>) -> RgbImage {
+pub fn flatten(image: &DynamicImage, background: Rgb<u8>) -> RgbImage {
     let rgba = image.to_rgba8();
     RgbImage::from_fn(rgba.width(), rgba.height(), |x, y| {
         let [red, green, blue, alpha] = rgba.get_pixel(x, y).0;
