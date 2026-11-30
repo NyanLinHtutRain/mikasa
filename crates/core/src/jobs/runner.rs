@@ -1,0 +1,186 @@
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+
+use tokio::sync::Semaphore;
+use tokio::task::JoinError;
+
+use crate::detect::FileInfo;
+use crate::errors::{ErrorInfo, OpError};
+use crate::operations::{Grouping, JobOutput, Operation, OptionValues, Registry};
+use crate::output::{OutputLocation, OutputPlanner};
+use crate::settings::Settings;
+
+use super::context::JobContext;
+use super::job::{Job, JobEvents, JobId, JobStatus};
+use super::lock;
+use super::progress::Tracker;
+
+/// Runs operations as background jobs, a limited number at a time.
+pub struct JobRunner {
+    registry: Arc<Registry>,
+    events: Arc<dyn JobEvents>,
+    slots: Arc<Semaphore>,
+    jobs: Mutex<Vec<Arc<Tracker>>>,
+    next_id: AtomicU32,
+}
+
+impl JobRunner {
+    pub fn new(registry: Arc<Registry>, events: Arc<dyn JobEvents>, concurrency: usize) -> Self {
+        Self {
+            registry,
+            events,
+            slots: Arc::new(Semaphore::new(concurrency.max(1))),
+            jobs: Mutex::default(),
+            next_id: AtomicU32::new(1),
+        }
+    }
+
+    /// Queues one job per file, or one job for operations that combine files.
+    /// Must be called inside a Tokio runtime.
+    pub fn start(
+        &self,
+        operation_id: &str,
+        files: Vec<FileInfo>,
+        options: OptionValues,
+        settings: Arc<Settings>,
+        output_folder: Option<PathBuf>,
+    ) -> Result<Vec<JobId>, OpError> {
+        let operation = self
+            .registry
+            .get(operation_id)
+            .filter(|operation| operation.accepts(&files))
+            .ok_or(OpError::Unsupported)?;
+        let options = options.validate(&operation.descriptor().options)?;
+        let location =
+            output_folder.map_or_else(|| settings.output_location.clone(), OutputLocation::Folder);
+        let planner = Arc::new(OutputPlanner::new(location));
+        let batches = match operation.grouping() {
+            Grouping::PerFile => files.into_iter().map(|file| vec![file]).collect(),
+            Grouping::Combined => vec![files],
+        };
+        Ok(batches
+            .into_iter()
+            .map(|inputs| {
+                let tracker = self.track(operation.as_ref(), &inputs, &options);
+                let id = tracker.id();
+                let ctx = JobContext::new(tracker.clone(), planner.clone(), settings.clone());
+                tokio::spawn(run(
+                    tracker,
+                    ctx,
+                    self.slots.clone(),
+                    operation.clone(),
+                    inputs,
+                    options.clone(),
+                ));
+                id
+            })
+            .collect())
+    }
+
+    pub fn cancel(&self, id: JobId) {
+        if let Some(tracker) = self.find(id) {
+            tracker.cancel_token().cancel();
+        }
+    }
+
+    pub fn answer_password(&self, id: JobId, password: String) {
+        if let Some(tracker) = self.find(id) {
+            tracker.answer_password(password);
+        }
+    }
+
+    pub fn list(&self) -> Vec<Job> {
+        lock(&self.jobs).iter().map(|job| job.snapshot()).collect()
+    }
+
+    fn find(&self, id: JobId) -> Option<Arc<Tracker>> {
+        lock(&self.jobs).iter().find(|job| job.id() == id).cloned()
+    }
+
+    fn track(
+        &self,
+        operation: &dyn Operation,
+        inputs: &[FileInfo],
+        options: &OptionValues,
+    ) -> Arc<Tracker> {
+        let descriptor = operation.descriptor();
+        let job = Job::queued(
+            JobId(self.next_id.fetch_add(1, Ordering::Relaxed)),
+            descriptor.id.clone(),
+            descriptor.label.clone(),
+            inputs.iter().map(|file| file.path.clone()).collect(),
+            options.clone(),
+        );
+        let tracker = Arc::new(Tracker::new(job, self.events.clone()));
+        lock(&self.jobs).push(tracker.clone());
+        tracker.update(|_| {});
+        tracker
+    }
+}
+
+async fn run(
+    tracker: Arc<Tracker>,
+    ctx: JobContext,
+    slots: Arc<Semaphore>,
+    operation: Arc<dyn Operation>,
+    inputs: Vec<FileInfo>,
+    options: OptionValues,
+) {
+    let cancel = tracker.cancel_token().clone();
+    let permit = tokio::select! {
+        biased;
+        () = cancel.cancelled() => None,
+        permit = slots.acquire_owned() => permit.ok(),
+    };
+    let Some(_permit) = permit else {
+        return tracker.update(|job| settle(job, Err(OpError::Cancelled)));
+    };
+    tracker.update(|job| job.status = JobStatus::Running);
+    let operation_id = operation.descriptor().id.clone();
+    // Its own task, so a panic fails only this job and dropping the context removes partial outputs.
+    let work = tokio::spawn(async move {
+        tokio::select! {
+            biased;
+            () = ctx.cancel_token().cancelled() => Err(OpError::Cancelled),
+            result = operation.run(&ctx, &inputs, &options) => result,
+        }
+    });
+    let result = match work.await {
+        Ok(Err(_)) if cancel.is_cancelled() => Err(OpError::Cancelled),
+        Ok(result) => result,
+        Err(error) => Err(OpError::EngineFailed {
+            engine: operation_id,
+            details: panic_message(error),
+        }),
+    };
+    tracker.update(|job| settle(job, result));
+}
+
+fn settle(job: &mut Job, result: Result<JobOutput, OpError>) {
+    job.stage = None;
+    job.password_prompt = None;
+    match result {
+        Ok(output) => {
+            job.status = JobStatus::Done;
+            job.progress = 1.0;
+            job.output = Some(output);
+        }
+        Err(OpError::Cancelled) => job.status = JobStatus::Cancelled,
+        Err(error) => {
+            job.status = JobStatus::Failed;
+            job.error = Some(ErrorInfo::from(&error));
+        }
+    }
+}
+
+fn panic_message(error: JoinError) -> String {
+    match error.try_into_panic() {
+        Ok(payload) => payload
+            .downcast_ref::<&str>()
+            .map(|message| (*message).to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "The operation panicked.".into()),
+        Err(error) => error.to_string(),
+    }
+}
