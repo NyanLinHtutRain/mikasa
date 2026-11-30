@@ -1,0 +1,51 @@
+name: Sidecars
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.tool }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [mutool, gs]
+        runner: [macos-15, macos-15-intel, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-sidecar.sh ${{ matrix.tool }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.tool }}-${{ matrix.runner }}
+          path: target/sidecars/
+          if-no-files-found: error
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        tool: [mutool, gs]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ matrix.tool }}-*
+          path: assets
+          merge-multiple: true
+      - name: Publish release sidecars-${{ matrix.tool }}-<version>
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOL: ${{ matrix.tool }}
+        run: |
+          read -r version source < <(node -p \
+            "const t = require('./scripts/sidecars.json').tools.find((t) => t.name === process.env.TOOL); t.version + ' ' + t.source")
+          tag="sidecars-$TOOL-$version"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$TOOL $version" \
+              --notes "Built by the Sidecars workflow with scripts/build-sidecar.sh from $source"
+          fi
+          gh release upload "$tag" assets/* --clobber
+          shasum -a 256 assets/*

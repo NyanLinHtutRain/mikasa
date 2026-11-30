@@ -71,6 +71,7 @@
       "version": "1.28.5",
       "license": "AGPL-3.0-or-later",
       "source": "https://github.com/ArtifexSoftware/mupdf-downloads/releases/download/1.28.5/mupdf-1.28.5-source.tar.gz",
+      "sourceSha256": "98a5c10cda20c3992cdf76ff6b2a1149c32bd79cc796d3f703230b1185b7e934",
       "homepage": "https://mupdf.com",
       "targets": {
         "aarch64-apple-darwin": "build",
@@ -89,6 +90,7 @@
       "version": "10.08.0",
       "license": "AGPL-3.0-or-later",
       "source": "https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/ghostscript-10.08.0.tar.gz",
+      "sourceSha256": "caf199e3f233f1290b27d0972d636f66c303355f2353309b7bfddf1edda06b3d",
       "homepage": "https://www.ghostscript.com",
       "targets": {
         "aarch64-apple-darwin": "build",
