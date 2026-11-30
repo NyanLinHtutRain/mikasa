@@ -25,6 +25,10 @@ pub trait ConvertEngine: Send + Sync {
     fn requires(&self) -> Option<EngineId> {
         None
     }
+    /// A sentence shown with the job's result, such as a warning that the output is best effort.
+    fn note(&self, _to: Format) -> Option<&'static str> {
+        None
+    }
     /// True when converting to `to` writes one file per page through `convert_pages`.
     fn writes_pages(&self, _to: Format) -> bool {
         false

@@ -1,7 +1,10 @@
 //! Office conversions with the LibreOffice the user installed, run headless.
 mod conversions;
 mod detect;
+mod layout;
+mod pdf;
 
+use mikasa_core::catalog::ConversionTable;
 use mikasa_core::errors::OpError;
 use mikasa_core::operations::EngineId;
 use mikasa_core::sidecar::Sidecars;
@@ -11,10 +14,13 @@ use std::path::Path;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
-pub(crate) use conversions::add_conversions;
 pub use detect::find_soffice;
 
 const TIMEOUT: Duration = Duration::from_secs(10 * 60);
+pub(crate) fn add_conversions(table: &mut ConversionTable) {
+    conversions::add_conversions(table);
+    pdf::add_conversions(table);
+}
 
 /// Converts `input` with a LibreOffice `--convert-to` value such as `pdf` or `docx:MS Word 2007 XML`.
 pub async fn convert(

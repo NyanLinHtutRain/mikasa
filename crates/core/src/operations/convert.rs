@@ -173,6 +173,21 @@ impl ConvertOperation {
             .collect()
     }
 
+    /// The notes of the engines converting `inputs`, one per line.
+    fn note(&self, inputs: &[FileInfo]) -> Option<String> {
+        let mut notes: Vec<&str> = Vec::new();
+        let rows = inputs
+            .iter()
+            .filter_map(|input| self.table.route(input.format?, self.output));
+        for step in rows.flat_map(|row| &row.steps) {
+            if let Some(note) = step.engine.note(step.to)
+                && !notes.contains(&note)
+            {
+                notes.push(note);
+            }
+        }
+        (!notes.is_empty()).then(|| notes.join("\n"))
+    }
     /// The one engine that can join all of `files`, if there is one.
     fn combiner(&self, files: &[FileInfo]) -> Option<&Arc<dyn CombineEngine>> {
         let mut combiners = files.iter().map(|file| {
@@ -287,6 +302,7 @@ impl Operation for ConvertOperation {
         }
         Ok(JobOutput {
             files,
+            text: self.note(inputs),
             ..JobOutput::default()
         })
     }

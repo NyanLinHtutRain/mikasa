@@ -66,11 +66,14 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 | EPUB | Reflowable e-book from the text and images. |
 | DOCX | Best effort: text and images in reading order, basic paragraph styles. Needs LibreOffice. |
 | PPTX | One slide per page, each page placed as a full-slide image rendered at 200 DPI. Slides take the first page's size; pages of another shape are centered. |
-| XLSX | Best effort: tables detected from text layout, one sheet per page. Needs LibreOffice. |
+| XLSX | Best effort: tables detected from text layout, one sheet per page (`Page 1`, `Page 2`, ...); plain numbers become number cells. Needs LibreOffice. |
 | PDF/A | Archival PDF (PDF/A-2b). Listed under Convert to as "PDF/A". |
 | Pages | `mac` only, needs Apple Pages installed. Via DOCX. |
 
 Scanned PDFs without a text layer give empty text output; the job says so.
+DOCX and XLSX jobs say their result is best effort and should be checked against the PDF.
+
+Markdown and EPUB are made from MuPDF's HTML of the PDF through pandoc. Headings are text larger than the body text, and bulleted lines become lists. A PDF without any text fails with a message suggesting JPG or PNG instead.
 
 ### CONV-DOC Documents
 
