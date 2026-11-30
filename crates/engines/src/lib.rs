@@ -4,6 +4,7 @@ pub mod ffmpeg;
 mod ghostscript;
 mod heif;
 mod image;
+mod iwork;
 mod metadata;
 pub mod mupdf;
 pub mod pandoc;
@@ -23,6 +24,7 @@ pub fn register_all(registry: &mut Registry) {
     pdfwrite::add_conversions(&mut table);
     mupdf::add_conversions(&mut table);
     ghostscript::add_conversions(&mut table);
+    iwork::add_conversions(&mut table);
     ffmpeg::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);

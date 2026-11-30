@@ -24,6 +24,7 @@ tempfile = { workspace = true }
 tokio = { workspace = true, features = ["fs", "rt"] }
 tokio-util = { workspace = true }
 webp = { workspace = true }
+zip = { workspace = true, features = ["deflate-flate2"] }
 [dev-dependencies]
 rxing = { workspace = true, features = ["encoders"] }
 serde_json = { workspace = true }
