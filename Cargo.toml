@@ -9,5 +9,12 @@ license = "GPL-3.0-only"
 repository = "https://github.com/NyanLinHtutRain/mikasa"
 
 [workspace.dependencies]
+cfb = "0.16"
+flate2 = "1"
+infer = "0.22"
+serde = { version = "1", features = ["derive"] }
+specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 tauri = "2"
 tauri-build = "2"
+tempfile = "3"
+zip = { version = "9", default-features = false }

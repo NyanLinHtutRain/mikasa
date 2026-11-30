@@ -83,14 +83,14 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 
 ### Catalog (`src/catalog/`)
 
-- `formats.rs`: the `Format` enum (Jpg, Png, Heic, Mp4, Pdf, Docx ...) and `Family` enum (Image, Video, Audio, Pdf, Document, Slides, Spreadsheet, Subtitle, Archive). Each format has extensions, MIME type, family, and magic-byte signature data for detection.
+- `formats.rs`: the `Format` enum (Jpg, Png, Heic, Mp4, Pdf, Docx ...) and `Family` enum (Image, Video, Audio, Pdf, Document, Slides, Spreadsheet, Subtitle, Archive). Each format has a stable id, label, extensions, MIME types and family.
 - `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support.
 
 ### Detection (`src/detect.rs`)
 
-`inspect(path) -> FileInfo` reads the first bytes, matches signatures (the `infer` crate plus our own signatures for formats it lacks), and falls back to the extension. Container formats that share a signature (ZIP-based DOCX, XLSX, PPTX, EPUB, ODF, Pages) are told apart by reading the archive's entry list.
+`inspect(path) -> FileInfo` reads the first bytes, matches signatures (the `infer` crate plus our own signatures for formats it lacks), and falls back to the extension. Container formats that share a signature (ZIP-based DOCX, XLSX, PPTX, EPUB, ODF, Pages) are told apart by reading the archive's entry list. Our signature checks live in `src/detect/`, one file per container kind (ZIP, OLE, ISO media, TIFF and RAW, text).
 
-`FileInfo { path, name, size, format: Option<Format>, family: Option<Family>, is_dir }`.
+`FileInfo { path, name, size, format: Option<Format>, family: Option<Family>, is_dir, reason: Option<String> }`. `reason` says in a plain sentence why a file has no format: unsupported type, content that does not match its extension, empty or unreadable.
 
 ### Operations (`src/operations/`)
 
