@@ -19,7 +19,9 @@ const screens: Record<Screen, ComponentType> = {
 export default function App() {
   const Current = screens[useStore((state) => state.screen)];
   const watchJobs = useStore((state) => state.watchJobs);
+  const watchOpenedFiles = useStore((state) => state.watchOpenedFiles);
   useEffect(() => watchJobs(), [watchJobs]);
+  useEffect(() => watchOpenedFiles(), [watchOpenedFiles]);
   return (
     <AppShell>
       <Current />

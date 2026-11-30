@@ -5,6 +5,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import App from "./App";
+import { events } from "./bindings";
 import { useStore } from "./state/store";
 import { strings } from "./strings";
 import { families, inspectPaths } from "./test/files";
@@ -29,7 +30,11 @@ function dragDrop(payload: DragDropEvent) {
 }
 
 test("shows the app name and the category tiles", async () => {
-  mockCommands({ listFamilies: () => families, listJobs: () => [] });
+  mockCommands({
+    listFamilies: () => families,
+    listJobs: () => [],
+    takeStartupFiles: () => [],
+  });
   render(<App />);
   expect(screen.getByRole("heading", { name: "Mikasa" })).toBeInTheDocument();
   expect(await screen.findByRole("button", { name: "Images" })).toBeVisible();
@@ -40,6 +45,7 @@ test("dropping files and folders adds them and opens the Files screen", async ()
   mockCommands({
     listFamilies: () => families,
     listJobs: () => [],
+    takeStartupFiles: () => [],
     inspectFiles,
     listOperations: () => [],
     engineAvailability: () => [],
@@ -65,6 +71,7 @@ test("the Settings button opens the settings screen", async () => {
   mockCommands({
     listFamilies: () => families,
     listJobs: () => [],
+    takeStartupFiles: () => [],
     getSettings: () => defaultSettings,
     listFonts: () => [],
   });
@@ -76,4 +83,23 @@ test("the Settings button opens the settings screen", async () => {
   expect(
     screen.queryByRole("button", { name: strings.settings }),
   ).not.toBeInTheDocument();
+});
+
+test("files from the command line and from another launch open the Files screen", async () => {
+  useStore.setState({ screen: "home", files: [] });
+  const inspectFiles = vi.fn(inspectPaths);
+  mockCommands({
+    listFamilies: () => families,
+    listJobs: () => [],
+    takeStartupFiles: () => ["/files/first.txt"],
+    inspectFiles,
+    listOperations: () => [],
+    engineAvailability: () => [],
+  });
+  render(<App />);
+  expect(await screen.findByText("first.txt")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: strings.home })).toBeVisible();
+  await act(() => events.filesOpened.emit({ paths: ["/files/second.txt"] }));
+  expect(await screen.findByText("second.txt")).toBeInTheDocument();
+  expect(inspectFiles).toHaveBeenCalledWith({ paths: ["/files/second.txt"] });
 });

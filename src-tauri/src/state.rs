@@ -1,6 +1,6 @@
 use std::error::Error;
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock};
 
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::jobs::JobRunner;
@@ -20,6 +20,7 @@ pub struct AppState {
     pub engines: EngineAvailability,
     pub session_paths: Arc<SessionPaths>,
     pub fonts: OnceLock<Vec<String>>,
+    startup_files: Mutex<Vec<PathBuf>>,
 }
 
 impl AppState {
@@ -46,6 +47,7 @@ impl AppState {
             engines: sidecars.availability(),
             session_paths: Arc::default(),
             fonts: OnceLock::new(),
+            startup_files: Mutex::default(),
         })
     }
 
@@ -61,5 +63,21 @@ impl AppState {
             .settings
             .write()
             .unwrap_or_else(PoisonError::into_inner) = Arc::new(settings);
+    }
+
+    pub fn set_startup_files(&self, paths: Vec<PathBuf>) {
+        *self
+            .startup_files
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = paths;
+    }
+
+    pub fn take_startup_files(&self) -> Vec<PathBuf> {
+        std::mem::take(
+            &mut self
+                .startup_files
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner),
+        )
     }
 }
