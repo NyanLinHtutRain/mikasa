@@ -1,5 +1,6 @@
 //! Video and audio tools; most work on the media editor's marks.
 mod audio;
+mod compress;
 mod cut;
 mod snapshot;
 mod split;
@@ -24,6 +25,7 @@ pub(crate) fn register_tools(registry: &mut Registry) {
     registry.register(Arc::new(split::Split::new()));
     registry.register(Arc::new(snapshot::Snapshot::new()));
     audio::register(registry);
+    compress::register(registry);
 }
 
 /// A tool that runs with `options` and no editor.
