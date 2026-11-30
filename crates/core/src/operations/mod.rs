@@ -1,0 +1,49 @@
+use std::path::PathBuf;
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use crate::detect::FileInfo;
+use crate::errors::OpError;
+use crate::jobs::JobContext;
+
+mod descriptor;
+mod engines;
+mod options;
+mod registry;
+mod validate;
+
+pub use descriptor::{EditorKind, OperationDescriptor, OperationGroup, Platform};
+pub use engines::{EngineAvailability, EngineId};
+pub use options::{Choice, OptionField, OptionKind, OptionValue, OptionValues, VisibleIf};
+pub use registry::{ListedOperation, Registry};
+
+#[async_trait]
+pub trait Operation: Send + Sync {
+    fn descriptor(&self) -> &OperationDescriptor;
+    fn accepts(&self, files: &[FileInfo]) -> bool;
+    fn grouping(&self) -> Grouping;
+    async fn run(
+        &self,
+        ctx: &JobContext,
+        inputs: &[FileInfo],
+        options: &OptionValues,
+    ) -> Result<JobOutput, OpError>;
+}
+
+/// Whether a job runs once per input file or once for all inputs together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Grouping {
+    PerFile,
+    Combined,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct JobOutput {
+    pub files: Vec<PathBuf>,
+    pub text: Option<String>,
+    pub table: Option<Vec<(String, String)>>,
+}

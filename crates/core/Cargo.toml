@@ -6,11 +6,15 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+async-trait = { workspace = true }
 cfb = { workspace = true }
 flate2 = { workspace = true }
 infer = { workspace = true }
 serde = { workspace = true }
-specta = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true, features = ["serde_json"] }
+thiserror = { workspace = true }
+tokio-util = { workspace = true }
 zip = { workspace = true }
 
 [dev-dependencies]
