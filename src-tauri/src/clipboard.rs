@@ -38,13 +38,19 @@ impl ClipboardAccess for ClipboardContext {
         self.get_text().ok()
     }
     fn write(&self, cleaned: Cleaned) -> Result<(), String> {
-        let mut contents = Vec::new();
-        if let Some(html) = cleaned.html {
-            contents.push(ClipboardContent::Html(html));
-        }
-        contents.push(ClipboardContent::Text(cleaned.text));
-        self.set(contents).map_err(|error| error.to_string())
+        self.set(contents(cleaned))
+            .map_err(|error| error.to_string())
     }
+}
+// macOS text views read undeclared clipboard HTML as Windows-1252, so the charset is always stated.
+const UTF8_META: &str = "<meta charset=\"utf-8\">";
+fn contents(cleaned: Cleaned) -> Vec<ClipboardContent> {
+    let mut contents = Vec::new();
+    if let Some(html) = cleaned.html {
+        contents.push(ClipboardContent::Html(format!("{UTF8_META}{html}")));
+    }
+    contents.push(ClipboardContent::Text(cleaned.text));
+    contents
 }
 /// The system clipboard, opened on first use and kept open so X11 can still serve what Mikasa wrote.
 #[derive(Default)]
@@ -130,6 +136,18 @@ mod tests {
             ..FakeClipboard::default()
         };
         assert_eq!(read(&clipboard), Some(Content::Text("hi".into())));
+    }
+    #[test]
+    fn written_html_declares_utf8() {
+        let cleaned = Cleaned {
+            html: Some("<p>café</p>".into()),
+            text: "café".into(),
+        };
+        let contents = contents(cleaned);
+        assert!(
+            matches!(&contents[0], ClipboardContent::Html(html) if html == "<meta charset=\"utf-8\"><p>café</p>")
+        );
+        assert!(matches!(&contents[1], ClipboardContent::Text(text) if text == "café"));
     }
     #[test]
     fn nothing_to_read_without_text() {

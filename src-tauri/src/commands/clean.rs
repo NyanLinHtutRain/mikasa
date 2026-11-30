@@ -6,12 +6,15 @@ use mikasa_clean::{Input, Options, Style};
 use mikasa_core::errors::{ErrorInfo, OpError};
 use mikasa_core::settings::{CleanStyle, Settings};
 use mikasa_engines::pandoc;
+use std::time::Duration;
 use tauri::{AppHandle, Manager, async_runtime};
 use tauri_plugin_notification::NotificationExt;
 use tauri_specta::Event;
+use tokio::time::timeout;
 use tokio_util::sync::CancellationToken;
 const CLEANED: &str = "Clipboard cleaned. Paste it anywhere.";
 const EMPTY: &str = "The clipboard has no text to clean. Copy some text and try again.";
+const RTF_TIMEOUT: Duration = Duration::from_secs(30);
 /// Cleans the clipboard in place without pasting.
 #[tauri::command]
 #[specta::specta]
@@ -109,16 +112,21 @@ fn options(settings: &Settings) -> Options {
 }
 async fn rtf_to_html(app: &AppHandle, rtf: &str) -> Result<String, ErrorInfo> {
     let sidecars = app.state::<AppState>().sidecars.clone();
-    pandoc::rtf_to_html(&sidecars, rtf, &CancellationToken::new())
-        .await
-        .map_err(|error| match error {
-            OpError::EngineMissing(_) => ErrorInfo::from(&error),
-            _ => ErrorInfo {
-                code: "rtfFailed".into(),
-                message: "Mikasa could not read the rich text on the clipboard. Copy it again and try again.".into(),
-                details: error.details(),
-            },
-        })
+    let rtf_failed = |details| ErrorInfo {
+        code: "rtfFailed".into(),
+        message:
+            "Mikasa could not read the rich text on the clipboard. Copy it again and try again."
+                .into(),
+        details,
+    };
+    let cancel = CancellationToken::new();
+    let conversion = pandoc::rtf_to_html(&sidecars, rtf, &cancel);
+    match timeout(RTF_TIMEOUT, conversion).await {
+        Ok(Ok(html)) => Ok(html),
+        Ok(Err(error @ OpError::EngineMissing(_))) => Err(ErrorInfo::from(&error)),
+        Ok(Err(error)) => Err(rtf_failed(error.details())),
+        Err(_) => Err(rtf_failed(Some("pandoc timed out".into()))),
+    }
 }
 #[cfg(test)]
 mod tests {
