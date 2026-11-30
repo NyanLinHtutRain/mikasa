@@ -1,5 +1,6 @@
-//! PDF rendering and text extraction with the bundled `mutool`.
+//! PDF rendering, text extraction and page tools with the bundled `mutool`.
 mod document;
+mod organize;
 mod render;
 
 use crate::image::options;
@@ -8,7 +9,7 @@ use document::Document;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
-use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues};
+use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues, Registry};
 use mikasa_core::sidecar::Sidecars;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -39,6 +40,10 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
             combine: None,
         });
     }
+}
+
+pub(crate) fn register_tools(registry: &mut Registry) {
+    registry.register(Arc::new(organize::Organize::new()));
 }
 
 fn image_fields() -> Vec<OptionField> {

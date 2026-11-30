@@ -88,7 +88,7 @@ const MKV_AUDIO: &[&str] = &[
     "pcm_s16le",
     "pcm_s24le",
 ];
-const AVI_VIDEO: &[&str] = &["mpeg4", "h264", "mjpeg"];
+const AVI_VIDEO: &[&str] = &["mpeg4", "mjpeg"];
 const AVI_AUDIO: &[&str] = &["mp3", "ac3", "pcm_s16le"];
 const OGG: &[&str] = &["opus", "vorbis"];
 const WMA: &[&str] = &["wmav1", "wmav2"];

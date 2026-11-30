@@ -144,4 +144,19 @@ export const strings = {
   projectPage: "Project page",
   thirdPartyNotices: "Third-party notices",
   linkFailed: "Mikasa could not open the link. Try again from your browser.",
+  organizer: {
+    save: "Save",
+    selection: "Selected pages",
+    rotateLeft: "Rotate left",
+    rotateRight: "Rotate right",
+    remove: "Delete",
+    extract: "Extract to new PDF",
+    hint: "Click or press Space to select pages. Drag a page, or press Alt with an arrow key, to move it.",
+    loading: "Loading pages…",
+    locked:
+      "This PDF is protected by a password. Remove the password with Remove password, then organize the pages.",
+    pages: "Pages",
+    page: (page: number, rotate: number) =>
+      rotate ? `Page ${page}, turned ${rotate}°` : `Page ${page}`,
+  },
 };

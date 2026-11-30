@@ -43,6 +43,7 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 - Options: quality preset (Small file / Balanced / High quality, default Balanced), resolution (Original, 2160p, 1080p, 720p, 480p).
 - GIF output options: width (default 480 px), frame rate (default 15), optional start and end time.
 - Copies streams without re-encoding when the target container supports the source codecs, so MKV → MP4 of H.264 is near instant.
+- The main video and the first audio track are converted. Quality applies to re-encoded streams; a resolution other than Original re-encodes the video. GIF output never enlarges the video.
 
 ### CONV-AUD Audio
 
@@ -202,6 +203,8 @@ The media editor is shared by video and audio tools: a player, a timeline (wavef
 | PDF-3 | Organize pages | Page organizer: thumbnail grid to reorder, delete, rotate and extract pages. |
 | PDF-4 | Add password | Password to open, optional separate owner password with print and copy restrictions. AES-256. |
 | PDF-5 | Remove password | The user enters the current password. Mikasa never tries to crack passwords. |
+
+- Organize pages works on one PDF. Rotate, Delete and Extract act on the selected pages; Save writes all remaining pages in the shown order and Extract writes only the selected ones, both as `report-organized.pdf`. Pages move by drag or with Alt and an arrow key. The organizer cannot show a password-protected PDF and asks the user to remove the password first (PDF-5).
 
 Building a PDF from images is the PDF output of CONV-IMG with *combine*. It is not a separate tool.
 

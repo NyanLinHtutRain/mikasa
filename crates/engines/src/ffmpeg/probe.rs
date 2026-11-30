@@ -15,6 +15,8 @@ pub struct MediaInfo {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stream {
+    /// ffmpeg's stream index, as used in `-map 0:<index>`.
+    pub index: usize,
     pub kind: StreamKind,
     /// ffprobe's `codec_name`, for example `h264` or `aac`.
     pub codec: String,
@@ -98,6 +100,8 @@ struct RawFormat {
 
 #[derive(Deserialize)]
 struct RawStream {
+    #[serde(default)]
+    index: usize,
     codec_type: Option<String>,
     #[serde(default)]
     codec_name: String,
@@ -123,6 +127,7 @@ impl From<RawStream> for Stream {
             _ => StreamKind::Other,
         };
         Self {
+            index: raw.index,
             kind,
             codec: raw.codec_name,
             width: raw.width,
@@ -139,8 +144,8 @@ mod tests {
     fn cover_art_is_not_the_video_stream() {
         let json = r#"{
             "streams": [
-                {"codec_type": "audio", "codec_name": "mp3"},
-                {"codec_type": "video", "codec_name": "mjpeg", "width": 500, "height": 500,
+                {"index": 0, "codec_type": "audio", "codec_name": "mp3"},
+                {"index": 1, "codec_type": "video", "codec_name": "mjpeg", "width": 500, "height": 500,
                  "disposition": {"attached_pic": 1}}
             ],
             "format": {"duration": "3.500000"}
@@ -153,6 +158,7 @@ mod tests {
         );
         assert_eq!(info.video(), None);
         assert_eq!(info.streams[1].kind, StreamKind::Cover);
+        assert_eq!(info.streams[1].index, 1);
     }
 
     #[test]
