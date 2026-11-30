@@ -8,7 +8,7 @@ import { families, inspectPaths } from "../test/files";
 import { mockCommands } from "../test/tauri";
 import Home from "./Home";
 
-const picked = ["/files/one.png", "/files/two.jpg"];
+const picked = ["/files/one", "/files/two"];
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(async () => picked),

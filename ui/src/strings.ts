@@ -7,4 +7,17 @@ export const strings = {
   cleanPastePending: "Clean Paste settings and a short guide will appear here.",
   files: "Files",
   dropFiles: "Drop files or folders to add them",
+  convertTo: "Convert to",
+  tools: "Tools",
+  start: "Start",
+  close: "Close",
+  kilobytes: "KB",
+  megabytes: "MB",
+  editorPending: "This editor is not available yet. Press Escape to go back.",
+  remove: (name: string) => `Remove ${name}`,
+  moveUp: (name: string) => `Move ${name} up`,
+  moveDown: (name: string) => `Move ${name} down`,
+  sizeUnit: (label: string) => `${label} unit`,
+  installEngine: (engines: string) =>
+    `Install ${engines} to run this. Mikasa finds it automatically once it is installed.`,
 };
