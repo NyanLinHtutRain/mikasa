@@ -24,6 +24,7 @@ little_exif = "0.6"
 log = "0.4"
 markup5ever_rcdom = "0.40"
 objc2-core-graphics = "0.3"
+pdf-writer = "0.15"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 rawler = "0.8"
 resvg = "0.50"

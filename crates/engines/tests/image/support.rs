@@ -38,6 +38,15 @@ pub async fn convert(
     options: OptionValues,
     settings: Settings,
 ) -> PathBuf {
+    run(&[input], to, options, settings).await.remove(0)
+}
+/// Runs `convert.<to>` on all `inputs` at once and returns every job's outputs, in job order.
+pub async fn run(
+    inputs: &[&Path],
+    to: Format,
+    options: OptionValues,
+    settings: Settings,
+) -> Vec<PathBuf> {
     let mut registry = Registry::default();
     mikasa_engines::register_all(&mut registry);
     let (sender, mut finished) = unbounded_channel();
@@ -48,23 +57,25 @@ pub async fn convert(
         1,
     );
     let operation = format!("convert.{}", to.id());
-    runner
-        .start(
-            &operation,
-            vec![inspect(input)],
-            options,
-            Arc::new(settings),
-            None,
-        )
+    let files = inputs.iter().map(|input| inspect(input)).collect();
+    let ids = runner
+        .start(&operation, files, options, Arc::new(settings), None)
         .unwrap();
-    let job = finished.recv().await.unwrap();
-    assert_eq!(
-        job.status,
-        JobStatus::Done,
-        "{operation} on {input:?}: {:?}",
-        job.error
-    );
-    job.output.unwrap().files.remove(0)
+    let mut jobs = Vec::new();
+    for _ in &ids {
+        let job = finished.recv().await.unwrap();
+        assert_eq!(
+            job.status,
+            JobStatus::Done,
+            "{operation} on {inputs:?}: {:?}",
+            job.error
+        );
+        jobs.push(job);
+    }
+    jobs.sort_by_key(|job| job.id.0);
+    jobs.into_iter()
+        .flat_map(|job| job.output.unwrap().files)
+        .collect()
 }
 /// Writes `pixels` to `dir` as `name` in `format`.
 pub fn write(dir: &Path, name: &str, format: Format, pixels: &RgbaImage) -> PathBuf {

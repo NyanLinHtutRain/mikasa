@@ -9,6 +9,7 @@ use crate::detect::FileInfo;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
 use crate::operations::{OperationGroup, OptionField, OptionKind, OptionValues, Registry, convert};
+mod combine;
 
 enum Behavior {
     Write,
@@ -79,6 +80,7 @@ fn row(inputs: &[Format], steps: &[(&Arc<FakeEngine>, Format)]) -> ConversionRow
             })
             .collect(),
         options: Vec::new(),
+        combine: None,
     }
 }
 

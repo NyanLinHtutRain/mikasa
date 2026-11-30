@@ -32,14 +32,11 @@ impl Encoding {
             let hex = options.text(BACKGROUND).unwrap_or(WHITE);
             pixels::parse_color(hex).unwrap_or(Rgb([255, 255, 255]))
         });
-        let width = options
-            .number(WIDTH)
-            .map(|width| width.clamp(1.0, f64::from(svg::MAX_SIDE)) as u32);
         Self {
             quality,
             background,
             keep_metadata: settings.keep_metadata,
-            width,
+            width: svg_width(options),
         }
     }
 }
@@ -83,15 +80,26 @@ pub fn fields(output: Format) -> Vec<OptionField> {
     fields.push(background);
     fields
 }
-/// [`fields`] plus an output width for SVG input; without one the SVG's own size is used.
+/// The chosen pixel width for SVG input; `None` uses the SVG's own size.
+pub fn svg_width(options: &OptionValues) -> Option<u32> {
+    options
+        .number(WIDTH)
+        .map(|width| width.clamp(1.0, f64::from(svg::MAX_SIDE)) as u32)
+}
+/// [`fields`] plus [`svg_width_fields`].
 pub fn svg_fields(output: Format) -> Vec<OptionField> {
     let mut fields = fields(output);
-    fields.push(field(
+    fields.extend(svg_width_fields());
+    fields
+}
+/// A custom width toggle and the width it enables, for SVG input.
+pub fn svg_width_fields() -> [OptionField; 2] {
+    let toggle = field(
         CUSTOM_WIDTH,
         "Custom width",
         OptionKind::Toggle,
         Some(OptionValue::Bool(false)),
-    ));
+    );
     let kind = OptionKind::Number {
         min: Some(1.0),
         max: Some(f64::from(svg::MAX_SIDE)),
@@ -108,10 +116,14 @@ pub fn svg_fields(output: Format) -> Vec<OptionField> {
         key: CUSTOM_WIDTH.into(),
         equals: OptionValue::Bool(true),
     });
-    fields.push(width);
-    fields
+    [toggle, width]
 }
-fn field(key: &str, label: &str, kind: OptionKind, default: Option<OptionValue>) -> OptionField {
+pub fn field(
+    key: &str,
+    label: &str,
+    kind: OptionKind,
+    default: Option<OptionValue>,
+) -> OptionField {
     OptionField {
         key: key.into(),
         label: label.into(),

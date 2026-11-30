@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -22,6 +22,18 @@ pub trait ConvertEngine: Send + Sync {
     ) -> Result<(), OpError>;
 }
 
+/// An engine that joins several files, in order, into one file written exactly to `output`.
+#[async_trait]
+pub trait CombineEngine: Send + Sync {
+    async fn combine(
+        &self,
+        ctx: &JobContext,
+        inputs: &[(PathBuf, Format)],
+        to: Format,
+        options: &OptionValues,
+        output: &Path,
+    ) -> Result<(), OpError>;
+}
 pub struct Step {
     pub engine: Arc<dyn ConvertEngine>,
     pub to: Format,
@@ -34,6 +46,8 @@ pub struct ConversionRow {
     /// The last step's `to` is `output`; earlier steps write intermediate formats.
     pub steps: Vec<Step>,
     pub options: Vec<OptionField>,
+    /// Joins several inputs of this row straight into one `output`, when the engine can.
+    pub combine: Option<Arc<dyn CombineEngine>>,
 }
 
 /// Every conversion Mikasa can do; engines add their rows at startup.

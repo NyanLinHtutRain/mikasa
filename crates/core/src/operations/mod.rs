@@ -28,7 +28,7 @@ pub trait Operation: Send + Sync {
         self.descriptor().clone()
     }
     fn accepts(&self, files: &[FileInfo]) -> bool;
-    fn grouping(&self) -> Grouping;
+    fn grouping(&self, files: &[FileInfo], options: &OptionValues) -> Grouping;
     async fn run(
         &self,
         ctx: &JobContext,

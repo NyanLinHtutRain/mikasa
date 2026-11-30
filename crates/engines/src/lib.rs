@@ -2,6 +2,7 @@
 mod heif;
 mod image;
 pub mod pandoc;
+mod pdfwrite;
 mod raw;
 mod svg;
 use mikasa_core::catalog::ConversionTable;
@@ -11,5 +12,6 @@ use std::sync::Arc;
 pub fn register_all(registry: &mut Registry) {
     let mut table = ConversionTable::default();
     image::add_conversions(&mut table);
+    pdfwrite::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
 }

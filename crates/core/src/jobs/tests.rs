@@ -52,7 +52,7 @@ impl Operation for Fake {
         !files.is_empty()
     }
 
-    fn grouping(&self) -> Grouping {
+    fn grouping(&self, _files: &[FileInfo], _options: &OptionValues) -> Grouping {
         self.grouping
     }
 

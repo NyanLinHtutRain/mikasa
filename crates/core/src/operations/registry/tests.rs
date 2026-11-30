@@ -27,7 +27,7 @@ impl Operation for Fake {
         files.iter().all(|f| f.family == Some(self.family))
     }
 
-    fn grouping(&self) -> Grouping {
+    fn grouping(&self, _files: &[FileInfo], _options: &OptionValues) -> Grouping {
         Grouping::PerFile
     }
 
