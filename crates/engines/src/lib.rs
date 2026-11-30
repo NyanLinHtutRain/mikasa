@@ -1,4 +1,5 @@
 //! Engine adapters: one module per engine, each running its conversions and tools.
+mod heif;
 mod image;
 pub mod pandoc;
 use mikasa_core::catalog::ConversionTable;

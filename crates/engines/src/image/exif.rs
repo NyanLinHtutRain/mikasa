@@ -1,8 +1,9 @@
+use crate::heif;
 use little_exif::exif_tag::ExifTag;
 use little_exif::filetype::FileExtension;
 use little_exif::metadata::Metadata;
 use mikasa_core::catalog::Format;
-/// EXIF can be read from and written to these formats; others carry none.
+/// Containers little_exif reads and writes; HEIC and AVIF go through libheif, others carry none.
 fn container(format: Format) -> Option<FileExtension> {
     match format {
         Format::Jpg => Some(FileExtension::JPEG),
@@ -24,6 +25,11 @@ pub fn read(data: &[u8], format: Format) -> Option<Metadata> {
 pub fn orientation(data: &[u8], format: Format) -> Option<u8> {
     orientation_of(&load(data, format)?)
 }
+/// The EXIF block as TIFF bytes, the form HEIC and AVIF store it in.
+pub fn tiff(metadata: &Metadata) -> Option<Vec<u8>> {
+    metadata.encode().ok()
+}
+
 /// Adds `metadata` to the encoded `bytes`; on failure the output stays valid without it.
 pub fn write(metadata: &Metadata, bytes: &mut Vec<u8>, format: Format, size: (u32, u32)) {
     let Some(container) = container(format) else {
@@ -55,7 +61,12 @@ fn extend_webp(bytes: &mut Vec<u8>, (width, height): (u32, u32)) {
     bytes[4..8].copy_from_slice(&riff_size.to_le_bytes());
 }
 fn load(data: &[u8], format: Format) -> Option<Metadata> {
-    let metadata = Metadata::new_from_vec(&data.to_vec(), container(format)?).ok()?;
+    let metadata = match format {
+        Format::Heic | Format::Avif => {
+            Metadata::new_from_vec(&heif::exif(data)?, FileExtension::TIFF).ok()?
+        }
+        _ => Metadata::new_from_vec(&data.to_vec(), container(format)?).ok()?,
+    };
     let has_tags = metadata
         .get_ifds()
         .iter()

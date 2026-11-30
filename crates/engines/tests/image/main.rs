@@ -1,3 +1,4 @@
+mod heif;
 mod support;
 use image::{Rgba, RgbaImage};
 use little_exif::exif_tag::ExifTag;

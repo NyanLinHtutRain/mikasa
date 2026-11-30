@@ -58,3 +58,10 @@ Short records of choices that shape the project. Add a new entry instead of edit
 
 **Decision:** bundle identifier `io.github.nyanlinhtutrain.mikasa`.
 **Why:** tied to the GitHub account the project lives under; it does not claim a domain we do not own.
+
+## D-12 HEIC and AVIF through a prebuilt static libheif with libaom
+
+**Context:** `libheif-sys` links a libheif found by pkg-config (vcpkg on Windows), and its embedded build still links the codecs dynamically. dav1d needs Meson and rav1e's C API needs cargo-c, two extra build tools.
+**Decision:** `scripts/build-heif.sh` builds static libde265, x265, libaom and libheif into `.deps/heif`, and `.cargo/config.toml` points pkg-config at it. libaom does both AV1 encode and decode instead of dav1d and rav1e.
+**Why:** every codec builds with CMake alone, the app has no runtime library dependencies, and one script serves developers, CI and release builds.
+**Trade-off:** a one-time native build of a few minutes before the first `cargo build`, and Windows uses vcpkg's libheif instead of the script.

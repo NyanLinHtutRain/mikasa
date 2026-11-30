@@ -4,7 +4,7 @@ use mikasa_core::catalog::Format;
 pub fn has_alpha(format: Format) -> bool {
     matches!(
         format,
-        Format::Png | Format::Webp | Format::Tiff | Format::Gif
+        Format::Png | Format::Webp | Format::Heic | Format::Tiff | Format::Avif | Format::Gif
     )
 }
 pub fn parse_color(hex: &str) -> Option<Rgb<u8>> {
@@ -23,7 +23,7 @@ pub fn prepare(image: DynamicImage, to: Format, background: Option<Rgb<u8>>) -> 
             DynamicImage::ImageRgba32F(_) => DynamicImage::ImageRgba16(image.to_rgba16()),
             image => image,
         },
-        Format::Webp | Format::Gif if image.color().has_alpha() => {
+        Format::Webp | Format::Heic | Format::Avif | Format::Gif if image.color().has_alpha() => {
             DynamicImage::ImageRgba8(image.to_rgba8())
         }
         _ => DynamicImage::ImageRgb8(image.to_rgb8()),
