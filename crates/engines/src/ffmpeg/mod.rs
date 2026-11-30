@@ -4,6 +4,7 @@ pub mod containers;
 mod convert;
 mod gif;
 pub mod presets;
+pub mod preview;
 pub mod probe;
 mod progress;
 

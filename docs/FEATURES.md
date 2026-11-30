@@ -193,7 +193,7 @@ The image editor combines crop, adjust, annotate and redact in one view with tab
 | AUD-4 | Channels | Stereo to mono, mono to stereo, swap left and right. |
 | AUD-5 | Change speed | 0.5× to 2×, pitch preserved. |
 
-The media editor is shared by video and audio tools: a player, a timeline (waveform for audio), range and point markers. Formats the system webview cannot play get a temporary low-resolution preview copy.
+The media editor is shared by video and audio tools: a player, a timeline (waveform for audio), range and point markers. Space plays and pauses, the arrow keys move the playhead 1 second (10 seconds with Shift), Home and End jump to the start and end, and I and O mark where a range starts and ends. Formats the system webview cannot play get a temporary low-resolution preview copy (360p).
 
 ### PDF tools
 

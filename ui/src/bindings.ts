@@ -28,6 +28,9 @@ export const commands = {
 	pdfPageCount: (path: string, options?: InvokeOptions) => typedError<number, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_page_count", { path }, options)),
 	/**  Renders a thumbnail of one PDF page into the cache folder; unchanged files reuse it. */
 	pdfThumbnail: (path: string, page: number, options?: InvokeOptions) => typedError<string, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_thumbnail", { path, page }, options)),
+	previewMedia: (path: string, options?: InvokeOptions) => typedError<MediaPreview, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_media", { path }, options)),
+	/**  Peak levels from 0 to 1 across the first audio stream, for the media editor's timeline. */
+	mediaWaveform: (path: string, options?: InvokeOptions) => typedError<(number | null)[], ErrorInfo_Serialize>(__TAURI_INVOKE("media_waveform", { path }, options)),
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("get_settings", undefined, options),
 	setSettings: (settings: Settings_Deserialize, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("set_settings", { settings }, options)),
 	aboutInfo: (options?: InvokeOptions) => __TAURI_INVOKE<AboutInfo>("about_info", undefined, options),
@@ -268,6 +271,33 @@ export type ListedOperation_Serialize = {
 	missingEngines: EngineId[],
 };
 
+/**  What the media editor plays: the source when the webview can, otherwise a low-resolution copy. */
+export type MediaPreview = {
+	path: string,
+	/**  Seconds. */
+	duration: number | null,
+	video: boolean,
+};
+
+/**  What the media editor asks for, in seconds from the start of the file. */
+export type MediaRanges = MediaRanges_Serialize | MediaRanges_Deserialize;
+
+/**  What the media editor asks for, in seconds from the start of the file. */
+export type MediaRanges_Deserialize = {
+	ranges?: TimeRange[],
+	points?: (number | null)[],
+	/**  The player's position when the editor saved, for tools that take the current frame. */
+	current?: number | null,
+};
+
+/**  What the media editor asks for, in seconds from the start of the file. */
+export type MediaRanges_Serialize = {
+	ranges: TimeRange[],
+	points: (number | null)[],
+	/**  The player's position when the editor saved, for tools that take the current frame. */
+	current: number | null,
+};
+
 export type OperationDescriptor = OperationDescriptor_Serialize | OperationDescriptor_Deserialize;
 
 export type OperationDescriptor_Deserialize = {
@@ -440,6 +470,11 @@ export type ShapeKind =
 /**  One line of text whose top-left corner is `at`. */
 { type: "text"; at: Point; text: string } | { type: "rectangle"; from: Point; to: Point } | { type: "arrow"; from: Point; to: Point } | { type: "freehand"; points: Point[] };
 
+export type TimeRange = {
+	start: number | null,
+	end: number | null,
+};
+
 /**  Shows a field only while the option `key` has the value `equals`. */
 export type VisibleIf = {
 	key: string,
@@ -499,6 +534,8 @@ export type MockCommandHandlers = {
     previewImage: (args: { path: string }) => ImagePreview | Promise<ImagePreview>,
     pdfPageCount: (args: { path: string }) => number | Promise<number>,
     pdfThumbnail: (args: { path: string; page: number }) => string | Promise<string>,
+    previewMedia: (args: { path: string }) => MediaPreview | Promise<MediaPreview>,
+    mediaWaveform: (args: { path: string }) => (number | null)[] | Promise<(number | null)[]>,
     getSettings: () => Settings_Serialize | Promise<Settings_Serialize>,
     setSettings: (args: { settings: Settings_Deserialize }) => null | Promise<null>,
     aboutInfo: () => AboutInfo | Promise<AboutInfo>,
@@ -546,6 +583,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "preview_image": return mockCommandHandler(mockHandlers.previewImage, "preview_image", args);
             case "pdf_page_count": return mockCommandHandler(mockHandlers.pdfPageCount, "pdf_page_count", args);
             case "pdf_thumbnail": return mockCommandHandler(mockHandlers.pdfThumbnail, "pdf_thumbnail", args);
+            case "preview_media": return mockCommandHandler(mockHandlers.previewMedia, "preview_media", args);
+            case "media_waveform": return mockCommandHandler(mockHandlers.mediaWaveform, "media_waveform", args);
             case "get_settings": return mockCommandHandler(mockHandlers.getSettings, "get_settings", args);
             case "set_settings": return mockCommandHandler(mockHandlers.setSettings, "set_settings", args);
             case "about_info": return mockCommandHandler(mockHandlers.aboutInfo, "about_info", args);
