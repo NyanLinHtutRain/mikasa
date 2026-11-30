@@ -2,9 +2,14 @@ use ::windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
     KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_V,
 };
+use std::io::ErrorKind;
+use std::os::windows::process::CommandExt;
+use std::path::Path;
+use std::process::{Command, Stdio};
 
-use super::{PasteSupport, Platform};
+use super::{PasteSupport, Platform, reap};
 
+const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
 const HOTKEY_MODIFIERS: [VIRTUAL_KEY; 4] = [VK_SHIFT, VK_MENU, VK_LWIN, VK_RWIN];
 
 pub struct Native;
@@ -38,6 +43,7 @@ impl Platform for Native {
     fn can_paste(&self) -> PasteSupport {
         PasteSupport::Ready
     }
+
     fn open_terminal(&self, dir: &Path) -> Result<(), String> {
         let terminal = Command::new("wt.exe")
             .arg("-d")
