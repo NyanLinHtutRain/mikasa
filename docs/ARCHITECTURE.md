@@ -204,7 +204,7 @@ Only one engine does each job. If you think a second engine is needed for a form
 | `image/` | Raster conversions, resize, rotate, compress, editor apply (crop, adjust, annotate, redact), collage |
 | `heif/`, `raw/`, `svg/` | Decoders and encoders that feed `image/` |
 | `pdfwrite/` | Images to PDF |
-| `ffmpeg/` | Probe, progress parser, `presets.rs`, video and audio conversions and tools, previews, waveform, subtitles |
+| `ffmpeg/` | Probe, progress parser, `presets.rs`, `containers.rs` (stream copy or re-encode per output container), video and audio conversions and tools, previews, waveform, subtitles |
 | `mupdf/` | PDF rendering, extraction, page operations, passwords |
 | `ghostscript/` | PDF compress, PDF/A |
 | `pandoc/` | Document conversions |

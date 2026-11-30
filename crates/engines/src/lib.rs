@@ -1,4 +1,5 @@
 //! Engine adapters: one module per engine, each running its conversions and tools.
+pub mod ffmpeg;
 mod heif;
 mod image;
 pub mod mupdf;
