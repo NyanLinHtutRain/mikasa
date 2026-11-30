@@ -1,4 +1,5 @@
 mod heif;
+mod pdf;
 mod raw;
 mod support;
 mod svg;

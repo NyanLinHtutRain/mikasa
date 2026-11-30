@@ -84,7 +84,7 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 ### Catalog (`src/catalog/`)
 
 - `formats.rs`: the `Format` enum (Jpg, Png, Heic, Mp4, Pdf, Docx ...) and `Family` enum (Image, Video, Audio, Pdf, Document, Slides, Spreadsheet, Subtitle, Archive). Each format has a stable id, label, extensions, MIME types and family.
-- `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support.
+- `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support. A row can also name a combine engine that joins several inputs into one file, such as images into one PDF.
 
 ### Detection (`src/detect.rs`)
 
@@ -101,7 +101,7 @@ pub trait Operation: Send + Sync {
     fn descriptor(&self) -> &OperationDescriptor;
     fn descriptor_for(&self, files: &[FileInfo]) -> OperationDescriptor; // defaults to descriptor()
     fn accepts(&self, files: &[FileInfo]) -> bool;
-    fn grouping(&self) -> Grouping; // PerFile or Combined
+    fn grouping(&self, files: &[FileInfo], options: &OptionValues) -> Grouping; // PerFile or Combined
     async fn run(&self, ctx: &JobContext, inputs: &[FileInfo], options: &OptionValues)
         -> Result<JobOutput, OpError>;
 }
@@ -114,7 +114,7 @@ pub trait Operation: Send + Sync {
 - `OptionField { key, label, kind, default, visible_if }`. Kinds: `Select`, `Number { min, max, step, unit }`, `Toggle`, `Text`, `Password`, `Color`, `FileSize`, `PageRanges`, `Order` (reorderable file list), `Edit` (an `EditSpec` produced by an editor).
 - IDs are stable strings: `convert.png`, `image.resize`, `video.trim`, `pdf.merge`, `meta.edit`, `doc.tidy`.
 - `Registry` holds all operations. `registry.for_files(&[FileInfo])` returns the descriptors the grid shows, already filtered by `accepts`, platform and engine availability.
-- Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names. Its `descriptor_for` lists only the options of rows that convert the selected files, so the SVG width shows only when an SVG is selected.
+- Conversions are not hand-written one by one. `operations/convert.rs` builds one `convert.<format>` operation per output format from the conversion table and dispatches each input to the engine its row names. Its `descriptor_for` lists only the options of rows that convert the selected files, so the SVG width shows only when an SVG is selected. When several files are selected and their rows share a combine engine, it adds a *Combine into one <format>* toggle (default on); with the toggle on, the operation runs as one Combined job named after the first file (`photo-combined.pdf`).
 - `mikasa_engines::register_all(&mut Registry)` builds the conversion table from every engine's rows, registers the convert operations, and registers the engines' tool operations.
 
 ### Jobs (`src/jobs/`)

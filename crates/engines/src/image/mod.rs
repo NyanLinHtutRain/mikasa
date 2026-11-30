@@ -1,10 +1,11 @@
 //! Raster conversions with the `image` and `webp` crates; HEIF, RAW and SVG input via sibling modules.
 mod codec;
-mod exif;
-mod options;
+pub(crate) mod exif;
+pub(crate) mod options;
 mod pixels;
 use crate::{raw, svg};
 use async_trait::async_trait;
+use image::DynamicImage;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
@@ -14,7 +15,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 const ENGINE: &str = "image";
-const RASTER: [Format; 8] = [
+pub(crate) const RASTER: [Format; 8] = [
     Format::Jpg,
     Format::Png,
     Format::Webp,
@@ -42,6 +43,7 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
                     to: output,
                 }],
                 options,
+                combine: None,
             });
         }
     }
@@ -74,16 +76,25 @@ fn convert(
     encoding: &Encoding,
 ) -> Result<Vec<u8>, OpError> {
     let data = fs::read(input)?;
-    let image = match from {
-        Format::Svg => svg::render(&data, input.parent(), encoding.width)?,
-        _ => codec::decode(&data, from)?,
-    };
+    let image = decode(&data, input, from, encoding.width)?;
     let image = pixels::prepare(image, to, encoding.background);
     let metadata = encoding
         .keep_metadata
         .then(|| exif::read(&data, from))
         .flatten();
     codec::encode(&image, to, encoding.quality, metadata.as_ref())
+}
+/// Decodes `data` read from `input` upright; `width` sizes SVG input as in [`Encoding`].
+pub(crate) fn decode(
+    data: &[u8],
+    input: &Path,
+    from: Format,
+    width: Option<u32>,
+) -> Result<DynamicImage, OpError> {
+    match from {
+        Format::Svg => svg::render(data, input.parent(), width),
+        _ => codec::decode(data, from),
+    }
 }
 fn failed(details: impl ToString) -> OpError {
     OpError::EngineFailed {

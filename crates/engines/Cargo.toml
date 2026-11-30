@@ -6,10 +6,12 @@ license.workspace = true
 repository.workspace = true
 [dependencies]
 async-trait = { workspace = true }
+flate2 = { workspace = true }
 image = { workspace = true }
 libheif-rs = { workspace = true }
 little_exif = { workspace = true }
 mikasa-core = { path = "../core" }
+pdf-writer = { workspace = true }
 rawler = { workspace = true }
 resvg = { workspace = true }
 roxmltree = { workspace = true }

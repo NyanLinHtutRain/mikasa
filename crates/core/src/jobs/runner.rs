@@ -68,7 +68,7 @@ impl JobRunner {
         let location =
             output_folder.map_or_else(|| settings.output_location.clone(), OutputLocation::Folder);
         let planner = Arc::new(OutputPlanner::new(location));
-        let batches = match operation.grouping() {
+        let batches = match operation.grouping(&files, &options) {
             Grouping::PerFile => files.into_iter().map(|file| vec![file]).collect(),
             Grouping::Combined => vec![files],
         };
