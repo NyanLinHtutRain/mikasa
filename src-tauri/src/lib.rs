@@ -7,7 +7,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::commands::{clean, files, jobs, settings, system};
+use crate::commands::{clean, files, jobs, preview, settings, system};
 use crate::events::{CleanDone, FilesOpened, JobUpdate};
 use crate::state::AppState;
 
@@ -38,6 +38,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             jobs::cancel_job,
             jobs::list_jobs,
             jobs::answer_password,
+            preview::pdf_page_count,
+            preview::pdf_thumbnail,
             settings::get_settings,
             settings::set_settings,
             system::about_info,

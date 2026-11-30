@@ -1,0 +1,125 @@
+//! PDF rendering and text extraction with the bundled `mutool`.
+mod document;
+mod render;
+
+use crate::image::options;
+use async_trait::async_trait;
+use document::Document;
+use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
+use mikasa_core::errors::OpError;
+use mikasa_core::jobs::JobContext;
+use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues};
+use mikasa_core::sidecar::Sidecars;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tokio_util::sync::CancellationToken;
+
+const ENGINE: &str = "mupdf";
+const DPI: &str = "dpi";
+const DEFAULT_DPI: u32 = 300;
+const PAGES: &str = "pages";
+
+pub(crate) fn add_conversions(table: &mut ConversionTable) {
+    let engine = Arc::new(MupdfEngine);
+    let rows = [
+        (Format::Jpg, image_fields()),
+        (Format::Png, image_fields()),
+        (Format::Svg, Vec::new()),
+        (Format::Txt, Vec::new()),
+    ];
+    for (output, options) in rows {
+        table.add(ConversionRow {
+            inputs: vec![Format::Pdf],
+            output,
+            steps: vec![Step {
+                engine: engine.clone(),
+                to: output,
+            }],
+            options,
+            combine: None,
+        });
+    }
+}
+
+fn image_fields() -> Vec<OptionField> {
+    let dpi = [
+        ("72", "72 DPI"),
+        ("150", "150 DPI"),
+        ("300", "300 DPI"),
+        ("600", "600 DPI"),
+    ];
+    vec![
+        options::select(DPI, "Resolution", &dpi, "300"),
+        options::field(
+            PAGES,
+            "Pages",
+            OptionKind::PageRanges,
+            Some(OptionValue::Text("1-end".into())),
+        ),
+    ]
+}
+
+/// The number of pages in `pdf`; fails with `PasswordRequired` when it is protected.
+pub async fn page_count(
+    sidecars: &Sidecars,
+    pdf: &Path,
+    cancel: &CancellationToken,
+) -> Result<u32, OpError> {
+    Document::new(sidecars, cancel, pdf).page_count().await
+}
+
+/// Renders `page` of `pdf` as a PNG that fits in a `size` by `size` pixel box.
+pub async fn thumbnail(
+    sidecars: &Sidecars,
+    pdf: &Path,
+    page: u32,
+    size: u32,
+    output: &Path,
+    cancel: &CancellationToken,
+) -> Result<(), OpError> {
+    let document = Document::new(sidecars, cancel, pdf);
+    render::fit_png(&document, page, size, output).await
+}
+
+struct MupdfEngine;
+
+#[async_trait]
+impl ConvertEngine for MupdfEngine {
+    async fn convert(
+        &self,
+        ctx: &JobContext,
+        input: &Path,
+        _from: Format,
+        to: Format,
+        _options: &OptionValues,
+        output: &Path,
+    ) -> Result<(), OpError> {
+        match to {
+            Format::Txt => render::text(ctx, input, output).await,
+            _ => Err(OpError::Unsupported),
+        }
+    }
+
+    fn writes_pages(&self, to: Format) -> bool {
+        matches!(to, Format::Jpg | Format::Png | Format::Svg)
+    }
+
+    async fn convert_pages(
+        &self,
+        ctx: &JobContext,
+        input: &Path,
+        _from: Format,
+        to: Format,
+        options: &OptionValues,
+        folder: &Path,
+    ) -> Result<Vec<(u32, PathBuf)>, OpError> {
+        render::pages(ctx, input, to, options, folder).await
+    }
+}
+
+fn failed(details: impl ToString) -> OpError {
+    OpError::EngineFailed {
+        engine: ENGINE.into(),
+        details: details.to_string(),
+    }
+}

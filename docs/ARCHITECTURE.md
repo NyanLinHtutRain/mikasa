@@ -84,7 +84,7 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 ### Catalog (`src/catalog/`)
 
 - `formats.rs`: the `Format` enum (Jpg, Png, Heic, Mp4, Pdf, Docx ...) and `Family` enum (Image, Video, Audio, Pdf, Document, Slides, Spreadsheet, Subtitle, Archive). Each format has a stable id, label, extensions, MIME types and family.
-- `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support. A row can also name a combine engine that joins several inputs into one file, such as images into one PDF.
+- `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support. A row can also name a combine engine that joins several inputs into one file, such as images into one PDF. The last step's engine can write one file per page instead, such as PDF pages to PNG.
 
 ### Detection (`src/detect.rs`)
 

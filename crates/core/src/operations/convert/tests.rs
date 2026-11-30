@@ -200,6 +200,85 @@ async fn cancelled_step_leaves_no_intermediates_or_output() {
     assert_eq!(names(dir.path()), ["slides.pptx"]);
 }
 
+/// Writes one file per listed page number, containing that number.
+struct PagedEngine(Vec<u32>);
+
+#[async_trait]
+impl ConvertEngine for PagedEngine {
+    async fn convert(
+        &self,
+        _ctx: &JobContext,
+        _input: &Path,
+        _from: Format,
+        _to: Format,
+        _options: &OptionValues,
+        _output: &Path,
+    ) -> Result<(), OpError> {
+        Err(OpError::Unsupported)
+    }
+
+    fn writes_pages(&self, _to: Format) -> bool {
+        true
+    }
+
+    async fn convert_pages(
+        &self,
+        _ctx: &JobContext,
+        _input: &Path,
+        _from: Format,
+        to: Format,
+        _options: &OptionValues,
+        folder: &Path,
+    ) -> Result<Vec<(u32, PathBuf)>, OpError> {
+        let mut pages = Vec::new();
+        for number in &self.0 {
+            let path = folder.join(format!("{number}.{}", to.extensions()[0]));
+            fs::write(&path, number.to_string())?;
+            pages.push((*number, path));
+        }
+        Ok(pages)
+    }
+}
+
+fn paged_registry(pages: &[u32]) -> Registry {
+    registry(vec![ConversionRow {
+        inputs: vec![Format::Pdf],
+        output: Format::Png,
+        steps: vec![Step {
+            engine: Arc::new(PagedEngine(pages.to_vec())),
+            to: Format::Png,
+        }],
+        options: Vec::new(),
+        combine: None,
+    }])
+}
+
+#[tokio::test]
+async fn paged_output_writes_one_numbered_file_per_page() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = source(dir.path(), "report.pdf", Format::Pdf);
+    let files = run(&paged_registry(&[2, 3]), "convert.png", dir.path(), input)
+        .await
+        .unwrap();
+    let expected = ["report-page2.png", "report-page3.png"].map(|name| dir.path().join(name));
+    assert_eq!(files, expected);
+    assert_eq!(fs::read_to_string(&files[1]).unwrap(), "3");
+    assert_eq!(
+        names(dir.path()),
+        ["report-page2.png", "report-page3.png", "report.pdf"]
+    );
+}
+
+#[tokio::test]
+async fn single_page_output_keeps_the_converted_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = source(dir.path(), "report.pdf", Format::Pdf);
+    let files = run(&paged_registry(&[4]), "convert.png", dir.path(), input)
+        .await
+        .unwrap();
+    assert_eq!(files, [dir.path().join("report.png")]);
+}
+
 #[test]
 fn accepts_only_when_every_input_has_a_route() {
     let dir = tempfile::tempdir().unwrap();
