@@ -31,7 +31,7 @@ npm run sidecars        # downloads FFmpeg, MuPDF, Ghostscript, pandoc for your 
 npm run dev             # starts the app with hot reload
 ```
 
-`npm run heif` runs `scripts/build-heif.sh`, which builds libde265, x265, libaom and libheif from checksummed sources. `.cargo/config.toml` points pkg-config at the result, so `cargo` links it statically; a build without it fails with "libheif not found". The script skips the work when `.deps/heif` already matches it. On Windows, libheif comes from vcpkg instead: `vcpkg install libheif[hevc,x265,aom]:x64-windows-static-md` with `VCPKG_ROOT` set.
+`npm run heif` runs `scripts/build-heif.sh`, which builds libde265, x265, libaom and libheif from checksummed sources. `.cargo/config.toml` points pkg-config at the result, so `cargo` links it statically; a build without it fails with "libheif not found". The script skips the work when `.deps/heif` already matches it. On Windows, libheif comes from vcpkg instead: `vcpkg install libheif[libde265,hevc,aom]:x64-windows-static-md` with `VCPKG_ROOT` set.
 
 `npm run sidecars -- --stub` creates empty placeholder sidecars. Use it when you only need the app to compile, for example for lint and unit tests.
 
