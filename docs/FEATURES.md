@@ -43,6 +43,7 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 - Options: quality preset (Small file / Balanced / High quality, default Balanced), resolution (Original, 2160p, 1080p, 720p, 480p).
 - GIF output options: width (default 480 px), frame rate (default 15), optional start and end time.
 - Copies streams without re-encoding when the target container supports the source codecs, so MKV → MP4 of H.264 is near instant.
+- The main video and the first audio track are converted. Quality applies to re-encoded streams; a resolution other than Original re-encodes the video. GIF output never enlarges the video.
 
 ### CONV-AUD Audio
 
