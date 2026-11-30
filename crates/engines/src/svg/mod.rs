@@ -1,7 +1,7 @@
 //! SVG rendering with resvg, feeding the image encoders.
 use image::{DynamicImage, RgbaImage};
 use mikasa_core::errors::OpError;
-use resvg::usvg::fontdb::Database;
+use resvg::usvg::fontdb::{Database, Family, Query};
 use resvg::{tiny_skia, usvg};
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
@@ -74,13 +74,70 @@ fn fonts() -> Arc<Database> {
         .get_or_init(|| {
             let mut database = Database::new();
             database.load_system_fonts();
+            fill_missing_generics(&mut database);
             Arc::new(database)
         })
         .clone()
+}
+/// Points generic families at an installed font when their configured one is missing.
+fn fill_missing_generics(database: &mut Database) {
+    let installed = |database: &Database, family| {
+        let families = [family];
+        let query = Query {
+            families: &families,
+            ..Query::default()
+        };
+        database.query(&query).is_some()
+    };
+    let fallback = if installed(database, Family::SansSerif) {
+        database.family_name(&Family::SansSerif).to_string()
+    } else {
+        let face = database
+            .faces()
+            .find(|face| !face.monospaced)
+            .or_else(|| database.faces().next());
+        let Some((name, _)) = face.and_then(|face| face.families.first()) else {
+            return;
+        };
+        name.clone()
+    };
+    for family in [Family::Serif, Family::SansSerif, Family::Monospace] {
+        if installed(database, family) {
+            continue;
+        }
+        match family {
+            Family::Serif => database.set_serif_family(fallback.as_str()),
+            Family::Monospace => database.set_monospace_family(fallback.as_str()),
+            _ => database.set_sans_serif_family(fallback.as_str()),
+        }
+    }
 }
 fn failed(details: impl ToString) -> OpError {
     OpError::EngineFailed {
         engine: "resvg".into(),
         details: details.to_string(),
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn missing_generic_families_fall_back_to_an_installed_font() {
+        let mut database = Database::new();
+        database.load_system_fonts();
+        if database.is_empty() {
+            return;
+        }
+        database.set_sans_serif_family("No Such Font");
+        database.set_serif_family("No Such Font");
+        fill_missing_generics(&mut database);
+        for family in [Family::SansSerif, Family::Serif] {
+            let families = [family];
+            let query = Query {
+                families: &families,
+                ..Query::default()
+            };
+            assert!(database.query(&query).is_some());
+        }
     }
 }
