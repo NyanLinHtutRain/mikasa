@@ -1,3 +1,4 @@
+use super::audio;
 use super::containers::{Action, Container};
 use super::gif::{self, Gif};
 use super::os_args;
@@ -22,13 +23,18 @@ const VIDEO_OUTPUTS: [Format; 6] = [
 ];
 const AUDIO_OUTPUTS: [Format; 2] = [Format::Mp3, Format::M4a];
 
-/// Adds the CONV-VID rows: video and GIF input to every video output, GIF, MP3 and M4A.
+/// Adds the CONV-VID rows (video and GIF input to every video output, GIF, MP3 and M4A) and CONV-AUD rows.
 pub(crate) fn add_conversions(table: &mut ConversionTable) {
     let engine: Arc<dyn ConvertEngine> = Arc::new(MediaEngine);
     let video: Vec<Format> = Format::ALL
         .iter()
         .copied()
         .filter(|format| format.family() == Family::Video)
+        .collect();
+    let audio: Vec<Format> = Format::ALL
+        .iter()
+        .copied()
+        .filter(|format| format.family() == Family::Audio)
         .collect();
     let mut add = |inputs: &[Format], output: Format, options: Vec<OptionField>| {
         table.add(ConversionRow {
@@ -58,6 +64,9 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
     for output in AUDIO_OUTPUTS {
         add(&video, output, vec![Quality::field()]);
     }
+    for output in audio::OUTPUTS {
+        add(&audio, output, audio::fields(output));
+    }
 }
 
 struct MediaEngine;
@@ -68,21 +77,24 @@ impl ConvertEngine for MediaEngine {
         &self,
         ctx: &JobContext,
         input: &Path,
-        _from: Format,
+        from: Format,
         to: Format,
         options: &OptionValues,
         output: &Path,
     ) -> Result<(), OpError> {
         let info = probe::probe(ctx.sidecars(), input, ctx.cancel_token()).await?;
+        let keep_metadata = ctx.settings().keep_metadata;
         let (seek, streams, duration) = if to == Format::Gif {
             let gif = Gif::from_options(options)?;
             let video = info.video().ok_or(OpError::Unsupported)?;
             let mut streams = map(video);
             streams.extend(gif.output_args());
             (gif.input_args(), streams, gif.duration(info.duration))
+        } else if from.family() == Family::Audio {
+            let streams = audio::args(&info, from, to, options, keep_metadata)?;
+            (Vec::new(), streams, info.duration)
         } else {
             let container = Container::of(to).ok_or(OpError::Unsupported)?;
-            let keep_metadata = ctx.settings().keep_metadata;
             let streams = container_args(&info, container, options, keep_metadata)?;
             (Vec::new(), streams, info.duration)
         };
@@ -135,7 +147,7 @@ fn container_args(
     Ok(args)
 }
 
-fn map(stream: &Stream) -> Vec<OsString> {
+pub(super) fn map(stream: &Stream) -> Vec<OsString> {
     os_args(&["-map", &format!("0:{}", stream.index)])
 }
 
@@ -152,6 +164,7 @@ mod tests {
             codec: codec.into(),
             width: Some(320),
             height: Some(240),
+            bits: None,
         }
     }
 
