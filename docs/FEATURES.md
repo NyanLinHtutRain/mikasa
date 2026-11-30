@@ -220,6 +220,10 @@ One **Metadata** tool for images, video, audio and PDF. Opens a panel with three
 - **Edit:** change common fields: title, author, date, description, copyright, GPS (images: remove only).
 - **Remove all:** writes a copy with all metadata stripped, including GPS, camera serials and embedded thumbnails.
 
+Edit leaves empty fields as they are and writes `photo-tagged.<ext>`; Remove all writes `photo-stripped.<ext>`. Both change only the metadata blocks, never the image or media data.
+
+Images (JPEG, PNG, WebP) use EXIF. Edit writes Title to XPTitle, Author to Artist, Date to DateTimeOriginal, Description to ImageDescription and Copyright to Copyright. *Remove GPS location* deletes the EXIF GPS fields and the XMP packet, which can hold a copy of them. Remove all drops EXIF, XMP, IPTC, comments, text chunks and embedded previews, and keeps the color profile.
+
 ### Document tidy (TIDY)
 
 For DOCX, ODT, Markdown and HTML files. Writes a clean copy with the suffix `-tidy`, same format.

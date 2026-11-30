@@ -2,6 +2,7 @@
 pub mod ffmpeg;
 mod heif;
 mod image;
+mod metadata;
 pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
@@ -22,4 +23,5 @@ pub fn register_all(registry: &mut Registry) {
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);
     mupdf::register_tools(registry);
+    metadata::register(registry);
 }
