@@ -7,9 +7,10 @@ pub mod presets;
 pub mod preview;
 pub mod probe;
 mod progress;
+mod subtitles;
 mod tools;
 
-pub(crate) use convert::add_conversions;
+use mikasa_core::catalog::ConversionTable;
 use mikasa_core::errors::OpError;
 use mikasa_core::sidecar::{Sidecars, Tool};
 use std::ffi::OsString;
@@ -24,6 +25,12 @@ const BASE_ARGS: [&str; 6] = [
     "-progress",
     "pipe:1",
 ];
+
+/// Adds the video, audio and subtitle conversion rows.
+pub(crate) fn add_conversions(table: &mut ConversionTable) {
+    convert::add_conversions(table);
+    subtitles::add_conversions(table);
+}
 
 /// Runs ffmpeg with `args`, reporting the share of `duration` seconds done; cancelling stops it.
 pub async fn run(

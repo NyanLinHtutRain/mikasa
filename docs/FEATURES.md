@@ -113,6 +113,9 @@ All slide conversions need LibreOffice except Keynote, which uses the preview PD
 | Input | SRT, VTT, ASS/SSA |
 | Output | SRT, VTT, TXT (dialogue only, no timestamps) |
 
+- Italic and bold carry over; font color carries over to SRT only. ASS positioning and other styling are dropped.
+- TXT has one line per subtitle line, without cue numbers or styling tags.
+
 ### CONV-ARC Archives
 
 | | Formats |
