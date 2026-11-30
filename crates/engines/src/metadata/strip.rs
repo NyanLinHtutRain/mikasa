@@ -71,6 +71,19 @@ fn jpeg(data: &[u8], strip: Strip) -> Result<Vec<u8>, OpError> {
         }
         match marker {
             0xFF => at += 1,
+            // Embedded previews (MPF) are whole JPEGs after the primary image's end marker.
+            0xD9 if strip.other => {
+                out.extend_from_slice(&data[at..at + 2]);
+                return Ok(out);
+            }
+            0xDA if strip.other => {
+                let end = scan_end(data, segment_end(data, at)?);
+                out.extend_from_slice(&data[at..end]);
+                if end == data.len() {
+                    return Ok(out);
+                }
+                at = end;
+            }
             0xDA | 0xD9 => {
                 out.extend_from_slice(&data[at..]);
                 return Ok(out);
@@ -80,19 +93,30 @@ fn jpeg(data: &[u8], strip: Strip) -> Result<Vec<u8>, OpError> {
                 at += 2;
             }
             _ => {
-                let length = data.get(at + 2..at + 4).ok_or_else(damaged)?;
-                let end = at + 2 + usize::from(u16::from_be_bytes([length[0], length[1]]));
-                let segment = data
-                    .get(at..end)
-                    .filter(|s| s.len() >= 4)
-                    .ok_or_else(damaged)?;
-                if !strip.drops(jpeg_block(marker, &segment[4..])) {
-                    out.extend_from_slice(segment);
+                let end = segment_end(data, at)?;
+                if !strip.drops(jpeg_block(marker, &data[at + 4..end])) {
+                    out.extend_from_slice(&data[at..end]);
                 }
                 at = end;
             }
         }
     }
+}
+
+fn segment_end(data: &[u8], at: usize) -> Result<usize, OpError> {
+    let length = data.get(at + 2..at + 4).ok_or_else(damaged)?;
+    let end = at + 2 + usize::from(u16::from_be_bytes([length[0], length[1]]));
+    if end < at + 4 || end > data.len() {
+        return Err(damaged());
+    }
+    Ok(end)
+}
+
+/// Where the entropy-coded data after a scan header ends: the next marker that is not stuffing or a restart.
+fn scan_end(data: &[u8], from: usize) -> usize {
+    (from..data.len().saturating_sub(1))
+        .find(|&i| data[i] == 0xFF && !matches!(data[i + 1], 0x00 | 0xD0..=0xD7))
+        .unwrap_or(data.len())
 }
 
 fn jpeg_block(marker: u8, payload: &[u8]) -> Block {
@@ -188,7 +212,7 @@ mod tests {
     fn jpeg_keeps_color_and_image_data_and_drops_the_rest() {
         let icc = jpeg_segment(0xE2, b"ICC_PROFILE\0profile");
         let xmp = jpeg_segment(0xE1, b"http://ns.adobe.com/xap/1.0/\0<x/>");
-        let scan = [0xFF, 0xDA, 0x00, 0x02, 0x12, 0xFF, 0xE1, 0xFF, 0xD9];
+        let scan = [0xFF, 0xDA, 0x00, 0x02, 0x12, 0xFF, 0x00, 0xFF, 0xD9];
         let mut file = vec![0xFF, 0xD8];
         for segment in [
             jpeg_segment(0xE1, b"Exif\0\0data"),
@@ -212,6 +236,34 @@ mod tests {
         };
         let xmp_only = strip(&file, Format::Jpg, only_xmp).unwrap();
         assert_eq!(xmp_only.len(), file.len() - xmp.len());
+    }
+
+    #[test]
+    fn jpeg_remove_all_drops_previews_after_the_primary_image() {
+        let mpf = jpeg_segment(0xE2, b"MPF\0index");
+        let mut primary = vec![0xFF, 0xD8];
+        primary.extend(&mpf);
+        primary.extend([0xFF, 0xDA, 0x00, 0x02, 0x12, 0xFF, 0x00, 0xFF, 0xD0, 0x34]);
+        primary.extend(jpeg_segment(0xC4, b"table"));
+        primary.extend([0xFF, 0xDA, 0x00, 0x02, 0x56, 0xFF, 0xFF, 0xD9]);
+        let mut preview = vec![0xFF, 0xD8];
+        preview.extend(jpeg_segment(0xE1, b"Exif\0\0preview"));
+        preview.extend([0xFF, 0xDA, 0x00, 0x02, 0x78, 0xFF, 0xD9]);
+        let mut file = primary.clone();
+        file.extend(&preview);
+        let mut expected = vec![0xFF, 0xD8];
+        expected.extend(&primary[2 + mpf.len()..]);
+        expected.remove(expected.len() - 2);
+        let stripped = strip(&file, Format::Jpg, Strip::ALL).unwrap();
+        assert_eq!(stripped, expected);
+        assert!(!stripped.windows(4).any(|w| w == b"Exif"));
+        let only_exif = Strip {
+            exif: true,
+            xmp: false,
+            other: false,
+        };
+        let edited = strip(&file, Format::Jpg, only_exif).unwrap();
+        assert!(edited.ends_with(&preview));
     }
 
     #[test]
