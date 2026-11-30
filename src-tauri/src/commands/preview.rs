@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::inspect;
 use mikasa_core::errors::{ErrorInfo, OpError};
+use mikasa_core::operations::Platform;
+use mikasa_engines::ffmpeg::preview::{self, Proxy};
+use mikasa_engines::ffmpeg::{self, probe};
 use mikasa_engines::mupdf;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -44,6 +47,47 @@ pub async fn preview_image(
         write_image_preview(&path, &dir).map_err(|error| ErrorInfo::from(&error))
     })
     .await
+}
+
+/// What the media editor plays: the source when the webview can, otherwise a low-resolution copy.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaPreview {
+    pub path: PathBuf,
+    /// Seconds.
+    pub duration: f64,
+    pub video: bool,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn preview_media(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: PathBuf,
+) -> Result<MediaPreview, ErrorInfo> {
+    if !state.session_paths.is_selected(&path) {
+        return Err(path_not_allowed());
+    }
+    media(&app, &state, &path)
+        .await
+        .map_err(|error| ErrorInfo::from(&error))
+}
+
+/// Peak levels from 0 to 1 across the first audio stream, for the media editor's timeline.
+#[tauri::command]
+#[specta::specta]
+pub async fn media_waveform(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: PathBuf,
+) -> Result<Vec<f32>, ErrorInfo> {
+    if !state.session_paths.is_selected(&path) {
+        return Err(path_not_allowed());
+    }
+    waveform(&app, &state, &path)
+        .await
+        .map_err(|error| ErrorInfo::from(&error))
 }
 
 #[tauri::command]
@@ -99,20 +143,89 @@ async fn thumbnail(
     pdf: &Path,
     page: u32,
 ) -> Result<PathBuf, OpError> {
+    let name = format!("pdf-{:016x}-{page}.png", file_key(pdf)?);
+    cached(app, &name, async |temp| {
+        let cancel = CancellationToken::new();
+        mupdf::thumbnail(&state.sidecars, pdf, page, THUMBNAIL_SIZE, temp, &cancel).await
+    })
+    .await
+}
+
+async fn media(app: &AppHandle, state: &AppState, source: &Path) -> Result<MediaPreview, OpError> {
+    let cancel = CancellationToken::new();
+    let info = probe::probe(&state.sidecars, source, &cancel).await?;
+    let format = inspect(source).format.ok_or(OpError::Unsupported)?;
+    let duration = info.duration.ok_or(OpError::Unsupported)?;
+    if info.video().is_none() && info.audio().is_none() {
+        return Err(OpError::Unsupported);
+    }
+    let proxy = Proxy::for_platform(Platform::current());
+    let path = if proxy.plays(format, &info) {
+        let source = fs::canonicalize(source)?;
+        app.asset_protocol_scope()
+            .allow_file(&source)
+            .map_err(|error| OpError::Io(std::io::Error::other(error)))?;
+        source
+    } else {
+        let name = format!("media-{:016x}.{}", file_key(source)?, proxy.extension());
+        cached(app, &name, async |temp| {
+            let args = proxy.args(&info, source, temp);
+            ffmpeg::run(&state.sidecars, &args, Some(duration), &cancel, |_| {}).await
+        })
+        .await?
+    };
+    Ok(MediaPreview {
+        path,
+        duration,
+        video: info.video().is_some(),
+    })
+}
+
+async fn waveform(app: &AppHandle, state: &AppState, source: &Path) -> Result<Vec<f32>, OpError> {
+    let name = format!("wave-{:016x}.json", file_key(source)?);
+    let path = cached(app, &name, async |temp| {
+        let cancel = CancellationToken::new();
+        preview::write_waveform(&state.sidecars, source, temp, &cancel).await
+    })
+    .await?;
+    preview::read_waveform(&path)
+}
+
+/// Returns the preview file `name`, writing it with `write` unless an earlier call did.
+async fn cached(
+    app: &AppHandle,
+    name: &str,
+    write: impl AsyncFnOnce(&Path) -> Result<(), OpError>,
+) -> Result<PathBuf, OpError> {
     let folder = preview_dir(app)?;
-    let thumbnail = folder.join(format!("pdf-{:016x}-{page}.png", file_key(pdf)?));
-    if thumbnail.is_file() {
-        return Ok(thumbnail);
+    let target = folder.join(name);
+    if target.is_file() {
+        return Ok(target);
     }
     fs::create_dir_all(&folder)?;
+    let suffix = Path::new(name)
+        .extension()
+        .map(|extension| format!(".{}", extension.to_string_lossy()))
+        .unwrap_or_default();
     let temp = tempfile::Builder::new()
-        .suffix(".png")
+        .suffix(&suffix)
         .tempfile_in(&folder)?
         .into_temp_path();
-    let cancel = CancellationToken::new();
-    mupdf::thumbnail(&state.sidecars, pdf, page, THUMBNAIL_SIZE, &temp, &cancel).await?;
-    temp.persist(&thumbnail).map_err(|error| error.error)?;
-    Ok(thumbnail)
+    write(&temp).await?;
+    temp.persist(&target).map_err(|error| error.error)?;
+    Ok(target)
+}
+
+/// Empties the preview folder so copies from earlier sessions do not pile up.
+pub fn clear_previews(app: &AppHandle) -> Result<(), OpError> {
+    remove_folder(&preview_dir(app)?)
+}
+
+fn remove_folder(folder: &Path) -> Result<(), OpError> {
+    match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
 }
 
 fn preview_dir(app: &AppHandle) -> Result<PathBuf, OpError> {
@@ -135,4 +248,21 @@ fn file_key(path: &Path) -> Result<u64, OpError> {
 
 fn format_extension(format: Format) -> &'static str {
     format.extensions().first().copied().unwrap_or("img")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clearing_removes_every_preview_and_tolerates_a_missing_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join(PREVIEW_DIR);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("media-1.mp4"), b"proxy").unwrap();
+        fs::write(folder.join("wave-1.json"), b"[0.5]").unwrap();
+        remove_folder(&folder).unwrap();
+        assert!(!folder.exists());
+        remove_folder(&folder).unwrap();
+    }
 }
