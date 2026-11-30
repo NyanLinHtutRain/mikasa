@@ -1,9 +1,9 @@
 use image::codecs::gif::GifEncoder;
-use image::{DynamicImage, Frame, ImageFormat, RgbaImage};
+use image::{DynamicImage, Frame, ImageFormat, Rgba, RgbaImage};
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::inspect;
 use mikasa_core::jobs::{Job, JobEvents, JobRunner, JobStatus};
-use mikasa_core::operations::{OptionValues, Registry};
+use mikasa_core::operations::{OptionValue, OptionValues, Registry};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Sidecars;
 use std::fs;
@@ -47,6 +47,28 @@ pub async fn run(
     options: OptionValues,
     settings: Settings,
 ) -> Vec<PathBuf> {
+    let operation = format!("convert.{}", to.id());
+    jobs(&operation, inputs, options, settings)
+        .await
+        .into_iter()
+        .flat_map(|job| {
+            assert_eq!(
+                job.status,
+                JobStatus::Done,
+                "{operation} on {inputs:?}: {:?}",
+                job.error
+            );
+            job.output.unwrap().files
+        })
+        .collect()
+}
+/// Runs `operation` on all `inputs` at once and returns the finished jobs, in job order.
+pub async fn jobs(
+    operation: &str,
+    inputs: &[&Path],
+    options: OptionValues,
+    settings: Settings,
+) -> Vec<Job> {
     let mut registry = Registry::default();
     mikasa_engines::register_all(&mut registry);
     let (sender, mut finished) = unbounded_channel();
@@ -56,26 +78,34 @@ pub async fn run(
         Arc::new(Sidecars::new(PathBuf::new())),
         1,
     );
-    let operation = format!("convert.{}", to.id());
     let files = inputs.iter().map(|input| inspect(input)).collect();
     let ids = runner
-        .start(&operation, files, options, Arc::new(settings), None)
+        .start(operation, files, options, Arc::new(settings), None)
         .unwrap();
     let mut jobs = Vec::new();
     for _ in &ids {
-        let job = finished.recv().await.unwrap();
-        assert_eq!(
-            job.status,
-            JobStatus::Done,
-            "{operation} on {inputs:?}: {:?}",
-            job.error
-        );
-        jobs.push(job);
+        jobs.push(finished.recv().await.unwrap());
     }
     jobs.sort_by_key(|job| job.id.0);
-    jobs.into_iter()
-        .flat_map(|job| job.output.unwrap().files)
-        .collect()
+    jobs
+}
+pub fn options(entries: &[(&str, OptionValue)]) -> OptionValues {
+    let mut options = OptionValues::default();
+    for (key, value) in entries {
+        options.insert(*key, value.clone());
+    }
+    options
+}
+/// Pixels that barely compress, so encoded sizes follow quality and scale.
+pub fn noise(width: u32, height: u32) -> RgbaImage {
+    let mut state: u32 = 0x9e37_79b9;
+    RgbaImage::from_fn(width, height, |_, _| {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        let [red, green, blue, _] = state.to_le_bytes();
+        Rgba([red, green, blue, 255])
+    })
 }
 /// Writes `pixels` to `dir` as `name` in `format`.
 pub fn write(dir: &Path, name: &str, format: Format, pixels: &RgbaImage) -> PathBuf {

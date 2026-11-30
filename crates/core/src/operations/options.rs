@@ -91,6 +91,12 @@ impl OptionValues {
             _ => None,
         }
     }
+    pub fn bytes(&self, key: &str) -> Option<u64> {
+        match self.get(key) {
+            Some(OptionValue::Bytes(bytes)) => Some(*bytes),
+            _ => None,
+        }
+    }
     pub fn flag(&self, key: &str) -> Option<bool> {
         match self.get(key) {
             Some(OptionValue::Bool(flag)) => Some(*flag),

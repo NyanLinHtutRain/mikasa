@@ -1,8 +1,9 @@
-//! Raster conversions with the `image` and `webp` crates; HEIF, RAW and SVG input via sibling modules.
+//! Raster conversions and image tools with the `image` and `webp` crates; HEIF, RAW and SVG input via sibling modules.
 mod codec;
 pub(crate) mod exif;
 pub(crate) mod options;
 mod pixels;
+mod tools;
 use crate::{raw, svg};
 use async_trait::async_trait;
 use image::DynamicImage;
@@ -14,6 +15,7 @@ use options::Encoding;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
+pub(crate) use tools::register as register_tools;
 const ENGINE: &str = "image";
 pub(crate) const RASTER: [Format; 8] = [
     Format::Jpg,

@@ -3,6 +3,7 @@ mod pdf;
 mod raw;
 mod support;
 mod svg;
+mod tools;
 use image::{Rgba, RgbaImage};
 use little_exif::exif_tag::ExifTag;
 use little_exif::filetype::FileExtension;
@@ -13,20 +14,13 @@ use mikasa_core::operations::{OptionValue, OptionValues};
 use mikasa_core::settings::Settings;
 use std::fs;
 use std::path::Path;
-use support::{RASTER, convert, decode, near};
+use support::{RASTER, convert, decode, near, options};
 const RED: [u8; 4] = [255, 0, 0, 255];
 const BLUE: [u8; 4] = [0, 0, 255, 255];
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 /// Left half `left`, right half `right`.
 fn halves(left: [u8; 4], right: [u8; 4]) -> RgbaImage {
     RgbaImage::from_fn(8, 8, |x, _| Rgba(if x < 4 { left } else { right }))
-}
-fn options(entries: &[(&str, OptionValue)]) -> OptionValues {
-    let mut options = OptionValues::default();
-    for (key, value) in entries {
-        options.insert(*key, value.clone());
-    }
-    options
 }
 #[tokio::test]
 async fn every_input_converts_to_every_output() {

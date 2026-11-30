@@ -1,4 +1,4 @@
-use crate::support::{self, run};
+use crate::support::{self, options, run};
 use image::{Rgba, RgbaImage};
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::inspect;
@@ -9,13 +9,6 @@ use std::path::{Path, PathBuf};
 fn image(dir: &Path, name: &str, format: Format, width: u32, height: u32) -> PathBuf {
     let pixels = RgbaImage::from_pixel(width, height, Rgba([200, 30, 30, 255]));
     support::write(dir, name, format, &pixels)
-}
-fn options(entries: &[(&str, OptionValue)]) -> OptionValues {
-    let mut options = OptionValues::default();
-    for (key, value) in entries {
-        options.insert(*key, value.clone());
-    }
-    options
 }
 async fn to_pdf(inputs: &[&Path], options: OptionValues) -> Vec<PathBuf> {
     run(inputs, Format::Pdf, options, Settings::default()).await
