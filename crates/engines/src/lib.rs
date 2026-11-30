@@ -10,6 +10,8 @@ mod svg;
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::operations::{Registry, convert};
 use std::sync::Arc;
+
+pub use image::{ImagePreview, preview as image_preview};
 /// Adds every engine's conversions and tools to `registry`.
 pub fn register_all(registry: &mut Registry) {
     let mut table = ConversionTable::default();

@@ -1,7 +1,7 @@
 import { type ComponentType, useEffect } from "react";
 import AppShell from "./components/AppShell";
-import EditorStub from "./components/EditorStub";
 import JobsPanel from "./components/JobsPanel";
+import Editor from "./editors/Editor";
 import About from "./screens/About";
 import CleanPaste from "./screens/CleanPaste";
 import Files from "./screens/Files";
@@ -14,7 +14,7 @@ const screens: Record<Screen, ComponentType> = {
   home: Home,
   files: Files,
   cleanPaste: CleanPaste,
-  editor: EditorStub,
+  editor: Editor,
   settings: Settings,
   about: About,
 };
