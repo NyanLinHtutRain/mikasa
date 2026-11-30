@@ -1,0 +1,25 @@
+use mikasa_core::jobs::{Job, JobEvents, JobStatus};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use tauri::AppHandle;
+use tauri_specta::Event;
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "job:update")]
+pub struct JobUpdate(pub Job);
+
+pub struct TauriJobEvents(pub AppHandle);
+
+impl JobEvents for TauriJobEvents {
+    fn job_updated(&self, job: &Job) {
+        if job.status == JobStatus::Failed
+            && let Some(error) = &job.error
+        {
+            log::warn!("Job {} failed: {}", job.id.0, error.code);
+            log::debug!("Job {} details: {:?}", job.id.0, error.details);
+        }
+        if let Err(error) = JobUpdate(job.clone()).emit(&self.0) {
+            log::error!("Could not send a job update to the window: {error}");
+        }
+    }
+}

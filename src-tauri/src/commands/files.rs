@@ -1,0 +1,37 @@
+use std::path::PathBuf;
+
+use mikasa_core::detect::{FileInfo, inspect};
+use mikasa_core::errors::ErrorInfo;
+use mikasa_core::operations::{ListedOperation, Platform};
+use tauri::State;
+
+use super::blocking;
+use crate::state::AppState;
+
+/// Identifies the files the user added and remembers them as selected.
+#[tauri::command]
+#[specta::specta]
+pub async fn inspect_files(
+    state: State<'_, AppState>,
+    paths: Vec<PathBuf>,
+) -> Result<Vec<FileInfo>, ErrorInfo> {
+    let session_paths = state.session_paths.clone();
+    blocking(move || {
+        Ok(paths
+            .iter()
+            .map(|path| {
+                session_paths.select(path);
+                inspect(path)
+            })
+            .collect())
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn list_operations(state: State<'_, AppState>, files: Vec<FileInfo>) -> Vec<ListedOperation> {
+    state
+        .registry
+        .for_files(&files, Platform::current(), &state.engines)
+}

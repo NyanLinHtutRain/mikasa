@@ -11,7 +11,8 @@
     "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
     "check:ui": "biome ci && tsc --noEmit && vitest run",
     "fix": "cargo fmt --all && biome check --write",
-    "sidecars": "node scripts/fetch-sidecars.mjs"
+    "sidecars": "node scripts/fetch-sidecars.mjs",
+    "bindings": "cargo run -p mikasa-app --example export_bindings"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
