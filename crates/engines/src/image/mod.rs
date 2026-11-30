@@ -71,7 +71,7 @@ impl ConvertEngine for ImageEngine {
         Ok(())
     }
 }
-fn convert(
+pub(crate) fn convert(
     input: &Path,
     from: Format,
     to: Format,

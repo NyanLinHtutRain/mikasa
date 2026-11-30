@@ -1,6 +1,7 @@
 use crate::errors::OpError;
 
 use super::options::{OptionField, OptionKind, OptionValue, OptionValues};
+use super::pages::PageRange;
 
 impl OptionValues {
     /// Checks the values against `fields` and returns them with defaults filled in
@@ -52,9 +53,13 @@ fn check(field: &OptionField, value: &OptionValue) -> Result<(), OpError> {
         (OptionKind::Color, OptionValue::Text(text)) if !is_hex_color(text) => {
             Err(invalid(format!("{label} must be a color like #1a2b3c.")))
         }
-        (OptionKind::PageRanges, OptionValue::Text(text)) if !is_page_ranges(text) => Err(invalid(
-            format!("{label} must list pages or ranges like 1-3, 5, 7-end."),
-        )),
+        (OptionKind::PageRanges, OptionValue::Text(text))
+            if PageRange::parse_list(text).is_none() =>
+        {
+            Err(invalid(format!(
+                "{label} must list pages or ranges like 1-3, 5, 7-end."
+            )))
+        }
         (OptionKind::Order, OptionValue::Order(indexes)) if has_duplicates(indexes) => Err(
             invalid(format!("{label} lists the same file more than once.")),
         ),
@@ -91,22 +96,6 @@ fn check_number(
 fn is_hex_color(text: &str) -> bool {
     text.strip_prefix('#')
         .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
-}
-
-fn is_page_ranges(text: &str) -> bool {
-    text.split(',').all(|item| match item.split_once('-') {
-        None => page(item).is_some(),
-        Some((start, end)) if end.trim() == "end" => page(start).is_some(),
-        Some((start, end)) => matches!((page(start), page(end)), (Some(s), Some(e)) if s <= e),
-    })
-}
-
-fn page(text: &str) -> Option<u32> {
-    let text = text.trim();
-    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    text.parse().ok().filter(|n| *n >= 1)
 }
 
 fn has_duplicates(indexes: &[u32]) -> bool {

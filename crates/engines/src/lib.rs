@@ -2,6 +2,7 @@
 pub mod ffmpeg;
 mod heif;
 mod image;
+pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
 mod raw;
@@ -14,6 +15,7 @@ pub fn register_all(registry: &mut Registry) {
     let mut table = ConversionTable::default();
     image::add_conversions(&mut table);
     pdfwrite::add_conversions(&mut table);
+    mupdf::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);
 }

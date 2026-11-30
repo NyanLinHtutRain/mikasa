@@ -65,7 +65,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 |---|---|
 | FR-30 | The original file is never modified, moved or deleted. |
 | FR-31 | Default output location is the original file's folder. Settings can switch to a fixed folder. If the original folder is not writable, the job asks for a folder. |
-| FR-32 | Naming: conversions keep the name and change the extension (`photo.heic` → `photo.jpg`). Tools add a suffix (`photo-compressed.jpg`, `clip-trimmed.mp4`). Split outputs are numbered (`report-part1.pdf`). Combined outputs use the first file's name plus a suffix (`report-merged.pdf`). |
+| FR-32 | Naming: conversions keep the name and change the extension (`photo.heic` → `photo.jpg`). Tools add a suffix (`photo-compressed.jpg`, `clip-trimmed.mp4`). Split outputs are numbered (`report-part1.pdf`). Conversions that write one file per page are numbered by page (`report-page3.png`); a single page keeps the plain name. Combined outputs use the first file's name plus a suffix (`report-merged.pdf`). |
 | FR-33 | Name conflicts never overwrite. A number is added: `photo (2).jpg`. |
 | FR-34 | Outputs are written to a temporary file in the target folder and renamed when complete, so a crash never leaves a half-written file under the final name. |
 | FR-35 | Metadata is kept by default where the target format supports it. A setting turns this off globally. |

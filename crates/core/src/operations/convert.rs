@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+use std::future::Future;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -47,6 +48,17 @@ fn combine_field(output: Format) -> OptionField {
 fn same_engine(a: &Arc<dyn CombineEngine>, b: &Arc<dyn CombineEngine>) -> bool {
     std::ptr::addr_eq(Arc::as_ptr(a), Arc::as_ptr(b))
 }
+async fn cancellable<T>(
+    ctx: &JobContext,
+    work: impl Future<Output = Result<T, OpError>>,
+) -> Result<T, OpError> {
+    tokio::select! {
+        biased;
+        () = ctx.cancel_token().cancelled() => Err(OpError::Cancelled),
+        result = work => result,
+    }
+}
+
 struct ConvertOperation {
     output: Format,
     table: Arc<ConversionTable>,
@@ -81,36 +93,86 @@ impl ConvertOperation {
         ctx: &JobContext,
         input: &FileInfo,
         options: &OptionValues,
-    ) -> Result<PathBuf, OpError> {
+    ) -> Result<Vec<PathBuf>, OpError> {
         let from = input.format.ok_or(OpError::Unsupported)?;
         let row = self
             .table
             .route(from, self.output)
             .ok_or(OpError::Unsupported)?;
-        let planned = ctx
-            .planner()
-            .plan(&input.path, Naming::Converted(self.output))?;
+        let (last, earlier) = row.steps.split_last().ok_or(OpError::Unsupported)?;
+        let paged = last.engine.writes_pages(last.to);
+        let planned = if paged {
+            None
+        } else {
+            let naming = Naming::Converted(self.output);
+            Some(ctx.planner().plan(&input.path, naming)?)
+        };
         let intermediates = tempfile::tempdir()?;
         let mut current = (input.path.clone(), from);
-        for (index, step) in row.steps.iter().enumerate() {
-            let target = if index + 1 == row.steps.len() {
-                planned.path().to_path_buf()
-            } else {
-                let name = format!("step-{index}.{}", step.to.extensions()[0]);
-                intermediates.path().join(name)
-            };
+        for (index, step) in earlier.iter().enumerate() {
+            let name = format!("step-{index}.{}", step.to.extensions()[0]);
+            let target = intermediates.path().join(name);
             let work = step
                 .engine
                 .convert(ctx, &current.0, current.1, step.to, options, &target);
-            tokio::select! {
-                biased;
-                () = ctx.cancel_token().cancelled() => return Err(OpError::Cancelled),
-                result = work => result?,
-            }
+            cancellable(ctx, work).await?;
             current = (target, step.to);
         }
-        ctx.planner().commit(planned)
+        let (input_path, input_format) = &current;
+        let Some(planned) = planned else {
+            let folder = intermediates.path().join("pages");
+            tokio::fs::create_dir(&folder).await?;
+            let work = last.engine.convert_pages(
+                ctx,
+                input_path,
+                *input_format,
+                last.to,
+                options,
+                &folder,
+            );
+            let pages = cancellable(ctx, work).await?;
+            return self.commit_pages(ctx, &input.path, pages).await;
+        };
+        let work = last.engine.convert(
+            ctx,
+            input_path,
+            *input_format,
+            last.to,
+            options,
+            planned.path(),
+        );
+        cancellable(ctx, work).await?;
+        Ok(vec![ctx.planner().commit(planned)?])
     }
+
+    /// Copies page files next to `source`; a single page keeps the plain converted name.
+    async fn commit_pages(
+        &self,
+        ctx: &JobContext,
+        source: &Path,
+        pages: Vec<(u32, PathBuf)>,
+    ) -> Result<Vec<PathBuf>, OpError> {
+        let single = pages.len() == 1;
+        let mut planned = Vec::with_capacity(pages.len());
+        for (number, page) in pages {
+            let naming = if single {
+                Naming::Converted(self.output)
+            } else {
+                Naming::Page {
+                    number,
+                    format: self.output,
+                }
+            };
+            let output = ctx.planner().plan(source, naming)?;
+            tokio::fs::copy(&page, output.path()).await?;
+            planned.push(output);
+        }
+        planned
+            .into_iter()
+            .map(|output| ctx.planner().commit(output))
+            .collect()
+    }
+
     /// The one engine that can join all of `files`, if there is one.
     fn combiner(&self, files: &[FileInfo]) -> Option<&Arc<dyn CombineEngine>> {
         let mut combiners = files.iter().map(|file| {
@@ -149,11 +211,7 @@ impl ConvertOperation {
         };
         let planned = ctx.planner().plan(&inputs[0].path, naming)?;
         let work = combiner.combine(ctx, &sources, self.output, options, planned.path());
-        tokio::select! {
-            biased;
-            () = ctx.cancel_token().cancelled() => return Err(OpError::Cancelled),
-            result = work => result?,
-        }
+        cancellable(ctx, work).await?;
         ctx.planner().commit(planned)
     }
 }
@@ -213,7 +271,7 @@ impl Operation for ConvertOperation {
         }
         let mut files = Vec::with_capacity(inputs.len());
         for input in inputs {
-            files.push(self.convert_file(ctx, input, options).await?);
+            files.extend(self.convert_file(ctx, input, options).await?);
         }
         Ok(JobOutput {
             files,

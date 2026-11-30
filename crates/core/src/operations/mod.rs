@@ -12,12 +12,14 @@ pub mod convert;
 mod descriptor;
 mod engines;
 mod options;
+mod pages;
 mod registry;
 mod validate;
 
 pub use descriptor::{EditorKind, OperationDescriptor, OperationGroup, Platform};
 pub use engines::{EngineAvailability, EngineId};
 pub use options::{Choice, OptionField, OptionKind, OptionValue, OptionValues, VisibleIf};
+pub use pages::PageRange;
 pub use registry::{ListedOperation, Registry};
 
 #[async_trait]
