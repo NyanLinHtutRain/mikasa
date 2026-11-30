@@ -139,7 +139,9 @@ impl Sidecars {
         let Some(soffice) = &self.soffice else {
             return Err(OpError::EngineMissing(EngineId::LibreOffice));
         };
-        run_program(EngineId::LibreOffice.label(), soffice, args, cancel, None).await
+        run_program(EngineId::LibreOffice.label(), soffice, args, cancel, None)
+            .await
+            .map(drop)
     }
 }
 
