@@ -9,6 +9,7 @@ mod metadata;
 pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
+mod pptx;
 mod raw;
 mod svg;
 use mikasa_core::catalog::ConversionTable;
@@ -24,6 +25,7 @@ pub fn register_all(registry: &mut Registry) {
     mupdf::add_conversions(&mut table);
     ghostscript::add_conversions(&mut table);
     iwork::add_conversions(&mut table);
+    pptx::add_conversions(&mut table);
     ffmpeg::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);
