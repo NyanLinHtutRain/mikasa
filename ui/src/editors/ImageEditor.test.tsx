@@ -77,6 +77,8 @@ test("arrow keys nudge the crop box and Save sends the crop", async () => {
   expect(sentEdit(startJob)).toEqual({
     crop: { x: 42, y: 0, width: 300, height: 300 },
     adjust: { brightness: 1, contrast: 1, saturation: 1, exposure: 0 },
+    shapes: [],
+    redactions: [],
   });
   expect(startJob.mock.lastCall?.[0]).toMatchObject({
     operationId: "crop",
@@ -104,6 +106,54 @@ test("adjust opens on its tab and previews with CSS filters", async () => {
   expect(sentEdit(startJob)).toEqual({
     crop: null,
     adjust: { brightness: 1.5, contrast: 1, saturation: 1, exposure: -1 },
+    shapes: [],
+    redactions: [],
+  });
+});
+
+test("annotations and redactions added from the keyboard are saved", async () => {
+  const { startJob } = mockBackend();
+  render(<ImageEditor descriptor={operations.crop} />);
+  await screen.findByRole("img", { name: photo.name });
+  await userEvent.click(
+    screen.getByRole("tab", { name: strings.imageTabs.annotate }),
+  );
+  await userEvent.click(
+    screen.getByRole("radio", { name: strings.shapeTools.text }),
+  );
+  const add = screen.getByRole("button", { name: strings.addToMiddle });
+  expect(add).toBeDisabled();
+  await userEvent.type(
+    screen.getByRole("textbox", { name: strings.annotateText }),
+    "Hi",
+  );
+  await userEvent.click(add);
+  await userEvent.click(
+    screen.getByRole("radio", { name: strings.shapeTools.arrow }),
+  );
+  await userEvent.click(add);
+  await userEvent.click(screen.getByRole("button", { name: strings.undo }));
+  await userEvent.click(
+    screen.getByRole("tab", { name: strings.imageTabs.redact }),
+  );
+  await userEvent.click(
+    screen.getByRole("radio", { name: strings.redactStyles.blur }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: strings.addToMiddle }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: strings.save }));
+  expect(sentEdit(startJob)).toMatchObject({
+    shapes: [
+      {
+        kind: { type: "text", at: { x: 150, y: 113 }, text: "Hi" },
+        color: "#ff0000",
+        size: 16,
+      },
+    ],
+    redactions: [
+      { area: { x: 150, y: 113, width: 100, height: 75 }, style: "blur" },
+    ],
   });
 });
 

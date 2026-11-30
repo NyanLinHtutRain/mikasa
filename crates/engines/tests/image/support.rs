@@ -6,6 +6,7 @@ use mikasa_core::jobs::{Job, JobEvents, JobRunner, JobStatus};
 use mikasa_core::operations::{OptionValue, OptionValues, Registry};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Sidecars;
+use serde_json::Value;
 use std::fs;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
@@ -89,6 +90,19 @@ pub async fn jobs(
     jobs.sort_by_key(|job| job.id.0);
     jobs
 }
+pub fn edit_options(edit: Value) -> OptionValues {
+    options(&[("edit", OptionValue::Edit(edit))])
+}
+
+/// Runs the editor tool `operation` with the spec `edit` and returns the output path.
+pub async fn edit(operation: &str, input: &Path, edit: Value) -> PathBuf {
+    let job = jobs(operation, &[input], edit_options(edit), Settings::default())
+        .await
+        .remove(0);
+    assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
+    job.output.unwrap().files.remove(0)
+}
+
 pub fn options(entries: &[(&str, OptionValue)]) -> OptionValues {
     let mut options = OptionValues::default();
     for (key, value) in entries {

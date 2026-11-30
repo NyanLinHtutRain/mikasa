@@ -1,3 +1,4 @@
+mod draw;
 mod edit;
 mod heif;
 mod pdf;
