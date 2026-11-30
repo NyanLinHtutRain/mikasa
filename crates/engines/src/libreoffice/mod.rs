@@ -1,4 +1,5 @@
 //! Office conversions with the LibreOffice the user installed, run headless.
+mod conversions;
 mod detect;
 
 use mikasa_core::errors::OpError;
@@ -10,6 +11,7 @@ use std::path::Path;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
+pub(crate) use conversions::add_conversions;
 pub use detect::find_soffice;
 
 const TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -22,6 +24,17 @@ pub async fn convert(
     output: &Path,
     cancel: &CancellationToken,
 ) -> Result<(), OpError> {
+    convert_filtered(sidecars, input, None, convert_to, output, cancel).await
+}
+/// Like [`convert`], opening `input` with the LibreOffice import filter `infilter` when given.
+async fn convert_filtered(
+    sidecars: &Sidecars,
+    input: &Path,
+    infilter: Option<&str>,
+    convert_to: &str,
+    output: &Path,
+    cancel: &CancellationToken,
+) -> Result<(), OpError> {
     let work = tempfile::tempdir()?;
     let out_dir = work.path().join("out");
     // A profile per job lets jobs run in parallel and ignores any LibreOffice window the user has open.
@@ -29,7 +42,7 @@ pub async fn convert(
         "-env:UserInstallation={}",
         file_url(&work.path().join("profile"))
     );
-    let args: Vec<OsString> = vec![
+    let mut args: Vec<OsString> = vec![
         profile.into(),
         "--headless".into(),
         "--norestore".into(),
@@ -38,8 +51,11 @@ pub async fn convert(
         convert_to.into(),
         "--outdir".into(),
         out_dir.clone().into(),
-        input.into(),
     ];
+    if let Some(infilter) = infilter {
+        args.push(format!("--infilter={infilter}").into());
+    }
+    args.push(input.into());
     run(sidecars, &args, cancel, TIMEOUT).await?;
     let extension = convert_to.split(':').next().unwrap_or(convert_to);
     let mut name = input.file_stem().unwrap_or_default().to_os_string();

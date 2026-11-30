@@ -8,7 +8,10 @@ use crate::catalog::{ConversionRow, ConversionTable, ConvertEngine, Family, Form
 use crate::detect::FileInfo;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
-use crate::operations::{OperationGroup, OptionField, OptionKind, OptionValues, Registry, convert};
+use crate::operations::{
+    EngineAvailability, EngineId, OperationGroup, OptionField, OptionKind, OptionValues, Platform,
+    Registry, convert,
+};
 mod combine;
 
 enum Behavior {
@@ -356,4 +359,49 @@ fn listed_options_follow_the_selected_formats() {
     };
     assert_eq!(keys(std::slice::from_ref(&png)), ["quality"]);
     assert_eq!(keys(&[png, svg]), ["quality", "width"]);
+}
+
+struct NeedsOffice;
+#[async_trait]
+impl ConvertEngine for NeedsOffice {
+    async fn convert(
+        &self,
+        _ctx: &JobContext,
+        _input: &Path,
+        _from: Format,
+        _to: Format,
+        _options: &OptionValues,
+        _output: &Path,
+    ) -> Result<(), OpError> {
+        Err(OpError::EngineMissing(EngineId::LibreOffice))
+    }
+    fn requires(&self) -> Option<EngineId> {
+        Some(EngineId::LibreOffice)
+    }
+}
+#[test]
+fn missing_engines_follow_the_selected_formats() {
+    let image = FakeEngine::new("image", Behavior::Write);
+    let office = ConversionRow {
+        steps: vec![Step {
+            engine: Arc::new(NeedsOffice),
+            to: Format::Pdf,
+        }],
+        ..row(&[Format::Docx], &[(&image, Format::Pdf)])
+    };
+    let registry = registry(vec![office, row(&[Format::Png], &[(&image, Format::Pdf)])]);
+    let dir = tempfile::tempdir().unwrap();
+    let docx = source(dir.path(), "a.docx", Format::Docx);
+    let png = source(dir.path(), "b.png", Format::Png);
+    let engines = EngineAvailability::default();
+    let missing = |files: &[FileInfo]| {
+        let listed = registry.for_files(files, Platform::current(), &engines);
+        listed[0].missing_engines.clone()
+    };
+    assert_eq!(
+        missing(std::slice::from_ref(&docx)),
+        [EngineId::LibreOffice]
+    );
+    assert!(missing(std::slice::from_ref(&png)).is_empty());
+    assert_eq!(missing(&[png, docx]), [EngineId::LibreOffice]);
 }

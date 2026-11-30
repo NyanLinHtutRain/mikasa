@@ -6,7 +6,7 @@ use async_trait::async_trait;
 use crate::catalog::Format;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
-use crate::operations::{OptionField, OptionValues};
+use crate::operations::{EngineId, OptionField, OptionValues};
 
 /// An engine that turns one file into another format, writing exactly to `output`.
 #[async_trait]
@@ -21,6 +21,10 @@ pub trait ConvertEngine: Send + Sync {
         output: &Path,
     ) -> Result<(), OpError>;
 
+    /// The user-installed engine this needs, so the grid can show an install note when it is missing.
+    fn requires(&self) -> Option<EngineId> {
+        None
+    }
     /// True when converting to `to` writes one file per page through `convert_pages`.
     fn writes_pages(&self, _to: Format) -> bool {
         false
