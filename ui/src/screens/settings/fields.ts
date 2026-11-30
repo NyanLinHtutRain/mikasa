@@ -23,6 +23,13 @@ export type FieldSpec =
 
 export type FieldGroup = { title: string; fields: FieldSpec[] };
 
+export const cleanPasteFields: FieldSpec[] = [
+  { kind: "select", key: "cleanStyle" },
+  { kind: "font", key: "cleanFont" },
+  { kind: "number", key: "cleanFontSize", min: 1, optional: true },
+  { kind: "hotkey", key: "cleanHotkey" },
+];
+
 export const settingGroups: FieldGroup[] = [
   {
     title: strings.settingGroups.output,
@@ -43,12 +50,7 @@ export const settingGroups: FieldGroup[] = [
   },
   {
     title: strings.settingGroups.cleanPaste,
-    fields: [
-      { kind: "select", key: "cleanStyle" },
-      { kind: "font", key: "cleanFont" },
-      { kind: "number", key: "cleanFontSize", min: 1, optional: true },
-      { kind: "hotkey", key: "cleanHotkey" },
-    ],
+    fields: cleanPasteFields,
   },
   {
     title: strings.settingGroups.app,

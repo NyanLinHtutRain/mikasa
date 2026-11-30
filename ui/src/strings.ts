@@ -6,7 +6,20 @@ export const strings = {
   addFiles: "Add files",
   categories: "Categories",
   cleanPaste: "Clean Paste",
-  cleanPastePending: "Clean Paste settings and a short guide will appear here.",
+  howToUse: "How to use",
+  howToCopy: "Copy text from an AI chat, a document or a web page.",
+  howToHotkey: (hotkey: string) =>
+    `Press ${hotkey} to clean it and paste it into the app you are in.`,
+  howToNoHotkey: "Set a hotkey below to clean and paste in one step.",
+  howToTray:
+    "Or choose Clean clipboard in the Mikasa tray menu, then paste as usual.",
+  tryIt: "Try it",
+  tryItHint:
+    "See what Clean Paste makes of your clipboard. The clipboard stays unchanged.",
+  previewClipboard: "Preview clipboard",
+  cleanedPreview: "Cleaned clipboard",
+  nothingToPreview:
+    "The clipboard has no text to clean. Copy some text and try again.",
   files: "Files",
   dropFiles: "Drop files or folders to add them",
   convertTo: "Convert to",
@@ -80,6 +93,8 @@ export const strings = {
   desktopShortcut:
     "Your desktop may not let Mikasa use a global hotkey or paste for you. In your system keyboard settings, add a shortcut that runs this command, then press Ctrl+V to paste:",
   cleanClipboardCommand: "mikasa --clean-clipboard",
+  accessibilityNeeded:
+    "To paste for you, Mikasa needs Accessibility permission. Turn on Mikasa in System Settings > Privacy & Security > Accessibility. Until then, the hotkey cleans the clipboard and you press Cmd+V.",
   about: "About",
   version: (version: string) => `Version ${version}`,
   licenseNote:
