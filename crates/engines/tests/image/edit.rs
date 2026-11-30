@@ -1,12 +1,11 @@
-use crate::support::{self, decode, jobs, near};
+use crate::support::{self, decode, edit, edit_options, jobs, near};
 use image::{GenericImageView, Rgba, RgbaImage};
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::inspect;
 use mikasa_core::jobs::JobStatus;
-use mikasa_core::operations::{EditorKind, OptionValue, OptionValues, Registry};
+use mikasa_core::operations::{EditorKind, Registry};
 use mikasa_core::settings::Settings;
-use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use serde_json::json;
 
 const RED: [u8; 4] = [255, 0, 0, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];
@@ -23,18 +22,6 @@ fn quarters(side: u32) -> RgbaImage {
             (false, false) => WHITE,
         })
     })
-}
-
-fn spec(edit: Value) -> OptionValues {
-    support::options(&[("edit", OptionValue::Edit(edit))])
-}
-
-async fn edit(operation: &str, input: &Path, edit: Value) -> PathBuf {
-    let job = jobs(operation, &[input], spec(edit), Settings::default())
-        .await
-        .remove(0);
-    assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
-    job.output.unwrap().files.remove(0)
 }
 
 fn gray(value: u8) -> RgbaImage {
@@ -99,21 +86,31 @@ async fn a_crop_outside_the_image_fails_with_a_message() {
     let dir = tempfile::tempdir().unwrap();
     let input = support::write(dir.path(), "photo", Format::Png, &quarters(8));
     let crop = json!({ "crop": { "x": 6, "y": 0, "width": 4, "height": 4 } });
-    let job = jobs("image.crop", &[&input], spec(crop), Settings::default())
-        .await
-        .remove(0);
+    let job = jobs(
+        "image.crop",
+        &[&input],
+        edit_options(crop),
+        Settings::default(),
+    )
+    .await
+    .remove(0);
     assert_eq!(job.status, JobStatus::Failed);
     assert_eq!(job.error.unwrap().code, "invalidOptions");
 }
 
 #[test]
-fn crop_and_adjust_open_the_image_editor_for_one_image() {
+fn editor_tools_open_the_image_editor_for_one_image() {
     let dir = tempfile::tempdir().unwrap();
     let a = support::write(dir.path(), "a", Format::Png, &quarters(8));
     let b = support::write(dir.path(), "b", Format::Png, &quarters(8));
     let mut registry = Registry::default();
     mikasa_engines::register_all(&mut registry);
-    for id in ["image.crop", "image.adjust"] {
+    for id in [
+        "image.crop",
+        "image.adjust",
+        "image.annotate",
+        "image.redact",
+    ] {
         let operation = registry.get(id).unwrap();
         assert_eq!(operation.descriptor().editor, Some(EditorKind::Image));
         assert!(operation.accepts(&[inspect(&a)]), "{id}");

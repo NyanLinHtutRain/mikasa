@@ -164,7 +164,8 @@ Resize, Rotate and flip, and Compress work on JPG, PNG, WebP, HEIC, TIFF, AVIF, 
 
 - Resize keeps the aspect ratio by fitting the image inside the width and height, enlarging when the box is bigger. No side may pass 16384 px. Output is named `photo-resized.<ext>`.
 - Rotate and flip names outputs `photo-rotated.<ext>` or `photo-flipped.<ext>`.
-- Crop and Adjust open the image editor on one image of those formats. The editor shows a preview copy of at most 2048 px per side; Save applies the crop and adjustments to the full-resolution image, keeps its format and names it `photo-edited.<ext>`. Brightness, contrast and saturation range from 0% to 200%, exposure from −2 to +2 EV. The crop box moves with the arrow keys (Shift for 10 px steps).
+- Crop, Adjust, Annotate and Redact open the image editor on one image of those formats. The editor shows a preview copy of at most 2048 px per side; Save applies every tab's changes to the full-resolution image (adjust, then annotations, then redactions, then the crop), keeps its format and names it `photo-edited.<ext>`. Brightness, contrast and saturation range from 0% to 200%, exposure from −2 to +2 EV. The crop box moves with the arrow keys (Shift for 10 px steps).
+- Annotate draws one line of text (in the bundled Tuffy font), rectangles, arrows and freehand lines by dragging or clicking on the preview, in a chosen color and size (1 to 1000 px). Redact draws boxes filled solid black or blurred: the blur first averages the box into blocks of at least 12 px, so no detail survives. Both tabs have Undo, and an "Add to the middle" button for keyboard users. A saved copy with any redaction keeps no metadata or EXIF thumbnail, whatever the metadata setting.
 
 The image editor combines crop, adjust, annotate and redact in one view with tabs, so a user can do several in one save.
 
