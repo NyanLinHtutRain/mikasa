@@ -1,3 +1,4 @@
+mod collage;
 mod draw;
 mod edit;
 mod heif;
