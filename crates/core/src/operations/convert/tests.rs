@@ -203,6 +203,54 @@ async fn cancelled_step_leaves_no_intermediates_or_output() {
     assert_eq!(names(dir.path()), ["slides.pptx"]);
 }
 
+/// Writes an empty output and asks the job to note that it is a draft.
+struct NotingEngine;
+#[async_trait]
+impl ConvertEngine for NotingEngine {
+    async fn convert(
+        &self,
+        _ctx: &JobContext,
+        _input: &Path,
+        _from: Format,
+        _to: Format,
+        _options: &OptionValues,
+        output: &Path,
+    ) -> Result<(), OpError> {
+        fs::write(output, b"")?;
+        Ok(())
+    }
+    fn note(&self, _to: Format) -> Option<&'static str> {
+        Some("This is a draft.")
+    }
+}
+#[tokio::test]
+async fn engine_notes_go_with_the_result() {
+    let dir = tempfile::tempdir().unwrap();
+    let plain = FakeEngine::new("plain", Behavior::Write);
+    let mut table = ConversionTable::default();
+    table.add(row(&[Format::Png], &[(&plain, Format::Jpg)]));
+    table.add(ConversionRow {
+        inputs: vec![Format::Pdf],
+        output: Format::Jpg,
+        steps: vec![Step {
+            engine: Arc::new(NotingEngine),
+            to: Format::Jpg,
+        }],
+        options: Vec::new(),
+        combine: None,
+    });
+    let mut registry = Registry::default();
+    convert::register(&mut registry, Arc::new(table));
+    let operation = registry.get("convert.jpg").unwrap();
+    let ctx = JobContext::for_test(dir.path());
+    let options = OptionValues::default();
+    let mut text = Vec::new();
+    for (name, format) in [("photo.png", Format::Png), ("scan.pdf", Format::Pdf)] {
+        let input = source(dir.path(), name, format);
+        text.push(operation.run(&ctx, &[input], &options).await.unwrap().text);
+    }
+    assert_eq!(text, [None, Some("This is a draft.".into())]);
+}
 /// Writes one file per listed page number, containing that number.
 struct PagedEngine(Vec<u32>);
 

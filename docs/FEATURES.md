@@ -66,11 +66,12 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 | EPUB | Reflowable e-book from the text and images. |
 | DOCX | Best effort: text and images in reading order, basic paragraph styles. Needs LibreOffice. |
 | PPTX | One slide per page, each page placed as a full-slide image rendered at 200 DPI. Slides take the first page's size; pages of another shape are centered. |
-| XLSX | Best effort: tables detected from text layout, one sheet per page. Needs LibreOffice. |
+| XLSX | Best effort: tables detected from text layout, one sheet per page (`Page 1`, `Page 2`, ...); plain numbers become number cells. Needs LibreOffice. |
 | PDF/A | Archival PDF (PDF/A-2b). Listed under Convert to as "PDF/A". |
 | Pages | `mac` only, needs Apple Pages installed. Via DOCX. |
 
 Scanned PDFs without a text layer give empty text output; the job says so.
+DOCX and XLSX jobs say their result is best effort and should be checked against the PDF.
 
 Markdown and EPUB are made from MuPDF's HTML of the PDF through pandoc. Headings are text larger than the body text, and bulleted lines become lists. A PDF without any text fails with a message suggesting JPG or PNG instead.
 
@@ -157,6 +158,20 @@ COMP-PDF details:
 - Presets downsample images to 300 DPI (High quality), 150 DPI (Balanced) or 72 DPI (Small) and recompress them. Text and vector art are kept as they are. When the output is not smaller than the original, the job says so.
 - Target size tries image resolutions from 300 down to 36 DPI and keeps the sharpest output that fits. When even 36 DPI is too big, the job keeps it and reports the size it reached.
 - Output is named `report-compressed.pdf`. A protected PDF asks for its password; the compressed copy and the PDF/A copy (CONV-PDF) have none.
+
+COMP-VID details:
+
+- Codec is H.264 (default) or H.265, with an optional Resolution (as in CONV-VID). MP4, MOV and MKV keep their container; other videos become MP4. The main video and first audio track are re-encoded, the audio as AAC.
+- Presets use CRF levels: H.264 28 / 23 / 18 and H.265 30 / 26 / 22 for Small / Balanced / High quality, with AAC at 96 / 128 / 192 kbps. When the output is not smaller than the original, the job says so.
+- Target size aims at 97% of the target: the audio gets one eighth of the bitrate (32 to 128 kbps) and the video the rest, in two passes. When the result misses the 95% to 100% window, the second pass runs once more at a corrected bitrate. The job keeps the largest attempt that fits, or else the smallest and reports its size. A target that leaves the video less than 100 kbps fails and names the smallest target that works.
+- Output is named `clip-compressed.mp4`.
+
+COMP-AUD details:
+
+- MP3, M4A, OGG, Opus and WMA keep their format; WAV, FLAC, AIFF and ALAC become MP3. Tags and cover art follow the metadata setting, as in CONV-AUD.
+- Presets set the bitrate: 96 / 128 / 192 kbps for Small / Balanced / High quality (Opus 64 / 96 / 128). When the output is not smaller than the original, the job says so.
+- Target size computes the bitrate that fills 97% of the target and re-encodes up to three more times, scaling the bitrate by how far each attempt missed, until one lands within 95% to 100% of the target; it keeps the largest attempt that fits, or else the smallest and reports its size. WMA has coarse bitrate steps, so its result can land further under the target. A target below 32 kbps (Opus 24, OGG 48) fails and names the smallest target that works.
+- Output is named `song-compressed.mp3`.
 
 ### Image tools
 

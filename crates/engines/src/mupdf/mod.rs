@@ -105,6 +105,14 @@ pub(crate) async fn png_pages(
     let pages = render::pages(ctx, input, Format::Png, &options, folder).await?;
     Ok(pages.into_iter().map(|(_, path)| path).collect())
 }
+/// Writes MuPDF's structured text of every page of `input`, with line positions, to `output` as JSON.
+pub(crate) async fn text_layout(
+    ctx: &JobContext,
+    input: &Path,
+    output: &Path,
+) -> Result<(), OpError> {
+    render::text(ctx, input, "stext.json", output).await
+}
 pub(crate) struct MupdfEngine;
 
 #[async_trait]
@@ -119,7 +127,7 @@ impl ConvertEngine for MupdfEngine {
         output: &Path,
     ) -> Result<(), OpError> {
         match to {
-            Format::Txt => render::text(ctx, input, output).await,
+            Format::Txt => render::text(ctx, input, "txt", output).await,
             Format::Html => render::html(ctx, input, output).await,
             _ => Err(OpError::Unsupported),
         }

@@ -1,4 +1,6 @@
 mod common;
+#[path = "video/compress.rs"]
+mod compress;
 #[path = "common/jobs.rs"]
 mod jobs;
 #[path = "common/media.rs"]

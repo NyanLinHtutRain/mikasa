@@ -1,9 +1,14 @@
+mod common;
 #[path = "common/jobs.rs"]
 mod jobs;
+#[path = "libreoffice/pdf.rs"]
+mod pdf;
 use mikasa_core::catalog::Format;
 use mikasa_core::detect::{FileInfo, inspect};
 use mikasa_core::jobs::JobStatus;
-use mikasa_core::operations::{EngineAvailability, EngineId, OptionValues, Platform, Registry};
+use mikasa_core::operations::{
+    EngineAvailability, EngineId, JobOutput, OptionValues, Platform, Registry,
+};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Sidecars;
 use mikasa_engines::libreoffice::{convert, find_soffice};
@@ -54,17 +59,22 @@ async fn saved_as(sidecars: &Sidecars, source: &Path, format: Format, convert_to
     assert_eq!(inspect(&output).format, Some(format));
     output
 }
-/// Runs `convert.<to>` on `input` and returns the one file it wrote.
-async fn converted(sidecars: &Sidecars, input: &Path, to: Format) -> PathBuf {
+/// Runs `convert.<to>` on `input` and returns the job's output, checking it wrote one `to` file.
+async fn conversion(sidecars: &Sidecars, input: &Path, to: Format) -> JobOutput {
     let operation = format!("convert.{}", to.id());
     let options = OptionValues::default();
     let settings = Settings::default();
     let mut jobs = jobs::run(sidecars.clone(), &operation, &[input], options, settings).await;
     let job = jobs.remove(0);
     assert_eq!(job.status, JobStatus::Done, "{input:?}: {:?}", job.error);
-    let output = job.output.unwrap().files.remove(0);
-    assert_eq!(output.extension().unwrap(), to.extensions()[0]);
+    let output = job.output.unwrap();
+    assert_eq!(output.files.len(), 1);
+    assert_eq!(output.files[0].extension().unwrap(), to.extensions()[0]);
     output
+}
+/// Runs `convert.<to>` on `input` and returns the one file it wrote.
+async fn converted(sidecars: &Sidecars, input: &Path, to: Format) -> PathBuf {
+    conversion(sidecars, input, to).await.files.remove(0)
 }
 async fn assert_pdf(sidecars: &Sidecars, input: &Path) {
     let output = converted(sidecars, input, Format::Pdf).await;
@@ -112,6 +122,9 @@ fn office_conversions_show_the_libreoffice_note_when_it_is_missing() {
         missing(Format::Odp, "convert.pptx"),
         [EngineId::LibreOffice]
     );
+    for operation in ["convert.docx", "convert.xlsx"] {
+        assert_eq!(missing(Format::Pdf, operation), [EngineId::LibreOffice]);
+    }
     assert!(missing(Format::Png, "convert.pdf").is_empty());
 }
 #[tokio::test]

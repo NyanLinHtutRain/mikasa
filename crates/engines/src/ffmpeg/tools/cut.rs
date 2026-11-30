@@ -46,6 +46,7 @@ impl Cut {
                 resolution: Resolution::Original,
                 copy_video: fast,
                 copy_audio: fast,
+                bitrate: None,
             },
         })
     }
