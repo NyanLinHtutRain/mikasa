@@ -99,13 +99,13 @@ impl Element {
     }
 }
 
-/// The first text node that holds visible text, unless an image or rule comes before it.
+/// The first text node that holds visible text, unless an image, rule or code span comes before it.
 pub fn leading_text(nodes: &mut [Node]) -> Option<&mut String> {
     for node in nodes {
         match node {
             Node::Text(text) if text.trim().is_empty() => {}
             Node::Text(text) => return Some(text),
-            Node::Element(element) if matches!(element.name.as_str(), "img" | "hr") => {
+            Node::Element(element) if matches!(element.name.as_str(), "img" | "hr" | "code") => {
                 return None;
             }
             Node::Element(element) if element.has_content() => {

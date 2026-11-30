@@ -6,7 +6,7 @@ use markup5ever_rcdom::{Handle, NodeData, RcDom};
 use crate::dom::{Element, Node};
 use crate::normalize::starts_with_bullet;
 
-/// Deeper subtrees are flattened to their text so later recursive passes stay within the stack.
+// Deeper subtrees are flattened to their text so later recursive passes stay within the stack.
 const MAX_DEPTH: usize = 200;
 
 pub fn html(source: &str) -> Vec<Node> {

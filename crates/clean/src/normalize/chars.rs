@@ -1,6 +1,6 @@
 use crate::dom::Node;
 
-/// Zero-width joiners stay: emoji sequences and some scripts need them.
+// Zero-width joiners stay: emoji sequences and some scripts need them.
 fn is_invisible(c: char) -> bool {
     matches!(
         c,
@@ -8,7 +8,7 @@ fn is_invisible(c: char) -> bool {
     )
 }
 
-/// The ideographic space is left alone because CJK text uses it on purpose.
+// The ideographic space is left alone because CJK text uses it on purpose.
 fn is_odd_space(c: char) -> bool {
     matches!(
         c,

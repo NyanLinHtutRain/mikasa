@@ -53,7 +53,7 @@ fn squeeze(text: &str, space: &mut bool) -> String {
     out
 }
 
-/// Returns true when trimming should continue into earlier siblings.
+// Returns true when trimming should continue into earlier siblings.
 fn trim_end(nodes: &mut [Node]) -> bool {
     for node in nodes.iter_mut().rev() {
         match node {

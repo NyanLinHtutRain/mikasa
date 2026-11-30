@@ -9,6 +9,7 @@ enum Action {
     Unwrap,
     Remove,
     Rename(&'static str),
+    Distribute,
 }
 
 /// Maps tags to one name each, then unwraps tags that carry no meaning.
@@ -33,6 +34,7 @@ fn simplify_in(nodes: Vec<Node>, open: &mut Vec<String>) -> Vec<Node> {
             Action::Keep => out.push(Node::Element(element)),
             Action::Unwrap => out.extend(element.children),
             Action::Remove => {}
+            Action::Distribute => out.extend(distribute_link(element)),
             Action::Rename(name) => {
                 element.name = name.to_owned();
                 out.push(Node::Element(element));
@@ -61,12 +63,56 @@ fn action(element: &Element, open: &[String]) -> Action {
         "img" if element.attr("src").is_none_or(str::is_empty) => Action::Remove,
         "div" if has_block => Action::Unwrap,
         "div" => Action::Rename("p"),
+        "a" if has_block => Action::Distribute,
         _ if FORMATTING.contains(&name) && open.iter().any(|tag| tag == name) => Action::Unwrap,
         _ if has_block && !crate::dom::is_block(name) => Action::Unwrap,
         _ => Action::Keep,
     }
 }
 
+// A link around blocks moves into each block's inline content so the target survives.
+fn distribute_link(link: Element) -> Vec<Node> {
+    let mut out = Vec::new();
+    let mut run = Vec::new();
+    for child in link.children {
+        if !child.is_block() {
+            run.push(child);
+            continue;
+        }
+        wrap_run(&link.attrs, &mut run, &mut out);
+        out.push(link_inside(&link.attrs, child));
+    }
+    wrap_run(&link.attrs, &mut run, &mut out);
+    out
+}
+fn link_inside(attrs: &[(String, String)], node: Node) -> Node {
+    let Node::Element(mut block) = node else {
+        return node;
+    };
+    if block.children.iter().any(Node::is_block) {
+        block.children = take(&mut block.children)
+            .into_iter()
+            .map(|child| link_inside(attrs, child))
+            .collect();
+    } else if block.has_content() && !block.children.is_empty() {
+        block.children = vec![link(attrs, take(&mut block.children))];
+    }
+    Node::Element(block)
+}
+fn wrap_run(attrs: &[(String, String)], run: &mut Vec<Node>, out: &mut Vec<Node>) {
+    if run.iter().any(Node::has_content) {
+        out.push(link(attrs, take(run)));
+    } else {
+        out.append(run);
+    }
+}
+fn link(attrs: &[(String, String)], children: Vec<Node>) -> Node {
+    Node::Element(Element {
+        name: "a".to_owned(),
+        attrs: attrs.to_vec(),
+        children,
+    })
+}
 /// Wraps inline runs that sit next to blocks at the top level or in a quote into paragraphs.
 pub fn wrap_loose_inline(nodes: Vec<Node>) -> Vec<Node> {
     group(nodes.into_iter().map(wrap_in_children).collect())
@@ -157,6 +203,15 @@ mod tests {
         );
     }
 
+    #[test]
+    fn keeps_links_that_wrap_blocks() {
+        assert_eq!(
+            simplified(r#"<a href="https://x.com"><div>Title</div><div>Sub</div></a>"#),
+            parse::html(
+                r#"<p><a href="https://x.com">Title</a></p><p><a href="https://x.com">Sub</a></p>"#
+            )
+        );
+    }
     #[test]
     fn wraps_loose_text_between_blocks() {
         assert_eq!(
