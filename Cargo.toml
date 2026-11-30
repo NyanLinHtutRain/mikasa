@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/clean", "crates/engines", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/NyanLinHtutRain/mikasa"
+
+[workspace.dependencies]
+tauri = "2"
+tauri-build = "2"
