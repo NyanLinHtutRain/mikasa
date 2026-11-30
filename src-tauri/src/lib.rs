@@ -7,8 +7,8 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::commands::{files, jobs, settings, system};
-use crate::events::{FilesOpened, JobUpdate};
+use crate::commands::{clean, files, jobs, settings, system};
+use crate::events::{CleanDone, FilesOpened, JobUpdate};
 use crate::state::AppState;
 
 mod cli;
@@ -25,6 +25,7 @@ const BINDINGS_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/src/bind
 fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(collect_commands![
+            clean::clean_clipboard,
             files::inspect_files,
             files::list_operations,
             files::list_families,
@@ -41,7 +42,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             system::open_path,
             system::reveal_path,
         ])
-        .events(collect_events![JobUpdate, FilesOpened])
+        .events(collect_events![JobUpdate, FilesOpened, CleanDone])
         .error_handling(ErrorHandlingMode::Result)
         .mocks()
 }
@@ -87,6 +88,7 @@ pub fn run() {
         .plugin(log_plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,

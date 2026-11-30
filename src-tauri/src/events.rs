@@ -17,6 +17,14 @@ pub struct FilesOpened {
     pub paths: Vec<PathBuf>,
 }
 
+/// The notice Clean Paste shows after a run.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "clean:done")]
+pub struct CleanDone {
+    /// `false` when the clipboard had no text or cleaning failed; it is then unchanged.
+    pub cleaned: bool,
+    pub message: String,
+}
 pub struct TauriJobEvents(pub AppHandle);
 
 impl JobEvents for TauriJobEvents {

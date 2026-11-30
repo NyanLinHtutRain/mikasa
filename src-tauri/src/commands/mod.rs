@@ -1,6 +1,7 @@
 use mikasa_core::errors::ErrorInfo;
 use tauri::async_runtime;
 
+pub mod clean;
 pub mod files;
 pub mod jobs;
 pub mod settings;
@@ -15,7 +16,7 @@ fn path_not_allowed() -> ErrorInfo {
 }
 
 /// Runs file system work off the command thread so commands return quickly.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, ErrorInfo> + Send + 'static,
 ) -> Result<T, ErrorInfo> {
     async_runtime::spawn_blocking(work)
