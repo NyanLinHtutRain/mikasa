@@ -8,6 +8,7 @@ use crate::detect::FileInfo;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
 
+pub mod convert;
 mod descriptor;
 mod engines;
 mod options;

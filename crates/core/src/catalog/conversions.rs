@@ -1,0 +1,72 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use async_trait::async_trait;
+
+use crate::catalog::Format;
+use crate::errors::OpError;
+use crate::jobs::JobContext;
+use crate::operations::{OptionField, OptionValues};
+
+/// An engine that turns one file into another format, writing exactly to `output`.
+#[async_trait]
+pub trait ConvertEngine: Send + Sync {
+    async fn convert(
+        &self,
+        ctx: &JobContext,
+        input: &Path,
+        from: Format,
+        to: Format,
+        options: &OptionValues,
+        output: &Path,
+    ) -> Result<(), OpError>;
+}
+
+pub struct Step {
+    pub engine: Arc<dyn ConvertEngine>,
+    pub to: Format,
+}
+
+/// Converts any of `inputs` to `output` by running `steps` in order.
+pub struct ConversionRow {
+    pub inputs: Vec<Format>,
+    pub output: Format,
+    /// The last step's `to` is `output`; earlier steps write intermediate formats.
+    pub steps: Vec<Step>,
+    pub options: Vec<OptionField>,
+}
+
+/// Every conversion Mikasa can do; engines add their rows at startup.
+#[derive(Default)]
+pub struct ConversionTable {
+    rows: Vec<ConversionRow>,
+}
+
+impl ConversionTable {
+    pub fn add(&mut self, row: ConversionRow) {
+        debug_assert_eq!(row.steps.last().map(|step| step.to), Some(row.output));
+        self.rows.push(row);
+    }
+
+    /// The first registered row that converts `from` to `to`.
+    pub fn route(&self, from: Format, to: Format) -> Option<&ConversionRow> {
+        self.rows
+            .iter()
+            .find(|row| row.output == to && row.inputs.contains(&from))
+    }
+
+    /// Output formats in the order their first row was added.
+    pub fn outputs(&self) -> Vec<Format> {
+        let mut outputs = Vec::new();
+        for row in &self.rows {
+            if !outputs.contains(&row.output) {
+                outputs.push(row.output);
+            }
+        }
+        outputs
+    }
+
+    pub fn rows_to(&self, output: Format) -> impl Iterator<Item = &ConversionRow> {
+        self.rows.iter().filter(move |row| row.output == output)
+    }
+}
