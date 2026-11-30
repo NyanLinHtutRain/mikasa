@@ -10,6 +10,7 @@ export const commands = {
 	/**  Identifies the files the user added and remembers them as selected. */
 	inspectFiles: (paths: string[], options?: InvokeOptions) => typedError<FileInfo_Serialize[], ErrorInfo_Serialize>(__TAURI_INVOKE("inspect_files", { paths }, options)),
 	listOperations: (files: FileInfo_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<ListedOperation_Serialize[]>("list_operations", { files }, options),
+	listFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<FamilyInfo[]>("list_families", undefined, options),
 	startJob: (operationId: string, paths: string[], options: OptionValues, outputFolder: string | null, _options?: InvokeOptions) => typedError<JobId[], ErrorInfo_Serialize>(__TAURI_INVOKE("start_job", { operationId, paths, options, outputFolder }, _options)),
 	cancelJob: (id: JobId, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_job", { id }, options),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job_Serialize[]>("list_jobs", undefined, options),
@@ -63,6 +64,14 @@ export type ErrorInfo_Serialize = {
 };
 
 export type Family = "image" | "video" | "audio" | "pdf" | "document" | "slides" | "spreadsheet" | "subtitle" | "archive";
+
+/**  A Home screen category with the extensions its file picker accepts. */
+export type FamilyInfo = {
+	family: Family,
+	label: string,
+	icon: string,
+	extensions: string[],
+};
 
 export type FileInfo = FileInfo_Serialize | FileInfo_Deserialize;
 
@@ -316,6 +325,7 @@ function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload:
 export type MockCommandHandlers = {
     inspectFiles: (args: { paths: string[] }) => FileInfo_Serialize[] | Promise<FileInfo_Serialize[]>,
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
+    listFamilies: () => FamilyInfo[] | Promise<FamilyInfo[]>,
     startJob: (args: { operationId: string; paths: string[]; options: OptionValues; outputFolder: string | null }) => JobId[] | Promise<JobId[]>,
     cancelJob: (args: { id: JobId }) => void | Promise<void>,
     listJobs: () => Job_Serialize[] | Promise<Job_Serialize[]>,
@@ -353,6 +363,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
         switch (cmd) {
             case "inspect_files": return mockCommandHandler(mockHandlers.inspectFiles, "inspect_files", args);
             case "list_operations": return mockCommandHandler(mockHandlers.listOperations, "list_operations", args);
+            case "list_families": return mockCommandHandler(mockHandlers.listFamilies, "list_families", args);
             case "start_job": return mockCommandHandler(mockHandlers.startJob, "start_job", args);
             case "cancel_job": return mockCommandHandler(mockHandlers.cancelJob, "cancel_job", args);
             case "list_jobs": return mockCommandHandler(mockHandlers.listJobs, "list_jobs", args);

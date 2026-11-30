@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use mikasa_core::catalog::{Family, FamilyInfo};
 use mikasa_core::detect::{FileInfo, inspect};
 use mikasa_core::errors::ErrorInfo;
 use mikasa_core::operations::{ListedOperation, Platform};
@@ -34,4 +35,10 @@ pub fn list_operations(state: State<'_, AppState>, files: Vec<FileInfo>) -> Vec<
     state
         .registry
         .for_files(&files, Platform::current(), &state.engines)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn list_families() -> Vec<FamilyInfo> {
+    Family::ALL.into_iter().map(Family::info).collect()
 }
