@@ -1,19 +1,19 @@
 mod common;
 #[path = "common/jobs.rs"]
 mod jobs;
+#[path = "common/media.rs"]
+mod media;
 
+use media::{args, convert, ffmpeg, probe, titles};
 use mikasa_core::catalog::Format;
-use mikasa_core::jobs::JobStatus;
 use mikasa_core::operations::{OptionValue, OptionValues};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::{Sidecars, Tool};
 use mikasa_engines::ffmpeg::containers::{Action, Container};
-use mikasa_engines::ffmpeg::probe::{self, MediaInfo};
-use std::ffi::OsString;
+use mikasa_engines::ffmpeg::probe::MediaInfo;
 use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
-use tokio_util::sync::CancellationToken;
 
 const OUTPUTS: [Format; 9] = [
     Format::Mp4,
@@ -27,10 +27,6 @@ const OUTPUTS: [Format; 9] = [
     Format::M4a,
 ];
 const TITLE: &str = "Mikasa test";
-
-fn args(args: &[&str]) -> Vec<OsString> {
-    args.iter().map(OsString::from).collect()
-}
 
 fn setup() -> (TempDir, Sidecars) {
     common::sidecars(&[Tool::Ffmpeg, Tool::Ffprobe])
@@ -66,34 +62,6 @@ async fn clip(sidecars: &Sidecars, dir: &Path, format: Format) -> PathBuf {
     path
 }
 
-async fn ffmpeg(sidecars: &Sidecars, command: Vec<OsString>) {
-    let cancel = CancellationToken::new();
-    mikasa_engines::ffmpeg::run(sidecars, &command, None, &cancel, |_| {})
-        .await
-        .unwrap();
-}
-
-async fn convert(
-    sidecars: &Sidecars,
-    input: &Path,
-    to: Format,
-    options: OptionValues,
-    settings: Settings,
-) -> PathBuf {
-    let operation = format!("convert.{}", to.id());
-    let job = jobs::run(sidecars.clone(), &operation, &[input], options, settings)
-        .await
-        .remove(0);
-    assert_eq!(job.status, JobStatus::Done, "{operation}: {:?}", job.error);
-    job.output.unwrap().files.remove(0)
-}
-
-async fn probe(sidecars: &Sidecars, path: &Path) -> MediaInfo {
-    probe::probe(sidecars, path, &CancellationToken::new())
-        .await
-        .unwrap()
-}
-
 fn codec(info: &MediaInfo, video: bool) -> Option<&str> {
     let stream = if video { info.video() } else { info.audio() };
     stream.map(|stream| stream.codec.as_str())
@@ -109,24 +77,6 @@ fn expected<C>(
         Action::Copy => codec,
         Action::Encode(encoded) => name(encoded),
     }
-}
-
-async fn title(sidecars: &Sidecars, path: &Path) -> String {
-    let mut command = args(&["-v", "error", "-show_entries", "format_tags=title"]);
-    command.extend(args(&["-of", "default=noprint_wrappers=1:nokey=1"]));
-    command.push(path.into());
-    let mut text = String::new();
-    let mut collect = |line: &str| text.push_str(line);
-    sidecars
-        .run(
-            Tool::Ffprobe,
-            &command,
-            &CancellationToken::new(),
-            Some(&mut collect),
-        )
-        .await
-        .unwrap();
-    text
 }
 
 #[tokio::test]
@@ -217,13 +167,13 @@ async fn metadata_is_kept_unless_the_setting_is_off() {
         Settings::default(),
     )
     .await;
-    assert_eq!(title(&sidecars, &kept).await, TITLE);
+    assert_eq!(titles(&sidecars, &kept).await, [TITLE]);
     let off = Settings {
         keep_metadata: false,
         ..Settings::default()
     };
     let dropped = convert(&sidecars, &input, Format::Mov, OptionValues::default(), off).await;
-    assert_eq!(title(&sidecars, &dropped).await, "");
+    assert!(titles(&sidecars, &dropped).await.is_empty());
 }
 
 #[tokio::test]
