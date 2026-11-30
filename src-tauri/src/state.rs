@@ -1,6 +1,6 @@
 use std::error::Error;
 use std::path::PathBuf;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::jobs::JobRunner;
@@ -19,6 +19,7 @@ pub struct AppState {
     pub settings_dir: PathBuf,
     pub engines: EngineAvailability,
     pub session_paths: Arc<SessionPaths>,
+    pub fonts: OnceLock<Vec<String>>,
 }
 
 impl AppState {
@@ -44,6 +45,7 @@ impl AppState {
             settings_dir,
             engines: sidecars.availability(),
             session_paths: Arc::default(),
+            fonts: OnceLock::new(),
         })
     }
 

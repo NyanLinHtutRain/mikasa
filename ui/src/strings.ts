@@ -1,3 +1,5 @@
+import type { CleanStyle, Settings_Serialize } from "./bindings";
+
 export const strings = {
   appName: "Mikasa",
   home: "Home",
@@ -42,4 +44,37 @@ export const strings = {
   showFileInFolder: (name: string) => `Show ${name} in folder`,
   installEngine: (engines: string) =>
     `Install ${engines} to run this. Mikasa finds it automatically once it is installed.`,
+  settings: "Settings",
+  settingGroups: {
+    output: "Output",
+    images: "Images",
+    jobs: "Jobs",
+    cleanPaste: "Clean Paste",
+    app: "App",
+  },
+  settingLabels: {
+    outputLocation: "Save outputs",
+    keepMetadata: "Keep metadata",
+    imageQuality: "Default image quality",
+    concurrency: "Jobs at once",
+    cleanStyle: "Style",
+    cleanFont: "Font",
+    cleanFontSize: "Font size",
+    cleanHotkey: "Hotkey",
+    launchAtLogin: "Launch at login",
+    updateCheck: "Check for updates",
+  } satisfies Record<keyof Settings_Serialize, string>,
+  cleanStyles: {
+    richText: "Rich text",
+    plainText: "Plain text",
+    markdown: "Markdown",
+  } satisfies Record<CleanStyle, string>,
+  nextToOriginal: "Next to the original",
+  saveNextToOriginal: "Save next to the original",
+  automatic: "Automatic",
+  systemDefault: "System default",
+  keepTargetSize: "Target app default",
+  pressKeys: "Press the keys…",
+  hotkeyOff: "Off",
+  turnOffHotkey: "Turn off hotkey",
 };

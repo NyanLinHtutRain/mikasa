@@ -1,5 +1,6 @@
 use log::LevelFilter;
 use tauri::Manager;
+use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{ErrorHandlingMode, collect_commands, collect_events};
 
@@ -27,6 +28,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             settings::get_settings,
             settings::set_settings,
             system::engine_availability,
+            system::list_fonts,
             system::open_path,
             system::reveal_path,
         ])
@@ -65,10 +67,19 @@ pub fn run() {
         .plugin(log_plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            None,
+        ))
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
-            app.manage(AppState::new(app.handle())?);
+            let state = AppState::new(app.handle())?;
+            let launch_at_login = state.settings().launch_at_login;
+            app.manage(state);
+            if let Err(error) = settings::apply_launch_at_login(app.handle(), launch_at_login) {
+                log::warn!("could not apply launch at login: {error}");
+            }
             log::info!("Mikasa {} started", app.package_info().version);
             Ok(())
         })

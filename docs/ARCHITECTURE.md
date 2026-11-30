@@ -228,7 +228,7 @@ Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app
 
 ### Commands
 
-Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `clean` (Clean Paste), `system` (engine availability, open, reveal).
+Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal).
 
 File actions are not operations: they run instantly and create no job. `actions.rs` describes them as `ActionDescriptor` lists filtered by platform, so the UI renders the Actions group the same generic way. All are exported with tauri-specta, which generates `ui/src/bindings.ts` in debug builds.
 

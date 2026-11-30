@@ -1,7 +1,7 @@
 import type { StateCreator } from "zustand";
 import type { OperationDescriptor_Serialize } from "../bindings";
 import type { Store } from "./store";
-export type Screen = "home" | "files" | "cleanPaste" | "editor";
+export type Screen = "home" | "files" | "cleanPaste" | "editor" | "settings";
 export type UiSlice = {
   screen: Screen;
   error: string | null;
