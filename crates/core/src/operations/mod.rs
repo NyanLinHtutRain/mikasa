@@ -23,6 +23,10 @@ pub use registry::{ListedOperation, Registry};
 #[async_trait]
 pub trait Operation: Send + Sync {
     fn descriptor(&self) -> &OperationDescriptor;
+    /// The descriptor shown for `files`, for operations whose options depend on the selection.
+    fn descriptor_for(&self, _files: &[FileInfo]) -> OperationDescriptor {
+        self.descriptor().clone()
+    }
     fn accepts(&self, files: &[FileInfo]) -> bool;
     fn grouping(&self) -> Grouping;
     async fn run(

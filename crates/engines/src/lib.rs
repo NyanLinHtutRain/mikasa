@@ -2,6 +2,8 @@
 mod heif;
 mod image;
 pub mod pandoc;
+mod raw;
+mod svg;
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::operations::{Registry, convert};
 use std::sync::Arc;

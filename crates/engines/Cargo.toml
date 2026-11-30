@@ -10,6 +10,9 @@ image = { workspace = true }
 libheif-rs = { workspace = true }
 little_exif = { workspace = true }
 mikasa-core = { path = "../core" }
+rawler = { workspace = true }
+resvg = { workspace = true }
+roxmltree = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["fs", "rt"] }
 tokio-util = { workspace = true }

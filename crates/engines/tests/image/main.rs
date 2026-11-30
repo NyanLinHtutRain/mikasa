@@ -1,5 +1,7 @@
 mod heif;
+mod raw;
 mod support;
+mod svg;
 use image::{Rgba, RgbaImage};
 use little_exif::exif_tag::ExifTag;
 use little_exif::filetype::FileExtension;
