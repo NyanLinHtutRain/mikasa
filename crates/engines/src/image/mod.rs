@@ -1,9 +1,8 @@
-//! Raster conversions with the `image` and `webp` crates.
+//! Raster conversions with the `image` and `webp` crates, and libheif through `heif/`.
 mod codec;
 mod exif;
 mod options;
 mod pixels;
-use ::image::GenericImageView;
 use async_trait::async_trait;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
@@ -14,11 +13,13 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 const ENGINE: &str = "image";
-const RASTER: [Format; 6] = [
+const RASTER: [Format; 8] = [
     Format::Jpg,
     Format::Png,
     Format::Webp,
+    Format::Heic,
     Format::Tiff,
+    Format::Avif,
     Format::Bmp,
     Format::Gif,
 ];
@@ -69,13 +70,11 @@ fn convert(
     let data = fs::read(input)?;
     let image = codec::decode(&data, from)?;
     let image = pixels::prepare(image, to, encoding.background);
-    let mut bytes = codec::encode(&image, to, encoding.quality)?;
-    if encoding.keep_metadata
-        && let Some(metadata) = exif::read(&data, from)
-    {
-        exif::write(&metadata, &mut bytes, to, image.dimensions());
-    }
-    Ok(bytes)
+    let metadata = encoding
+        .keep_metadata
+        .then(|| exif::read(&data, from))
+        .flatten();
+    codec::encode(&image, to, encoding.quality, metadata.as_ref())
 }
 fn failed(details: impl ToString) -> OpError {
     OpError::EngineFailed {

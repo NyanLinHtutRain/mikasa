@@ -12,6 +12,7 @@
     "check:ui": "biome ci && tsc --noEmit && vitest run",
     "fix": "cargo fmt --all && biome check --write",
     "sidecars": "node scripts/fetch-sidecars.mjs",
+    "heif": "bash scripts/build-heif.sh",
     "test:engines": "cargo test -p mikasa-engines -- --ignored",
     "bindings": "cargo run -p mikasa-app --example export_bindings"
   },

@@ -175,7 +175,7 @@ One module per engine. A module contains the engine's adapter, its conversion su
 |---|---|---|---|
 | `image`, `imageproc`, `ab_glyph` | crate | JPG, PNG, TIFF, BMP, GIF; resize, rotate, crop, adjust, annotate, redact, collage | MIT / Apache-2.0 |
 | `webp` (libwebp) | crate, builds C | WebP encode and decode | MIT / BSD-3 |
-| `libheif-rs` (libheif + libde265 + x265 + dav1d + rav1e) | crate, static C build | HEIC and AVIF encode and decode | LGPL-3.0, GPL-2.0+ (x265), BSD-2 |
+| `libheif-rs` (libheif + libde265 + x265 + libaom) | crate, static C build (`scripts/build-heif.sh`) | HEIC and AVIF encode and decode | LGPL-3.0, GPL-2.0+ (x265), BSD-2 (libaom) |
 | `resvg` | crate | SVG rendering | Apache-2.0 / MIT |
 | `rawler` | crate | Camera RAW decode | LGPL-2.1 |
 | `little_exif` | crate | Image EXIF read, edit, remove | MIT / Apache-2.0 |
@@ -294,7 +294,7 @@ macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses XTest 
 1. User drops `photo.heic`. UI calls `inspect_files`, then `list_operations`.
 2. Backend detects `Format::Heic`, asks the registry, returns descriptors including `convert.jpg`.
 3. User clicks **JPG**, keeps the default quality, presses Start. UI calls `start_job("convert.jpg", [path], options)`.
-4. `JobRunner` queues the job. The convert operation finds the row `Heic → Jpg` in the conversion table, engine `heif` decodes, engine `image` encodes to the temp path from `OutputPlanner`, then commits `photo.jpg`.
+4. `JobRunner` queues the job. The convert operation finds the row `Heic → Jpg` in the conversion table; engine `image` decodes the HEIC through `heif/` and encodes the JPG to the temp path from `OutputPlanner`, then commits `photo.jpg`.
 5. `job:update` events drive the progress bar. On completion the UI shows **Open** and **Show in folder**.
 
 ## Testing layers

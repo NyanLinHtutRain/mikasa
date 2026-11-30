@@ -7,6 +7,7 @@ repository.workspace = true
 [dependencies]
 async-trait = { workspace = true }
 image = { workspace = true }
+libheif-rs = { workspace = true }
 little_exif = { workspace = true }
 mikasa-core = { path = "../core" }
 tempfile = { workspace = true }

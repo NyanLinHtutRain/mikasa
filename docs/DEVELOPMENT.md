@@ -8,7 +8,7 @@ Setup, commands, testing and CI. Code rules are in [AGENTS.md](../AGENTS.md).
 |---|---|---|
 | Rust | stable, pinned in `rust-toolchain.toml` | Install with [rustup](https://rustup.rs). |
 | Node.js | 22 LTS or later | npm comes with it. No other package manager. |
-| CMake, Ninja, a C/C++ compiler | recent | Needed by crates that build C libraries (libheif, libwebp, libarchive). |
+| CMake, Ninja, NASM, pkg-config, a C/C++ compiler | recent | Needed by crates that build C libraries (libheif, libwebp, libarchive). |
 
 Per platform:
 
@@ -26,9 +26,12 @@ Optional: LibreOffice, to work on Office conversions.
 
 ```sh
 npm install
+npm run heif            # builds static libheif with its codecs into .deps/heif (once, a few minutes)
 npm run sidecars        # downloads FFmpeg, MuPDF, Ghostscript, pandoc for your platform
 npm run dev             # starts the app with hot reload
 ```
+
+`npm run heif` runs `scripts/build-heif.sh`, which builds libde265, x265, libaom and libheif from checksummed sources. `.cargo/config.toml` points pkg-config at the result, so `cargo` links it statically; a build without it fails with "libheif not found". The script skips the work when `.deps/heif` already matches it. On Windows, libheif comes from vcpkg instead: `vcpkg install libheif[hevc,x265,aom]:x64-windows-static-md` with `VCPKG_ROOT` set.
 
 `npm run sidecars -- --stub` creates empty placeholder sidecars. Use it when you only need the app to compile, for example for lint and unit tests.
 
@@ -69,7 +72,7 @@ To update a sidecar: change its version, URLs and checksums in `sidecars.json` (
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Ubuntu:
 
-1. Rust: install toolchain and Linux packages, stub sidecars, `npm run check:rust`.
+1. Rust: install toolchain and Linux packages, build libheif (`scripts/build-heif.sh`, cached by the script's hash), stub sidecars, `npm run check:rust`.
 2. UI: `npm ci`, `npm run check:ui`.
 3. Bindings: regenerate and fail if `ui/src/bindings.ts` changed.
 

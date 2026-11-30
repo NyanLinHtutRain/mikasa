@@ -19,6 +19,7 @@ html5ever = "0.40"
 htmd = "0.7"
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
 infer = "0.22"
+libheif-rs = { version = "3", default-features = false, features = ["v1_23"] }
 little_exif = "0.6"
 log = "0.4"
 markup5ever_rcdom = "0.40"

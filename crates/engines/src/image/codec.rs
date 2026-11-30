@@ -1,7 +1,9 @@
 use super::{exif, failed};
+use crate::heif;
 use image::codecs::jpeg::JpegEncoder;
 use image::metadata::Orientation;
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader};
+use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader};
+use little_exif::metadata::Metadata;
 use mikasa_core::catalog::Format;
 use mikasa_core::errors::OpError;
 use std::io::Cursor;
@@ -10,15 +12,38 @@ use webp::{AnimDecoder, BitstreamFeatures, Decoder, Encoder};
 pub fn decode(data: &[u8], format: Format) -> Result<DynamicImage, OpError> {
     let (mut image, orientation) = match format {
         Format::Webp => decode_webp(data)?,
+        Format::Heic | Format::Avif => (heif::decode(data)?, Orientation::NoTransforms),
         _ => decode_with_image(data, image_format(format))?,
     };
     image.apply_orientation(orientation);
     Ok(image)
 }
-pub fn encode(image: &DynamicImage, format: Format, quality: u8) -> Result<Vec<u8>, OpError> {
-    if format == Format::Webp {
-        return encode_webp(image, quality);
+/// Encodes `image` as `format`, carrying `metadata` where the format can store it.
+pub fn encode(
+    image: &DynamicImage,
+    format: Format,
+    quality: u8,
+    metadata: Option<&Metadata>,
+) -> Result<Vec<u8>, OpError> {
+    let mut bytes = match format {
+        Format::Webp => encode_webp(image, quality)?,
+        Format::Heic | Format::Avif => {
+            let tiff = metadata.and_then(exif::tiff);
+            return heif::encode(image, format, quality, tiff.as_deref());
+        }
+        _ => encode_with_image(image, format, quality)?,
+    };
+    if let Some(metadata) = metadata {
+        exif::write(metadata, &mut bytes, format, image.dimensions());
     }
+    Ok(bytes)
+}
+
+fn encode_with_image(
+    image: &DynamicImage,
+    format: Format,
+    quality: u8,
+) -> Result<Vec<u8>, OpError> {
     let mut bytes = Vec::new();
     match format {
         Format::Jpg => image.write_with_encoder(JpegEncoder::new_with_quality(&mut bytes, quality)),

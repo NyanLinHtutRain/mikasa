@@ -36,7 +36,10 @@ impl Encoding {
 /// The options shown for converting to `output`.
 pub fn fields(output: Format) -> Vec<OptionField> {
     let mut fields = Vec::new();
-    if matches!(output, Format::Jpg | Format::Webp) {
+    if matches!(
+        output,
+        Format::Jpg | Format::Webp | Format::Heic | Format::Avif
+    ) {
         fields.push(field(
             IMAGE_QUALITY_OPTION,
             "Quality",
