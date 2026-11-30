@@ -5,6 +5,7 @@ mod ghostscript;
 mod heif;
 mod image;
 mod iwork;
+mod metadata;
 pub mod mupdf;
 pub mod pandoc;
 mod pdfwrite;
@@ -28,4 +29,5 @@ pub fn register_all(registry: &mut Registry) {
     image::register_tools(registry);
     mupdf::register_tools(registry);
     ghostscript::register_tools(registry);
+    metadata::register(registry);
 }
