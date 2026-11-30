@@ -120,6 +120,7 @@ impl ConvertEngine for MupdfEngine {
     ) -> Result<(), OpError> {
         match to {
             Format::Txt => render::text(ctx, input, output).await,
+            Format::Html => render::html(ctx, input, output).await,
             _ => Err(OpError::Unsupported),
         }
     }

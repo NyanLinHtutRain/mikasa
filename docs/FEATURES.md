@@ -72,6 +72,8 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 
 Scanned PDFs without a text layer give empty text output; the job says so.
 
+Markdown and EPUB are made from MuPDF's HTML of the PDF through pandoc. Headings are text larger than the body text, and bulleted lines become lists. A PDF without any text fails with a message suggesting JPG or PNG instead.
+
 ### CONV-DOC Documents
 
 | | Formats |

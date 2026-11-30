@@ -44,6 +44,43 @@ pub(super) async fn text(ctx: &JobContext, input: &Path, output: &Path) -> Resul
     document.run("draw", args, None).await
 }
 
+/// Writes `input` to `output` as XHTML with images inlined; fails when no page has text.
+pub(super) async fn html(ctx: &JobContext, input: &Path, output: &Path) -> Result<(), OpError> {
+    let (document, _) = Document::open(ctx, input).await?;
+    let args = vec![
+        "-F".into(),
+        "xhtml".into(),
+        "-o".into(),
+        output.into(),
+        input.into(),
+    ];
+    document.run("draw", args, None).await?;
+    if has_text(&tokio::fs::read_to_string(output).await?) {
+        Ok(())
+    } else {
+        Err(OpError::InvalidOptions(
+            "This PDF has no text to convert. It is probably a scanned document; convert it to JPG or PNG instead.".into(),
+        ))
+    }
+}
+
+/// True when the body of `xhtml` has any text outside its tags.
+fn has_text(xhtml: &str) -> bool {
+    let body = xhtml.find("<body").map_or(xhtml, |start| &xhtml[start..]);
+    let mut in_tag = false;
+    body.chars().any(|c| match c {
+        '<' => {
+            in_tag = true;
+            false
+        }
+        '>' => {
+            in_tag = false;
+            false
+        }
+        c => !in_tag && !c.is_whitespace(),
+    })
+}
+
 /// Renders `page` to PNG, fitting it in a `size` by `size` pixel box.
 pub(super) async fn fit_png(
     document: &Document<'_>,
@@ -121,7 +158,7 @@ fn chosen_pages(ranges: Option<&str>, count: u32) -> Result<Vec<u32>, OpError> {
 
 #[cfg(test)]
 mod tests {
-    use super::chosen_pages;
+    use super::{chosen_pages, has_text};
 
     #[test]
     fn chosen_pages_are_sorted_unique_and_inside_the_document() {
@@ -129,5 +166,13 @@ mod tests {
         assert_eq!(chosen_pages(None, 3).unwrap(), [1, 2, 3]);
         assert_eq!(chosen_pages(Some("2-end"), 3).unwrap(), [2, 3]);
         assert!(chosen_pages(Some("7-9"), 3).is_err());
+    }
+
+    #[test]
+    fn has_text_ignores_tags_head_and_whitespace() {
+        let head = "<html><head><style>p{white-space:pre-wrap}</style></head>";
+        let image = format!("{head}<body>\n<p><img src=\"data:x\"/></p>\n</body></html>");
+        assert!(!has_text(&image));
+        assert!(has_text(&format!("{head}<body><p>Hi</p></body></html>")));
     }
 }
