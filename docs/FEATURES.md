@@ -203,6 +203,12 @@ The image editor combines crop, adjust, annotate and redact in one view with tab
 | AUD-3 | Bleep | Media editor: mark ranges that are replaced with a beep tone or silence. |
 | AUD-4 | Channels | Stereo to mono, mono to stereo, swap left and right. |
 | AUD-5 | Change speed | 0.5× to 2×, pitch preserved. |
+- Audio tools keep the file's format and re-encode it at the default bitrate of its CONV-AUD output (ALAC stays ALAC). Trim and Bleep open the media editor on one file; Normalize, Channels and Change speed work on several files at once.
+- Trim keeps the one marked range, with fades of 0 to 60 seconds that must fit inside it: `song-trimmed.mp3`.
+- Normalize measures the loudness in a first pass and applies it in a second, peaking at most at −1.5 dBTP; the gain is linear unless the peaks need limiting. Silent files cannot be normalized. Output: `song-normalized.mp3`.
+- Bleep mutes the marked ranges and, unless Silence is chosen, plays a 1 kHz tone over them: `song-bleeped.mp3`.
+- Channels needs a stereo file for Stereo to mono (left and right mixed equally) and Swap, and a mono file for Mono to stereo: `song-mono.mp3`, `song-stereo.mp3`, `song-swapped.mp3`.
+- Change speed defaults to 1.5×: `song-speed.mp3`.
 
 The media editor is shared by video and audio tools: a player, a timeline (waveform for audio), range and point markers. Space plays and pauses, the arrow keys move the playhead 1 second (10 seconds with Shift), Home and End jump to the start and end, and I and O mark where a range starts and ends. Formats the system webview cannot play get a temporary low-resolution preview copy (360p).
 

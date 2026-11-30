@@ -189,6 +189,8 @@ mod tests {
             width: Some(320),
             height: Some(240),
             bits: None,
+            sample_rate: None,
+            channels: None,
         }
     }
 
