@@ -1,4 +1,5 @@
 //! The FFmpeg integration every video and audio feature uses: probe, presets, containers and runs with progress.
+mod audio;
 pub mod containers;
 mod convert;
 mod gif;

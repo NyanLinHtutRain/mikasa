@@ -52,7 +52,8 @@ Conversions show in the **Convert to** group. One tile per output format. Combin
 | Input | MP3, M4A/AAC, WAV, FLAC, OGG, Opus, AIFF, WMA, ALAC |
 | Output | MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA |
 
-- Options: bitrate for lossy formats (default 192 kbps; Opus 128 kbps), sample rate (Original, 48 kHz, 44.1 kHz).
+- Options: bitrate for lossy formats (default 192 kbps; Opus 128 kbps), sample rate (Original, 48 kHz, 44.1 kHz). Opus is always 48 kHz.
+- Audio is always re-encoded. Tags are kept in every output and cover art in MP3, M4A and FLAC. WAV and AIFF keep 24-bit depth from lossless sources.
 
 ### CONV-PDF PDF
 
