@@ -2,6 +2,7 @@
 mod document;
 mod merge;
 mod organize;
+mod password;
 mod render;
 mod split;
 
@@ -50,6 +51,8 @@ pub(crate) fn register_tools(registry: &mut Registry) {
     registry.register(Arc::new(merge::Merge::new()));
     registry.register(Arc::new(split::Split::new()));
     registry.register(Arc::new(organize::Organize::new()));
+    registry.register(Arc::new(password::Protect::new()));
+    registry.register(Arc::new(password::Unprotect::new()));
 }
 
 fn image_fields() -> Vec<OptionField> {
@@ -140,9 +143,38 @@ fn no_pages(count: u32) -> OpError {
         "None of the chosen pages are in this PDF. Choose pages from 1 to {count}."
     ))
 }
+/// `error` with each non-empty secret masked in its details, so passwords never reach logs.
+fn redact(error: OpError, secrets: &[&str]) -> OpError {
+    match error {
+        OpError::EngineFailed {
+            engine,
+            mut details,
+        } => {
+            for secret in secrets.iter().filter(|secret| !secret.is_empty()) {
+                details = details.replace(secret, "***");
+            }
+            OpError::EngineFailed { engine, details }
+        }
+        other => other,
+    }
+}
+
 fn failed(details: impl ToString) -> OpError {
     OpError::EngineFailed {
         engine: ENGINE.into(),
         details: details.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redact_masks_secrets_in_engine_details() {
+        let error = failed("bad file opened with hunter2 and owner");
+        let redacted = redact(error, &["hunter2", "", "owner"]);
+        let details = redacted.details().unwrap();
+        assert_eq!(details, "mupdf: bad file opened with *** and ***");
     }
 }

@@ -1,4 +1,5 @@
-//! The image tools: resize, rotate and flip, compress, and the editor tools.
+//! The image tools: resize, rotate and flip, compress, the editor tools and collage.
+mod collage;
 mod compress;
 mod draw;
 mod edit;
@@ -35,6 +36,7 @@ pub(crate) fn register(registry: &mut Registry) {
     ] {
         registry.register(Arc::new(ImageTool::new(tool)));
     }
+    registry.register(Arc::new(collage::Collage::new()));
 }
 
 #[derive(Clone, Copy)]

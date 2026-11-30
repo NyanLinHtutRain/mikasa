@@ -32,7 +32,17 @@ impl<'a> Document<'a> {
 
     /// Opens `path` for a job and returns its page count, asking for a password until one works.
     pub(super) async fn open(ctx: &'a JobContext, path: &'a Path) -> Result<(Self, u32), OpError> {
+        Self::open_with(ctx, path, None).await
+    }
+
+    /// Like [`Document::open`], trying `password` first.
+    pub(super) async fn open_with(
+        ctx: &'a JobContext,
+        path: &'a Path,
+        password: Option<String>,
+    ) -> Result<(Self, u32), OpError> {
         let mut document = Self::new(ctx.sidecars(), ctx.cancel_token(), path);
+        document.password = password;
         loop {
             match document.page_count().await {
                 Ok(count) => return Ok((document, count)),
@@ -101,7 +111,8 @@ impl<'a> Document<'a> {
                     OpError::PasswordRequired
                 })
             }
-            other => other,
+            Err(error) => Err(super::redact(error, &[self.password().unwrap_or_default()])),
+            ok => ok,
         }
     }
 
