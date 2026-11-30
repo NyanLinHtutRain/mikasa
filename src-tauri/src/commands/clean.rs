@@ -1,43 +1,111 @@
 use super::blocking;
 use crate::clipboard::{self, Cleaned, ClipboardAccess, Content};
 use crate::events::CleanDone;
+use crate::platform::{PasteSupport, Platform};
 use crate::state::AppState;
 use mikasa_clean::{Input, Options, Style};
 use mikasa_core::errors::{ErrorInfo, OpError};
 use mikasa_core::settings::{CleanStyle, Settings};
 use mikasa_engines::pandoc;
-use std::time::Duration;
-use tauri::{AppHandle, Manager, async_runtime};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, State, async_runtime};
 use tauri_plugin_notification::NotificationExt;
 use tauri_specta::Event;
 use tokio::time::timeout;
 use tokio_util::sync::CancellationToken;
+
 const CLEANED: &str = "Clipboard cleaned. Paste it anywhere.";
+const PASTE_YOURSELF: &str = if cfg!(target_os = "macos") {
+    "Cleaned. Press Cmd+V to paste."
+} else {
+    "Cleaned. Press Ctrl+V to paste."
+};
 const EMPTY: &str = "The clipboard has no text to clean. Copy some text and try again.";
 const RTF_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Cleans the clipboard in place without pasting.
 #[tauri::command]
 #[specta::specta]
 pub async fn clean_clipboard(app: AppHandle) -> CleanDone {
-    clean_and_report(&app).await
+    let done = clean_and_describe(&app).await;
+    emit(&app, &done);
+    done
 }
+
+/// Whether the Clean Paste hotkey can paste for the user on this system.
+#[tauri::command]
+#[specta::specta]
+pub fn paste_support(state: State<'_, AppState>) -> PasteSupport {
+    state.platform.can_paste()
+}
+
 /// Cleans the clipboard for the tray item and `--clean-clipboard`, then shows the result as a notification.
 pub fn clean_in_background(app: &AppHandle) {
     let app = app.clone();
     async_runtime::spawn(async move {
-        let done = clean_and_report(&app).await;
-        let notice = app
-            .notification()
-            .builder()
-            .title("Mikasa")
-            .body(&done.message);
-        if let Err(error) = notice.show() {
-            log::warn!("could not show the Clean Paste notice: {error}");
+        let done = clean_and_describe(&app).await;
+        emit(&app, &done);
+        notify(&app, &done.message);
+    });
+}
+
+/// Cleans the clipboard and pastes it into the focused app, for the hotkey.
+pub fn clean_and_paste(app: &AppHandle) {
+    let app = app.clone();
+    async_runtime::spawn(async move {
+        let started = Instant::now();
+        let mut done = clean_and_describe(&app).await;
+        let pasted = done.cleaned && {
+            let state = app.state::<AppState>();
+            paste(&state.platform, &state.paste_guide_shown)
+        };
+        log::info!("Clean Paste took {} ms", started.elapsed().as_millis());
+        if done.cleaned && !pasted {
+            done.message = PASTE_YOURSELF.into();
+        }
+        emit(&app, &done);
+        if !pasted {
+            notify(&app, &done.message);
         }
     });
 }
-async fn clean_and_report(app: &AppHandle) -> CleanDone {
-    let done = match clean(app).await {
+
+/// Returns whether the keystroke was sent; the first refusal on a system with a permission prompt shows it.
+fn paste(platform: &impl Platform, guide_shown: &AtomicBool) -> bool {
+    match platform.can_paste() {
+        PasteSupport::Ready => match platform.paste() {
+            Ok(()) => true,
+            Err(error) => {
+                log::warn!("Clean Paste could not paste: {error}");
+                false
+            }
+        },
+        PasteSupport::NeedsPermission => {
+            if !guide_shown.swap(true, Ordering::Relaxed) {
+                platform.request_paste_permission();
+            }
+            false
+        }
+        PasteSupport::Unavailable => false,
+    }
+}
+
+fn notify(app: &AppHandle, message: &str) {
+    let notice = app.notification().builder().title("Mikasa").body(message);
+    if let Err(error) = notice.show() {
+        log::warn!("could not show the Clean Paste notice: {error}");
+    }
+}
+
+fn emit(app: &AppHandle, done: &CleanDone) {
+    if let Err(error) = done.clone().emit(app) {
+        log::error!("Could not send the Clean Paste result to the window: {error}");
+    }
+}
+
+async fn clean_and_describe(app: &AppHandle) -> CleanDone {
+    match clean(app).await {
         Ok(cleaned) => CleanDone {
             cleaned,
             message: if cleaned { CLEANED } else { EMPTY }.into(),
@@ -49,12 +117,9 @@ async fn clean_and_report(app: &AppHandle) -> CleanDone {
                 message: error.message,
             }
         }
-    };
-    if let Err(error) = done.clone().emit(app) {
-        log::error!("Could not send the Clean Paste result to the window: {error}");
     }
-    done
 }
+
 /// Returns whether the clipboard was rewritten.
 async fn clean(app: &AppHandle) -> Result<bool, ErrorInfo> {
     let reader = app.clone();
@@ -132,6 +197,64 @@ async fn rtf_to_html(app: &AppHandle, rtf: &str) -> Result<String, ErrorInfo> {
 mod tests {
     use super::*;
     use crate::clipboard::fake::FakeClipboard;
+    use std::cell::Cell;
+
+    struct FakePlatform {
+        support: PasteSupport,
+        pastes: Cell<u32>,
+        prompts: Cell<u32>,
+    }
+
+    impl FakePlatform {
+        fn new(support: PasteSupport) -> Self {
+            Self {
+                support,
+                pastes: Cell::new(0),
+                prompts: Cell::new(0),
+            }
+        }
+    }
+
+    impl Platform for FakePlatform {
+        fn paste(&self) -> Result<(), String> {
+            self.pastes.set(self.pastes.get() + 1);
+            Ok(())
+        }
+
+        fn can_paste(&self) -> PasteSupport {
+            self.support
+        }
+
+        fn request_paste_permission(&self) {
+            self.prompts.set(self.prompts.get() + 1);
+        }
+    }
+
+    #[test]
+    fn pastes_when_the_system_allows_it() {
+        let platform = FakePlatform::new(PasteSupport::Ready);
+        assert!(paste(&platform, &AtomicBool::new(false)));
+        assert_eq!(platform.pastes.get(), 1);
+        assert_eq!(platform.prompts.get(), 0);
+    }
+
+    #[test]
+    fn missing_permission_prompts_only_once() {
+        let platform = FakePlatform::new(PasteSupport::NeedsPermission);
+        let guide_shown = AtomicBool::new(false);
+        assert!(!paste(&platform, &guide_shown));
+        assert!(!paste(&platform, &guide_shown));
+        assert_eq!(platform.prompts.get(), 1);
+        assert_eq!(platform.pastes.get(), 0);
+    }
+
+    #[test]
+    fn unavailable_paste_leaves_it_to_the_user() {
+        let platform = FakePlatform::new(PasteSupport::Unavailable);
+        assert!(!paste(&platform, &AtomicBool::new(false)));
+        assert_eq!(platform.pastes.get(), 0);
+        assert_eq!(platform.prompts.get(), 0);
+    }
     fn run(input: Input, clean_style: CleanStyle) -> Option<Cleaned> {
         let clipboard = FakeClipboard::default();
         let settings = Settings {

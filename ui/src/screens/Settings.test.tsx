@@ -2,7 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { Settings_Serialize } from "../bindings";
+import type { PasteSupport, Settings_Serialize } from "../bindings";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
 import { defaultSettings } from "../test/settings";
@@ -18,13 +18,17 @@ const labels = strings.settingLabels;
 beforeEach(() => {
   useStore.setState({ settings: null, error: null });
 });
-async function renderSettings(stored: Partial<Settings_Serialize> = {}) {
+async function renderSettings(
+  stored: Partial<Settings_Serialize> = {},
+  support: PasteSupport = "ready",
+) {
   const current = { ...defaultSettings, ...stored };
   const setSettings = vi.fn(() => null);
   mockCommands({
     getSettings: () => current,
     setSettings,
     listFonts: () => ["Georgia", "Inter"],
+    pasteSupport: () => support,
   });
   render(<Settings />);
   await screen.findByRole("heading", { name: strings.settingGroups.app });
@@ -114,6 +118,13 @@ test("the hotkey records a key combination and can be turned off", async () => {
   await user.click(screen.getByRole("button", { name: strings.turnOffHotkey }));
   await saved({ cleanHotkey: null });
 });
+test("the desktop shortcut note shows only where the hotkey cannot paste", async () => {
+  await renderSettings({}, "unavailable");
+  expect(
+    await screen.findByText(strings.cleanClipboardCommand),
+  ).toBeInTheDocument();
+});
+
 test("concurrency is automatic until the switch is turned off", async () => {
   const { saved, user } = await renderSettings();
   const auto = screen.getByRole("switch", { name: strings.automatic });
@@ -137,6 +148,7 @@ test("a failed save shows the error and the stored value again", async () => {
       throw { code: "launchAtLoginFailed", message, details: null };
     },
     listFonts: () => [],
+    pasteSupport: () => "ready",
   });
   render(<Settings />);
   const user = userEvent.setup();

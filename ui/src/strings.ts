@@ -77,6 +77,9 @@ export const strings = {
   pressKeys: "Press the keys…",
   hotkeyOff: "Off",
   turnOffHotkey: "Turn off hotkey",
+  desktopShortcut:
+    "Your desktop may not let Mikasa use a global hotkey or paste for you. In your system keyboard settings, add a shortcut that runs this command, then press Ctrl+V to paste:",
+  cleanClipboardCommand: "mikasa --clean-clipboard",
   about: "About",
   version: (version: string) => `Version ${version}`,
   licenseNote:

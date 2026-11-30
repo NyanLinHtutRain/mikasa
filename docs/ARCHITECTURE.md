@@ -254,10 +254,11 @@ pub trait Platform {
     fn open_terminal(&self, dir: &Path) -> Result<()>;
     fn paste(&self) -> Result<()>;                              // simulated Cmd/Ctrl+V
     fn can_paste(&self) -> PasteSupport;                        // permission or Wayland checks
+    fn request_paste_permission(&self);                         // macOS Accessibility prompt
 }
 ```
 
-macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses D-Bus and desktop conventions. All `unsafe` code in the project lives here.
+macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses XTest through `x11rb` for paste and D-Bus and desktop conventions for the rest. All `unsafe` code in the project lives here.
 
 ### Clean Paste flow
 
@@ -265,8 +266,8 @@ macOS uses `objc2` bindings, Windows uses the `windows` crate, Linux uses D-Bus 
 2. `clipboard.rs` reads HTML, then RTF, then text (`clipboard-rs`). Blank formats are skipped. RTF-only content goes through pandoc to HTML (`mikasa-engines` `pandoc::rtf_to_html`).
 3. `mikasa_clean::clean` runs.
 4. `clipboard.rs` writes HTML and plain text, or text only (the Markdown style writes Markdown as text). If the result has no text, the clipboard is left unchanged.
-5. For the hotkey, `platform.paste()` sends the paste keystroke.
-6. `clean:done` carries the notice. For the tray item and `--clean-clipboard`, the notice is also shown as a system notification (`tauri-plugin-notification`), since the window may be hidden.
+5. For the hotkey, `platform.paste()` sends the paste keystroke after releasing the hotkey's modifiers. When `can_paste()` is not ready (macOS without Accessibility permission, Linux on Wayland), the clipboard is still cleaned and the notice asks the user to paste. On macOS the first refusal in a session shows the system permission prompt.
+6. `clean:done` carries the notice. For the tray item and `--clean-clipboard`, the notice is also shown as a system notification (`tauri-plugin-notification`), since the window may be hidden. The hotkey shows a notification only when it did not paste.
 
 ### Plugins
 

@@ -74,6 +74,7 @@ test("the Settings button opens the settings screen", async () => {
     takeStartupFiles: () => [],
     getSettings: () => defaultSettings,
     listFonts: () => [],
+    pasteSupport: () => "ready",
   });
   render(<App />);
   await userEvent.click(screen.getByRole("button", { name: strings.settings }));
