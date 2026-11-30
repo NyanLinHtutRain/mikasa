@@ -75,14 +75,43 @@ pub fn args(
     options: &OptionValues,
     keep_metadata: bool,
 ) -> Result<Vec<OsString>, OpError> {
+    let rate = options.text(SAMPLE_RATE).filter(|rate| *rate != "original");
+    let rate = rate.filter(|_| output != Format::Opus);
+    let encode = |codec, source: &Stream| {
+        let mut args = encoder(codec, source, kbps(options, output));
+        if let Some(rate) = rate {
+            args.extend(os_args(&["-ar", rate]));
+        }
+        args
+    };
+    streams(info, from, output, encode, keep_metadata)
+}
+/// Like [`args`] at an average of `kbps` and the source's sample rate, for lossy outputs.
+pub(crate) fn average_args(
+    info: &MediaInfo,
+    from: Format,
+    output: Format,
+    kbps: u32,
+    keep_metadata: bool,
+) -> Result<Vec<OsString>, OpError> {
+    let encode = |codec: AudioCodec, _: &Stream| codec.average_args(kbps);
+    streams(info, from, output, encode, keep_metadata)
+}
+/// The highest bitrate in kbps offered for a lossy `output`.
+pub(crate) fn max_kbps(output: Format) -> Option<u32> {
+    bitrates(output).and_then(|(choices, _)| choices.last().copied())
+}
+fn streams(
+    info: &MediaInfo,
+    from: Format,
+    output: Format,
+    encode: impl FnOnce(AudioCodec, &Stream) -> Vec<OsString>,
+    keep_metadata: bool,
+) -> Result<Vec<OsString>, OpError> {
     let container = Container::of(output).ok_or(OpError::Unsupported)?;
     let audio = info.audio().ok_or(OpError::Unsupported)?;
     let mut args = map(audio);
-    args.extend(encoder(container.audio, audio, kbps(options, output)));
-    let rate = options.text(SAMPLE_RATE).filter(|rate| *rate != "original");
-    if let Some(rate) = rate.filter(|_| output != Format::Opus) {
-        args.extend(os_args(&["-ar", rate]));
-    }
+    args.extend(encode(container.audio, audio));
     if !keep_metadata {
         args.extend(os_args(&["-map_metadata", "-1"]));
     } else {

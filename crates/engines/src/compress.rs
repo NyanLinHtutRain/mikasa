@@ -54,6 +54,16 @@ pub(crate) fn goal(options: &OptionValues) -> Goal {
     })
 }
 
+pub(crate) fn not_smaller(name: &str) -> String {
+    format!("{name} did not get smaller with this preset. Try Small or a target size.")
+}
+pub(crate) fn above_target(name: &str, size: u64, target: u64) -> String {
+    format!(
+        "The smallest {name} could get is {}, above the {} target. Try a larger target.",
+        size_label(size),
+        size_label(target)
+    )
+}
 /// A size the way the UI's size field shows it, in 1024-byte kilobytes.
 pub(crate) fn size_label(bytes: u64) -> String {
     let kilobytes = bytes as f64 / 1024.0;

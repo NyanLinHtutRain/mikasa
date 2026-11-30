@@ -157,8 +157,32 @@ impl VideoCodec {
                 os_args(&["-c:v", encoder, "-q:v", quality.pick("8", "5", "2")])
             }
         };
+        args.extend(self.common_args());
+        args
+    }
+    /// Encoder arguments for an average of `kbps`, as two-pass encoding to a target size uses.
+    pub fn bitrate_args(self, kbps: u32) -> Vec<OsString> {
+        let encoder = match self {
+            VideoCodec::H264 => "libx264",
+            VideoCodec::H265 => "libx265",
+            VideoCodec::Vp9 => "libvpx-vp9",
+            VideoCodec::Mpeg4 => "mpeg4",
+            VideoCodec::Wmv2 => "wmv2",
+        };
+        let mut args = os_args(&["-c:v", encoder, "-b:v", &format!("{kbps}k")]);
+        args.extend(self.common_args());
+        args
+    }
+    /// Apple players need the `hvc1` tag to play H.265.
+    fn common_args(self) -> Vec<OsString> {
+        let mut args = Vec::new();
         if self == VideoCodec::H265 {
-            args.extend(os_args(&["-x265-params", "log-level=error"]));
+            args.extend(os_args(&[
+                "-x265-params",
+                "log-level=error",
+                "-tag:v",
+                "hvc1",
+            ]));
         }
         args.extend(os_args(&["-pix_fmt", "yuv420p"]));
         args
@@ -239,6 +263,22 @@ impl AudioCodec {
         }
     }
 
+    /// The lowest bitrate in kbps that encodes stereo audio at 44.1 and 48 kHz.
+    pub fn min_kbps(self) -> u32 {
+        match self {
+            AudioCodec::Opus => 24,
+            AudioCodec::Vorbis => 48,
+            _ => 32,
+        }
+    }
+    /// Like [`AudioCodec::args`], with MP3 at an average bitrate instead of fixed bitrate steps.
+    pub fn average_args(self, kbps: u32) -> Vec<OsString> {
+        let mut args = self.args(kbps);
+        if self == AudioCodec::Mp3 {
+            args.extend(os_args(&["-abr", "1"]));
+        }
+        args
+    }
     /// Encoder arguments for the audio stream; lossless codecs ignore `kbps`.
     pub fn args(self, kbps: u32) -> Vec<OsString> {
         let encoder = match self {
@@ -326,6 +366,22 @@ mod tests {
         assert!(high.contains("-crf 18"));
         assert!(joined(VideoCodec::Vp9.args(Quality::Balanced)).contains("-crf 32 -b:v 0"));
         assert!(joined(VideoCodec::Wmv2.args(Quality::High)).starts_with("-c:v wmv2 -q:v 2"));
+    }
+    #[test]
+    fn bitrate_args_set_an_average_and_tag_h265_for_apple_players() {
+        assert_eq!(
+            joined(VideoCodec::H264.bitrate_args(500)),
+            "-c:v libx264 -b:v 500k -pix_fmt yuv420p"
+        );
+        assert!(joined(VideoCodec::H265.bitrate_args(500)).contains("-tag:v hvc1"));
+        assert_eq!(
+            joined(AudioCodec::Mp3.average_args(150)),
+            "-c:a libmp3lame -b:a 150k -abr 1"
+        );
+        assert_eq!(
+            joined(AudioCodec::Aac.average_args(150)),
+            "-c:a aac -b:a 150k"
+        );
     }
 
     #[test]
