@@ -24,12 +24,12 @@ jobs:
           }
           id="$(find_draft)"
           if [[ -z "$id" ]]; then
-            prerelease=()
-            [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft "${prerelease[@]}" --verify-tag \
-              --title "Mikasa ${TAG#v}" --generate-notes \
-              --notes "Mikasa is not code-signed. The README explains the one-time step on first launch."
-            id="$(find_draft)"
+            prerelease=false
+            [[ "$TAG" == *-* ]] && prerelease=true
+            id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq .id \
+              -f tag_name="$TAG" -f name="Mikasa ${TAG#v}" -F draft=true -F prerelease="$prerelease" \
+              -F generate_release_notes=true \
+              -f body="Mikasa is not code-signed. The README explains the one-time step on first launch.")"
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
   build:
@@ -75,7 +75,7 @@ jobs:
           git clone --depth 1 --branch $env:VCPKG_TAG https://github.com/microsoft/vcpkg $root
           Add-Content "$root\triplets\x64-windows-static-md.cmake" "set(VCPKG_BUILD_TYPE release)"
           & "$root\bootstrap-vcpkg.bat" -disableMetrics
-          & "$root\vcpkg.exe" install --triplet x64-windows-static-md "libheif[libde265,hevc,aom]" "libarchive[core,bzip2,lzma]"
+          & "$root\vcpkg.exe" install --triplet x64-windows-static-md "libheif[hevc,aom]" "libarchive[core,bzip2,lzma]"
           "VCPKG_ROOT=$root" >> $env:GITHUB_ENV
           "VCPKGRS_TRIPLET=x64-windows-static-md" >> $env:GITHUB_ENV
       - uses: dtolnay/rust-toolchain@stable
