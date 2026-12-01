@@ -21,9 +21,9 @@
   --color-surface: #f4f4f5;
   --color-border: #e4e4e7;
   --color-text: #18181b;
-  --color-text-muted: #71717a;
+  --color-text-muted: #52525b;
   --color-accent: #2563eb;
-  --color-danger: #dc2626;
+  --color-danger: #b91c1c;
 }
 
 @media (prefers-color-scheme: dark) {
