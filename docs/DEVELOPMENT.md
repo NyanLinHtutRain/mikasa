@@ -32,9 +32,9 @@ npm run sidecars        # downloads FFmpeg, MuPDF, Ghostscript, pandoc for your 
 npm run dev             # starts the app with hot reload
 ```
 
-`npm run heif` runs `scripts/build-heif.sh`, which builds libde265, x265, libaom and libheif from checksummed sources. `.cargo/config.toml` points pkg-config at the result, so `cargo` links it statically; a build without it fails with "libheif not found". The script skips the work when `.deps/heif` already matches it. On Windows, libheif comes from vcpkg instead: `vcpkg install libheif[libde265,hevc,aom]:x64-windows-static-md` with `VCPKG_ROOT` set.
+`npm run heif` runs `scripts/build-heif.sh`, which builds libde265, x265, libaom and libheif from checksummed sources. `.cargo/config.toml` points pkg-config at the result, so `cargo` links it statically; a build without it fails with "libheif not found". The script skips the work when `.deps/heif` already matches it. On Windows, libheif comes from vcpkg instead: `vcpkg install libheif[hevc,aom]:x64-windows-static-md`, with `VCPKG_ROOT` set and `VCPKGRS_TRIPLET=x64-windows-static-md`.
 
-`npm run libarchive` runs `scripts/build-libarchive.sh` the same way for libarchive and liblzma; zlib, bzip2, iconv and (on Linux) OpenSSL come from the system. It installs into `.deps/heif` so one pkg-config path finds both, and a rebuild of libheif removes it, so run it after `npm run heif`. On Windows, `compress-tools` uses vcpkg: `vcpkg install libarchive:x64-windows-static-md`.
+`npm run libarchive` runs `scripts/build-libarchive.sh` the same way for libarchive and liblzma; zlib, bzip2, iconv and (on Linux) OpenSSL come from the system. It installs into `.deps/heif` so one pkg-config path finds both, and a rebuild of libheif removes it, so run it after `npm run heif`. On Windows, `compress-tools` uses vcpkg: `vcpkg install libarchive[core,bzip2,lzma]:x64-windows-static-md`.
 
 `npm run sidecars -- --stub` creates empty placeholder sidecars. Use it when you only need the app to compile, for example for lint and unit tests.
 
@@ -56,7 +56,7 @@ npm run dev             # starts the app with hot reload
 
 `scripts/sidecars.json` is the single list of bundled tools. Each entry has a name, version, license, source-code URL, and per-target download URL with SHA-256 checksum (or `"build"` where no usable prebuilt binary exists; those targets get an empty stub, which counts as missing at runtime). Pass `--target <triple>` to fetch for another platform.
 
-`scripts/fetch-sidecars.mjs` downloads, verifies checksums, and places binaries at `src-tauri/binaries/<name>-<rust-target-triple>[.exe]`, the layout Tauri's `externalBin` expects. It also writes the third-party notices file bundled with the app.
+`scripts/fetch-sidecars.mjs` downloads, verifies checksums, and places binaries at `src-tauri/binaries/<name>-<rust-target-triple>[.exe]`, the layout Tauri's `externalBin` expects. It also writes the third-party notices file bundled with the app, from the tools and from the `libraries` list (the C libraries linked into the app, built by `scripts/build-heif.sh`, `scripts/build-libarchive.sh` and the `webp` crate). Add a library there when a build script gains one.
 
 Tools without official binaries for a target are built from source by `scripts/build-sidecar.sh <tool>`, which checks the source against `sourceSha256`, builds for the host (on Windows, from Git Bash with Visual Studio's MSVC) and fails if the result links non-system libraries. The manually triggered `Sidecars` workflow (`.github/workflows/sidecars.yml`) runs it on each runner and publishes the binaries to the release `sidecars-<name>-<version>`, adding only assets the release does not have yet; the matching `sidecars.json` targets point at those assets with `"archive": "none"`.
 
@@ -82,7 +82,12 @@ To update a sidecar: change its version, URLs and checksums in `sidecars.json` (
 
 Each job skips itself until the files it checks exist, so CI is green before the project is scaffolded.
 
-Release builds for all platforms run from a separate workflow on version tags (see the release issue in the [roadmap](ROADMAP.md)).
+## Releases
+Pushing a tag `v<version>` (the version in `Cargo.toml`) runs `.github/workflows/release.yml`:
+1. Creates a draft GitHub release with generated notes. Tags with a suffix, such as `v0.1.0-rc.1`, make a pre-release.
+2. Builds on macOS arm64 (`macos-15`), macOS x64 (`macos-15-intel`), Windows x64 (`windows-2022`, libheif and libarchive from vcpkg) and Linux x64 (`ubuntu-22.04`, so the AppImage runs on the oldest supported glibc), each with its real sidecars.
+3. `tauri-action` uploads `.dmg`, `.msi`, setup `.exe`, `.AppImage`, `.deb` and `.rpm` to the draft.
+macOS builds are ad-hoc signed (`signingIdentity: "-"`), nothing else is signed (D-7). A maintainer checks the artifacts and publishes the draft by hand.
 
 ## Branches and pull requests
 

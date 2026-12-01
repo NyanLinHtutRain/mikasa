@@ -46,7 +46,10 @@ build() {
 
 fetch libde265 https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz \
   554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905
-build libde265 "$work/libde265" -DENABLE_SDL=OFF -DENABLE_DECODER=OFF -DENABLE_ENCODER=OFF
+# The AVX2 and AVX-512 kernels need __builtin_cpu_supports from clang's runtime, which rustc does not link on macOS.
+simd=""
+[[ "$(uname -s)" == Darwin ]] && simd="-DENABLE_AVX2=OFF -DENABLE_AVX512=OFF"
+build libde265 "$work/libde265" -DENABLE_SDL=OFF -DENABLE_DECODER=OFF -DENABLE_ENCODER=OFF $simd
 
 fetch x265 https://download.videolan.org/pub/videolan/x265/x265_4.2.tar.gz \
   40b1ea0453e0309f0eba934e0ddf533f8f6295966679e8894e8f1c1c8d5e1210

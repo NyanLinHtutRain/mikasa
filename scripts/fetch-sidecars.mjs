@@ -140,12 +140,22 @@ function writeNotices() {
       `- Source code: ${tool.source}`,
     ].join("\n"),
   );
+  const libraries = manifest.libraries.map((library) =>
+    [
+      `## ${library.name}`,
+      "",
+      `- License: ${library.license}`,
+      `- Homepage: ${library.homepage}`,
+    ].join("\n"),
+  );
   const intro =
     "Mikasa bundles these programs. Each is a separate program under its own license, run as a child process.";
+  const librariesIntro =
+    "Mikasa also links these libraries into the app. The Mikasa source code pins their versions.";
   mkdirSync(dirname(noticesPath), { recursive: true });
   writeFileSync(
     noticesPath,
-    `# Third-party software\n\n${intro}\n\n${sections.join("\n\n")}\n`,
+    `# Third-party software\n\n${intro}\n\n${sections.join("\n\n")}\n\n${librariesIntro}\n\n${libraries.join("\n\n")}\n`,
   );
 }
 

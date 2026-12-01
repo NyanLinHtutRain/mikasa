@@ -167,5 +167,42 @@
         }
       }
     }
+  ],
+  "libraries": [
+    {
+      "name": "libheif",
+      "license": "LGPL-3.0-only",
+      "homepage": "https://github.com/strukturag/libheif"
+    },
+    {
+      "name": "libde265",
+      "license": "LGPL-3.0-or-later",
+      "homepage": "https://github.com/strukturag/libde265"
+    },
+    {
+      "name": "x265",
+      "license": "GPL-2.0-or-later",
+      "homepage": "https://bitbucket.org/multicoreware/x265_git"
+    },
+    {
+      "name": "libaom",
+      "license": "BSD-2-Clause",
+      "homepage": "https://aomedia.googlesource.com/aom"
+    },
+    {
+      "name": "libarchive",
+      "license": "BSD-2-Clause",
+      "homepage": "https://www.libarchive.org"
+    },
+    {
+      "name": "liblzma (XZ Utils)",
+      "license": "0BSD",
+      "homepage": "https://tukaani.org/xz/"
+    },
+    {
+      "name": "libwebp",
+      "license": "BSD-3-Clause",
+      "homepage": "https://chromium.googlesource.com/webm/libwebp"
+    }
   ]
 }
