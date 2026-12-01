@@ -1,4 +1,5 @@
 //! Engine adapters: one module per engine, each running its conversions and tools.
+mod archive;
 mod compress;
 pub mod ffmpeg;
 mod ghostscript;
@@ -38,6 +39,7 @@ pub fn register_all(registry: &mut Registry) {
     iwork::add_exports(&mut table);
     ffmpeg::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
+    archive::register(registry);
     image::register_tools(registry);
     mupdf::register_tools(registry);
     ffmpeg::register_tools(registry);

@@ -77,6 +77,14 @@ fn naming_patterns() {
             },
             "report-merged.pdf",
         ),
+        (
+            &report,
+            Naming::Named {
+                name: "my.photos".into(),
+                format: Format::TarGz,
+            },
+            "my.photos.tar.gz",
+        ),
     ];
     for (source, naming, expected) in cases {
         let path = write_and_commit(&planner, source, naming);
