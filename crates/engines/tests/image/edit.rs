@@ -123,13 +123,13 @@ fn previews_are_downscaled_and_report_the_full_size() {
     let dir = tempfile::tempdir().unwrap();
     let wide = RgbaImage::from_pixel(3000, 1000, Rgba(RED));
     let input = support::write(dir.path(), "wide", Format::Jpg, &wide);
-    let preview = mikasa_engines::image_preview(&input, Format::Jpg).unwrap();
+    let preview = mikasa_engines::image_preview(&input, Format::Jpg, 2048).unwrap();
     assert_eq!((preview.width, preview.height), (3000, 1000));
     assert_eq!(preview.format, Format::Jpg);
     let small = image::load_from_memory(&preview.bytes).unwrap();
     assert_eq!(small.dimensions().0, 2048);
     let pixels = RgbaImage::from_pixel(4, 4, Rgba([0, 0, 0, 0]));
     let clear = support::write(dir.path(), "clear", Format::Png, &pixels);
-    let preview = mikasa_engines::image_preview(&clear, Format::Png).unwrap();
+    let preview = mikasa_engines::image_preview(&clear, Format::Png, 2048).unwrap();
     assert_eq!(preview.format, Format::Png);
 }

@@ -1,5 +1,7 @@
 use tauri::{AppHandle, Manager, RunEvent, Window, WindowEvent};
 
+use crate::commands::float;
+
 const MAIN: &str = "main";
 
 pub fn show_main(app: &AppHandle) {
@@ -16,7 +18,11 @@ pub fn show_main(app: &AppHandle) {
 }
 
 /// Closing the main window hides it so Mikasa keeps running in the tray.
+/// A closed Float window forgets its item.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
+    if let WindowEvent::Destroyed = event {
+        float::forget(window);
+    }
     if window.label() == MAIN
         && let WindowEvent::CloseRequested { api, .. } = event
     {

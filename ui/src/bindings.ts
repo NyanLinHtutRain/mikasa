@@ -23,6 +23,8 @@ export const commands = {
 	listFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<FamilyInfo[]>("list_families", undefined, options),
 	/**  Returns the files passed on the command line at launch, once. */
 	takeStartupFiles: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("take_startup_files", undefined, options),
+	/**  The item the calling Float window shows, with its thumbnail. */
+	floatPreview: (options?: InvokeOptions) => typedError<FloatPreview_Serialize, ErrorInfo_Serialize>(__TAURI_INVOKE("float_preview", undefined, options)),
 	startJob: (operationId: string, paths: string[], options: OptionValues, outputFolder: string | null, _options?: InvokeOptions) => typedError<JobId[], ErrorInfo_Serialize>(__TAURI_INVOKE("start_job", { operationId, paths, options, outputFolder }, _options)),
 	cancelJob: (id: JobId, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_job", { id }, options),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job_Serialize[]>("list_jobs", undefined, options),
@@ -66,7 +68,7 @@ export type ActionDescriptor = {
 	icon: string,
 };
 
-export type ActionId = "share" | "copy" | "move" | "copyPath" | "openTerminal";
+export type ActionId = "share" | "copy" | "move" | "copyPath" | "openTerminal" | "float";
 
 /**  Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops. */
 export type Adjust = Adjust_Serialize | Adjust_Deserialize;
@@ -193,6 +195,31 @@ export type FileInfo_Serialize = {
 /**  Files another launch of Mikasa passed on the command line. */
 export type FilesOpened = {
 	paths: string[],
+};
+
+/**  What a Float window shows and drags. */
+export type FloatPreview = FloatPreview_Serialize | FloatPreview_Deserialize;
+
+/**  What a Float window shows and drags. */
+export type FloatPreview_Deserialize = {
+	path: string,
+	name: string,
+	isDir: boolean,
+	/**  Thumbnail of an image or a PDF's first page, in the cache folder. */
+	image?: string | null,
+	/**  PNG or JPEG shown under the pointer while dragging. */
+	dragIcon: string,
+};
+
+/**  What a Float window shows and drags. */
+export type FloatPreview_Serialize = {
+	path: string,
+	name: string,
+	isDir: boolean,
+	/**  Thumbnail of an image or a PDF's first page, in the cache folder. */
+	image: string | null,
+	/**  PNG or JPEG shown under the pointer while dragging. */
+	dragIcon: string,
 };
 
 export type Format = "jpg" | "png" | "webp" | "heic" | "tiff" | "avif" | "bmp" | "gif" | "svg" | "dng" | "cr2" | "cr3" | "nef" | "arw" | "raf" | "orf" | "rw2" | "pef" | "srw" | "mp4" | "mov" | "mkv" | "webm" | "avi" | "wmv" | "m4v" | "flv" | "mpeg" | "3gp" | "mp3" | "m4a" | "wav" | "flac" | "ogg" | "opus" | "aiff" | "wma" | "alac" | "pdf" | "pdfa" | "docx" | "odt" | "rtf" | "rtfd" | "md" | "txt" | "html" | "epub" | "pages" | "pptx" | "ppt" | "odp" | "key" | "xlsx" | "xls" | "ods" | "csv" | "tsv" | "srt" | "vtt" | "ass" | "zip" | "tar" | "targz" | "gz" | "rar" | "7z";
@@ -558,6 +585,7 @@ export type MockCommandHandlers = {
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
     listFamilies: () => FamilyInfo[] | Promise<FamilyInfo[]>,
     takeStartupFiles: () => string[] | Promise<string[]>,
+    floatPreview: () => FloatPreview_Serialize | Promise<FloatPreview_Serialize>,
     startJob: (args: { operationId: string; paths: string[]; options: OptionValues; outputFolder: string | null }) => JobId[] | Promise<JobId[]>,
     cancelJob: (args: { id: JobId }) => void | Promise<void>,
     listJobs: () => Job_Serialize[] | Promise<Job_Serialize[]>,
@@ -609,6 +637,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "list_operations": return mockCommandHandler(mockHandlers.listOperations, "list_operations", args);
             case "list_families": return mockCommandHandler(mockHandlers.listFamilies, "list_families", args);
             case "take_startup_files": return mockCommandHandler(mockHandlers.takeStartupFiles, "take_startup_files", args);
+            case "float_preview": return mockCommandHandler(mockHandlers.floatPreview, "float_preview", args);
             case "start_job": return mockCommandHandler(mockHandlers.startJob, "start_job", args);
             case "cancel_job": return mockCommandHandler(mockHandlers.cancelJob, "cancel_job", args);
             case "list_jobs": return mockCommandHandler(mockHandlers.listJobs, "list_jobs", args);

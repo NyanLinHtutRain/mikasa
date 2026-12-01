@@ -230,7 +230,7 @@ Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app
 
 ### Commands
 
-Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal).
+Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal).
 
 File actions are not operations: they run instantly and create no job. `actions.rs` describes them as `ActionDescriptor` lists filtered by platform, so the UI renders the Actions group the same generic way. All are exported with tauri-specta, which generates `ui/src/bindings.ts` in debug builds.
 
@@ -243,7 +243,7 @@ Commands return quickly. Anything slow is a job.
 ### Windows
 
 - `main`: the app.
-- `float-<n>`: Float windows (ACT-7). Always on top, small, no decorations. Drag-out uses `tauri-plugin-drag`.
+- `float-<n>`: Float windows (ACT-7), one per item, loading `ui/float.html`. Always on top, small, no decorations. `float_preview` returns the window's item with a thumbnail (an image, or a PDF's first page); other items show a file or folder icon and drag the app icon. Drag-out uses `tauri-plugin-drag` and copies the item.
 
 ### Platform layer
 
@@ -278,7 +278,8 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 
 ### Security
 
-- Capabilities grant each window only the commands it uses. Float windows get preview and drag only.
+- Capabilities grant each window only the commands it uses. Float windows get `float_preview`, drag, and moving and closing their own window only.
+- App commands are listed in the app manifest in `src-tauri/build.rs`, so the ACL checks them too. Each needs its `allow-<command>` permission in a file in `src-tauri/capabilities/`; a test fails when one is missing.
 - Strict CSP, no remote URLs, no `eval`.
 - The asset protocol is scoped to the cache folder. User files reach the UI only as preview copies, except media the webview plays as it is: `preview_media` adds that one selected file to the scope instead of copying it.
 - Paths from the UI are validated in commands: they must exist and be files or folders the user selected in this session.
