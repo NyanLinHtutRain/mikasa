@@ -64,7 +64,7 @@ thiserror = "2"
 tokio = "1"
 tokio-util = "0.7"
 webp = "0.3"
-windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Storage", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Storage", "Storage_Search", "Storage_Streams", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
 windows-collections = "0.3"
 x11rb = { version = "0.13", features = ["xtest"] }
 zip = { version = "9", default-features = false }
