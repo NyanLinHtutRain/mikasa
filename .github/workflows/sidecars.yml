@@ -13,8 +13,9 @@ jobs:
         tool: [mutool, gs]
         runner: [macos-15, macos-15-intel, ubuntu-22.04]
         include:
+          # VS 2026 (windows-2025) hits an internal compiler error on Ghostscript 10.08.
           - tool: gs
-            runner: windows-2025
+            runner: windows-2022
     defaults:
       run:
         shell: bash
