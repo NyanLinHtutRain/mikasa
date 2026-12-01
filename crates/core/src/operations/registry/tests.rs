@@ -159,3 +159,15 @@ fn lists_operations_missing_libreoffice_with_a_note() {
     let listed = registry.for_files(&[file(Format::Docx)], Platform::current(), &engines);
     assert!(listed[0].missing_engines.is_empty());
 }
+#[test]
+fn hides_operations_missing_pages() {
+    let mut registry = Registry::default();
+    let requires = [EngineId::Pandoc, EngineId::Pages];
+    registry.register(fake("convert.pages", Family::Document, &requires, &[]));
+    let files = [file(Format::Docx)];
+    let mut engines = EngineAvailability::default();
+    engines.set(EngineId::Pandoc, true);
+    assert!(ids(&registry, &files, &engines).is_empty());
+    engines.set(EngineId::Pages, true);
+    assert_eq!(ids(&registry, &files, &engines), ["convert.pages"]);
+}

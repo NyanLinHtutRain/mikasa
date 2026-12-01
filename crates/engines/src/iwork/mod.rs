@@ -1,4 +1,5 @@
-//! Pages and Keynote input from the preview PDF embedded in the file.
+//! Pages and Keynote input from the preview PDF embedded in the file, and Pages output on macOS.
+mod export;
 use crate::mupdf::{self, MupdfEngine};
 use async_trait::async_trait;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
@@ -12,6 +13,11 @@ use zip::ZipArchive;
 
 const ENGINE: &str = "iwork";
 const PREVIEW: &str = "QuickLook/Preview.pdf";
+pub use export::pages_installed;
+/// Pages output reuses the DOCX rows, so it is added after every engine that writes DOCX.
+pub(crate) fn add_exports(table: &mut ConversionTable) {
+    export::add_conversions(table);
+}
 
 pub(crate) fn add_conversions(table: &mut ConversionTable) {
     let preview = Arc::new(PreviewEngine);

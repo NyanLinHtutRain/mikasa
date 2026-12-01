@@ -8,7 +8,7 @@ Mikasa is a [Tauri 2](https://v2.tauri.app) desktop app.
 
 - **UI:** React and TypeScript, rendered in the system webview.
 - **Backend:** Rust. A thin Tauri shell over plain Rust library crates.
-- **Engines:** Rust crates compiled into the app, plus a few bundled command-line tools ("sidecars") run as child processes. LibreOffice is the only engine the user installs separately.
+- **Engines:** Rust crates compiled into the app, plus a few bundled command-line tools ("sidecars") run as child processes. LibreOffice is the only engine the user installs separately; on macOS, Apple Pages is also used when installed.
 
 ```
 ┌──────────────── UI (React, ui/) ────────────────┐
@@ -134,7 +134,7 @@ One `Settings` struct with serde defaults, stored as JSON in the OS app-config f
 
 ### Sidecars (`src/sidecar.rs`)
 
-`Sidecars` resolves each tool's path once at startup (bundled path from the app; for LibreOffice, the `soffice` that `libreoffice::find_soffice` finds from the settings override, standard install paths or `PATH`) and runs it with `tokio::process`:
+`Sidecars` resolves each tool's path once at startup (bundled path from the app; for LibreOffice, the `soffice` that `libreoffice::find_soffice` finds from the settings override, standard install paths or `PATH`; for Apple Pages, whether `iwork::pages_installed` finds it in an Applications folder, driven through `/usr/bin/osascript`) and runs it with `tokio::process`:
 
 - arguments as a list, never through a shell;
 - stdout and stderr streamed, with an optional line parser for progress;
@@ -187,6 +187,7 @@ One module per engine. A module contains the engine's adapter, its conversion su
 | Ghostscript `gs` | sidecar | PDF compression and PDF/A | AGPL-3.0 |
 | pandoc | sidecar | Document conversions, RTF clipboard fallback, DOCX/ODT tidy input and output, PDF to Markdown and EPUB (from MuPDF HTML) | GPL-2.0+ |
 | LibreOffice `soffice` | external, user-installed | DOCX, ODT, slides and spreadsheets to PDF; PPT and ODP to PPTX; PDF to DOCX and XLSX | MPL-2.0 |
+| Apple Pages (through `osascript`) | external, macOS only, user-installed | DOCX to Pages, the last step of every Pages output | Proprietary, not bundled |
 | `calamine` | crate | Read XLSX, XLS, ODS | MIT |
 | `rust_xlsxwriter` | crate | Write XLSX | MIT / Apache-2.0 |
 | `spreadsheet-ods` | crate | Write ODS | MIT / Apache-2.0 |
