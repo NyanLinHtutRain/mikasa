@@ -8,7 +8,7 @@ mod split;
 
 use crate::image::options;
 use async_trait::async_trait;
-use document::Document;
+pub(crate) use document::Document;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Part, Step};
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;

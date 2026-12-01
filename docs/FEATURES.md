@@ -266,7 +266,7 @@ Building a PDF from images is the PDF output of CONV-IMG with *combine*. It is n
 One **Metadata** tool for images, video, audio and PDF. Opens a panel with three choices:
 
 - **View:** a table of all fields, grouped (Camera, Location, Dates, Author, Software ...).
-- **Edit:** change common fields: title, author, date, description, copyright, GPS (images: remove only).
+- **Edit:** change common fields: title, author, date, description, copyright, GPS (images: remove only), keywords (PDF). With different kinds of file selected, Edit shows only the fields they all have.
 - **Remove all:** writes a copy with all metadata stripped, including GPS, camera serials and embedded thumbnails.
 
 Edit leaves empty fields as they are and writes `photo-tagged.<ext>`; Remove all writes `photo-stripped.<ext>`. Both change only the metadata blocks, never the image or media data.
@@ -274,6 +274,8 @@ Edit leaves empty fields as they are and writes `photo-tagged.<ext>`; Remove all
 Images (JPEG, PNG, WebP) use EXIF. Edit writes Title to XPTitle, Author to Artist, Date to DateTimeOriginal, Description to ImageDescription and Copyright to Copyright. *Remove GPS location* deletes the EXIF GPS fields and the XMP packet, which can hold a copy of them. Remove all drops EXIF, XMP, IPTC, comments, text chunks and embedded previews, and keeps the color profile.
 
 Video and audio (MP4, MOV, MKV, WebM, AVI, WMV, MP3, M4A, WAV, FLAC, OGG, Opus, AIFF, WMA, ALAC) use the container's tags, read with ffprobe and written by FFmpeg copying every video, audio and subtitle stream; data tracks such as timecodes are not kept. View also lists the chapter count and cover art. Edit writes Title to `title`, Author to `artist`, Date to `date`, Description to `comment` and Copyright to `copyright`, and keeps the other tags, chapters and cover art; *Remove GPS location* deletes every location tag. Ogg and Opus tags live on the audio stream; AIFF gets an ID3 chunk. Remove all drops file and stream tags, and also chapters and cover art unless *Remove chapters* or *Remove cover art* is turned off.
+
+PDF uses the Info dictionary and the XMP packet, read and written with MuPDF. View lists both; XMP fields keep their XMP names, such as `dc:title`. Edit offers Title, Author, Description and Keywords, writes them to Info as Title, Author, Subject and Keywords, and replaces `dc:title`, `dc:creator`, `dc:description`, `pdf:Keywords` and `dc:subject` in the XMP packet when there is one. Remove all drops Info, every XMP packet and page thumbnails. A protected PDF asks for its password, and the copy keeps the protection.
 
 ### Document tidy (TIDY)
 
