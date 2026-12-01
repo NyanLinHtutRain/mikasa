@@ -1,4 +1,4 @@
-# libheif and its codecs come from scripts/build-heif.sh, linked statically.
+# libheif (scripts/build-heif.sh) and libarchive (scripts/build-libarchive.sh), linked statically.
 [env]
 PKG_CONFIG_PATH = { value = ".deps/heif/lib/pkgconfig", relative = true }
 SYSTEM_DEPS_LIBHEIF_LINK = "static"

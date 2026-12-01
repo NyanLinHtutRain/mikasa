@@ -27,11 +27,14 @@ Optional: LibreOffice, to work on Office conversions.
 ```sh
 npm install
 npm run heif            # builds static libheif with its codecs into .deps/heif (once, a few minutes)
+npm run libarchive      # builds static libarchive and liblzma into .deps/heif (once, about a minute; after npm run heif)
 npm run sidecars        # downloads FFmpeg, MuPDF, Ghostscript, pandoc for your platform
 npm run dev             # starts the app with hot reload
 ```
 
 `npm run heif` runs `scripts/build-heif.sh`, which builds libde265, x265, libaom and libheif from checksummed sources. `.cargo/config.toml` points pkg-config at the result, so `cargo` links it statically; a build without it fails with "libheif not found". The script skips the work when `.deps/heif` already matches it. On Windows, libheif comes from vcpkg instead: `vcpkg install libheif[libde265,hevc,aom]:x64-windows-static-md` with `VCPKG_ROOT` set.
+
+`npm run libarchive` runs `scripts/build-libarchive.sh` the same way for libarchive and liblzma; zlib, bzip2, iconv and (on Linux) OpenSSL come from the system. It installs into `.deps/heif` so one pkg-config path finds both, and a rebuild of libheif removes it, so run it after `npm run heif`. On Windows, `compress-tools` uses vcpkg: `vcpkg install libarchive:x64-windows-static-md`.
 
 `npm run sidecars -- --stub` creates empty placeholder sidecars. Use it when you only need the app to compile, for example for lint and unit tests.
 
@@ -73,7 +76,7 @@ To update a sidecar: change its version, URLs and checksums in `sidecars.json` (
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request, on Ubuntu:
 
-1. Rust: install toolchain and Linux packages, build libheif (`scripts/build-heif.sh`, cached by the script's hash), stub sidecars, `npm run check:rust`.
+1. Rust: install toolchain and Linux packages, build libheif and libarchive (`scripts/build-heif.sh`, `scripts/build-libarchive.sh`, cached by the scripts' hashes), stub sidecars, `npm run check:rust`.
 2. UI: `npm ci`, `npm run check:ui`.
 3. Bindings: regenerate and fail if `ui/src/bindings.ts` changed.
 

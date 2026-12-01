@@ -19,6 +19,7 @@ pub(super) struct Tracker {
     events: Arc<dyn JobEvents>,
     cancel: CancellationToken,
     password: Mutex<Option<oneshot::Sender<String>>>,
+    confirmation: Mutex<Option<oneshot::Sender<()>>>,
 }
 
 impl Tracker {
@@ -30,6 +31,7 @@ impl Tracker {
             events,
             cancel: CancellationToken::new(),
             password: Mutex::default(),
+            confirmation: Mutex::default(),
         }
     }
 
@@ -85,6 +87,20 @@ impl Tracker {
     pub(super) fn answer_password(&self, password: String) {
         if let Some(answer) = lock(&self.password).take() {
             let _ = answer.send(password);
+        }
+    }
+
+    pub(super) fn wait_for_confirmation(&self, prompt: String, answer: oneshot::Sender<()>) {
+        *lock(&self.confirmation) = Some(answer);
+        self.update(|job| {
+            job.status = JobStatus::WaitingForConfirmation;
+            job.confirm_prompt = Some(prompt);
+        });
+    }
+
+    pub(super) fn confirm(&self) {
+        if let Some(answer) = lock(&self.confirmation).take() {
+            let _ = answer.send(());
         }
     }
 }

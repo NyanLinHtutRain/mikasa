@@ -14,6 +14,7 @@ fn main() {
         "cancel_job",
         "list_jobs",
         "answer_password",
+        "continue_job",
         "preview_image",
         "pdf_page_count",
         "pdf_thumbnail",

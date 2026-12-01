@@ -23,14 +23,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build nasm pkg-config \
-            libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev fonts-dejavu-core
+            libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev fonts-dejavu-core \
+            zlib1g-dev libbz2-dev
       - if: steps.detect.outputs.present == 'true'
         uses: actions/cache@v4
         with:
           path: .deps/heif
-          key: heif-${{ runner.os }}-${{ hashFiles('scripts/build-heif.sh') }}
+          key: heif-${{ runner.os }}-${{ hashFiles('scripts/build-heif.sh', 'scripts/build-libarchive.sh') }}
       - if: steps.detect.outputs.present == 'true'
         run: scripts/build-heif.sh
+      - if: steps.detect.outputs.present == 'true'
+        run: scripts/build-libarchive.sh
       - if: steps.detect.outputs.present == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:

@@ -28,6 +28,7 @@ enum Behavior {
     /// Writes a partial output, then waits until cancelled.
     Hang,
     AskPassword,
+    AskToContinue,
     /// Reports progress 1000 times over one second.
     Progress,
 }
@@ -96,6 +97,11 @@ impl Operation for Fake {
                     text: Some(password),
                     ..JobOutput::default()
                 });
+            }
+            Behavior::AskToContinue => {
+                if !ctx.ask_to_continue("Keep going?").await {
+                    return Err(OpError::Cancelled);
+                }
             }
             Behavior::Progress => {
                 for step in 1..=1000 {
@@ -353,6 +359,25 @@ async fn cancel_while_waiting_for_password() {
     let job = setup.wait_for(ids[0], JobStatus::Cancelled).await;
     assert!(job.password_prompt.is_none());
     assert!(job.output.is_none());
+}
+
+#[tokio::test(start_paused = true)]
+async fn confirmed_job_continues_and_cancelled_one_stops() {
+    let setup = Setup::new(Behavior::AskToContinue, Grouping::PerFile, 2);
+    let ids = setup.start(&["a", "b"]);
+    let waiting = setup
+        .wait_for(ids[0], JobStatus::WaitingForConfirmation)
+        .await;
+    assert_eq!(waiting.confirm_prompt.as_deref(), Some("Keep going?"));
+    setup.runner.confirm(ids[0]);
+    let done = setup.wait_for(ids[0], JobStatus::Done).await;
+    assert!(done.confirm_prompt.is_none());
+    setup
+        .wait_for(ids[1], JobStatus::WaitingForConfirmation)
+        .await;
+    setup.runner.cancel(ids[1]);
+    let cancelled = setup.wait_for(ids[1], JobStatus::Cancelled).await;
+    assert!(cancelled.confirm_prompt.is_none());
 }
 
 #[tokio::test(start_paused = true)]

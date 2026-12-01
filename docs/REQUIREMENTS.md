@@ -56,7 +56,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 | FR-23 | When a job finishes, the user can open the output or reveal it in Finder, Explorer or the file manager. |
 | FR-24 | A failed job shows a plain-language error and keeps the original file untouched. Other jobs in the batch continue. |
 | FR-25 | Batch: one operation on many files creates one job per file, except operations that combine files (merge, join, collage, archive, images to one PDF), which create one job. |
-| FR-26 | A job that needs input to continue (a password for a protected PDF or archive) pauses and asks in the jobs panel. The user enters it or cancels. A wrong password asks again. |
+| FR-26 | A job that needs input to continue (a password for a protected PDF or archive, or whether to go on past the zip-bomb limit) pauses and asks in the jobs panel. The user answers or cancels. A wrong password asks again. |
 | FR-27 | Some operations produce text instead of a file (QR reading, metadata view). The jobs panel shows the text with a Copy button. |
 
 ### Output files
@@ -67,7 +67,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 | FR-31 | Default output location is the original file's folder. Settings can switch to a fixed folder. If the original folder is not writable, the job asks for a folder. |
 | FR-32 | Naming: conversions keep the name and change the extension (`photo.heic` → `photo.jpg`). Tools add a suffix (`photo-compressed.jpg`, `clip-trimmed.mp4`). Split outputs are numbered (`report-part1.pdf`). Several outputs of one tool are numbered after its suffix (`clip-snapshot2.png`). Conversions that write one file per page are numbered by page (`report-page3.png`), and those that write one file per sheet add the sheet name (`book-Sales.csv`); a single page or sheet keeps the plain name. Combined outputs use the first file's name plus a suffix (`report-merged.pdf`). |
 | FR-33 | Name conflicts never overwrite. A number is added: `photo (2).jpg`. |
-| FR-34 | Outputs are written to a temporary file in the target folder and renamed when complete, so a crash never leaves a half-written file under the final name. |
+| FR-34 | Outputs are written to a temporary file (or folder, for extracted archives) in the target folder and renamed when complete, so a crash never leaves a half-written output under the final name. |
 | FR-35 | Metadata is kept by default where the target format supports it. A setting turns this off globally. |
 
 ### Clean Paste

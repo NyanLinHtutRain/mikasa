@@ -62,3 +62,9 @@ pub fn list_jobs(state: State<'_, AppState>) -> Vec<Job> {
 pub fn answer_password(state: State<'_, AppState>, id: JobId, password: String) {
     state.runner.answer_password(id, password);
 }
+
+#[tauri::command]
+#[specta::specta]
+pub fn continue_job(state: State<'_, AppState>, id: JobId) {
+    state.runner.confirm(id);
+}

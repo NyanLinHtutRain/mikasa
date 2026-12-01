@@ -84,11 +84,13 @@ export const strings = {
   chooseFolder: "Choose folder",
   password: "Password",
   submit: "Submit",
+  continue: "Continue",
   copy: "Copy",
   jobStatus: {
     queued: "Waiting",
     running: "Running",
     waitingForPassword: "Needs a password",
+    waitingForConfirmation: "Needs your answer",
     done: "Done",
     failed: "Failed",
     cancelled: "Cancelled",

@@ -69,6 +69,24 @@ test("a job waiting for a password sends it or cancels", async () => {
   expect(cancelJob).toHaveBeenCalledWith({ id: 1 });
 });
 
+test("a job waiting for an answer continues or cancels", async () => {
+  const continueJob = vi.fn();
+  const cancelJob = vi.fn();
+  mockCommands({ continueJob, cancelJob });
+  renderJob(
+    job(1, {
+      status: "waitingForConfirmation",
+      confirmPrompt: "The output is large. Continue?",
+    }),
+  );
+  expect(screen.getByText("The output is large. Continue?")).toBeVisible();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: strings.continue }));
+  expect(continueJob).toHaveBeenCalledWith({ id: 1 });
+  await userEvent.click(screen.getByRole("button", { name: strings.cancel }));
+  expect(cancelJob).toHaveBeenCalledWith({ id: 1 });
+});
+
 test("a done job opens and reveals each output file", async () => {
   const openPath = vi.fn(() => null);
   const revealPath = vi.fn(() => null);

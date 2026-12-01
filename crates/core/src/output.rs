@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tempfile::TempPath;
+use tempfile::{TempDir, TempPath};
 
 use crate::catalog::Format;
 use crate::errors::OpError;
@@ -101,6 +101,22 @@ impl PlannedOutput {
     }
 }
 
+/// A reserved output folder: fill `path()`, then pass it to `OutputPlanner::commit_folder`.
+/// Dropping it without committing deletes the temp folder.
+#[derive(Debug)]
+pub struct PlannedFolder {
+    temp: TempDir,
+    folder: PathBuf,
+    base: OsString,
+    number: u32,
+}
+
+impl PlannedFolder {
+    pub fn path(&self) -> &Path {
+        self.temp.path()
+    }
+}
+
 /// The only code that decides where outputs go and what they are called.
 #[derive(Debug)]
 pub struct OutputPlanner {
@@ -117,34 +133,17 @@ impl OutputPlanner {
     }
 
     pub fn plan(&self, source: &Path, naming: Naming) -> Result<PlannedOutput, OpError> {
-        let folder = match &self.location {
-            OutputLocation::NextToOriginal => source
-                .parent()
-                .filter(|parent| !parent.as_os_str().is_empty())
-                .unwrap_or(Path::new("."))
-                .to_path_buf(),
-            OutputLocation::Folder(folder) => folder.clone(),
-        };
+        let folder = self.folder_for(source);
         let base = naming.base(source.file_stem().unwrap_or(OsStr::new("output")));
         let extension = naming.format().extensions()[0];
         let (number, target) = self.reserve_free(&folder, &base, extension, 1);
-        let mut prefix = OsString::from(".");
-        prefix.push(target.file_name().unwrap_or_default());
-        prefix.push(".mikasa-");
         let temp = tempfile::Builder::new()
-            .prefix(&prefix)
+            .prefix(&temp_prefix(&target))
             .suffix(".tmp")
             .make_in(&folder, |path| {
                 OpenOptions::new().write(true).create_new(true).open(path)
             })
-            .map_err(|error| match error.kind() {
-                ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => {
-                    OpError::FolderNotWritable {
-                        folder: folder.clone(),
-                    }
-                }
-                _ => OpError::Io(error),
-            })?
+            .map_err(|error| not_writable(error, &folder))?
             .into_temp_path();
         Ok(PlannedOutput {
             temp,
@@ -153,6 +152,53 @@ impl OutputPlanner {
             extension,
             number,
         })
+    }
+
+    /// Reserves a new folder called `name` (`archive (2)` on conflict) where `source`'s outputs go.
+    pub fn plan_folder(&self, source: &Path, name: OsString) -> Result<PlannedFolder, OpError> {
+        let folder = self.folder_for(source);
+        let (number, target) = self.reserve_free(&folder, &name, "", 1);
+        let temp = tempfile::Builder::new()
+            .prefix(&temp_prefix(&target))
+            .suffix(".tmp")
+            .tempdir_in(&folder)
+            .map_err(|error| not_writable(error, &folder))?;
+        Ok(PlannedFolder {
+            temp,
+            folder,
+            base: name,
+            number,
+        })
+    }
+
+    /// Moves the finished temp folder to its final name; a name taken meanwhile gets the next number.
+    pub fn commit_folder(&self, planned: PlannedFolder) -> Result<PathBuf, OpError> {
+        let PlannedFolder {
+            temp,
+            folder,
+            base,
+            mut number,
+        } = planned;
+        let mut target = candidate(&folder, &base, "", number);
+        loop {
+            match fs::rename(temp.path(), &target) {
+                Ok(()) => {
+                    let _ = temp.keep();
+                    return Ok(target);
+                }
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        ErrorKind::AlreadyExists
+                            | ErrorKind::DirectoryNotEmpty
+                            | ErrorKind::NotADirectory
+                    ) =>
+                {
+                    (number, target) = self.reserve_free(&folder, &base, "", number + 1);
+                }
+                Err(error) => return Err(OpError::Io(error)),
+            }
+        }
     }
 
     /// Moves the finished temp file to its final name, never replacing an existing file.
@@ -175,6 +221,17 @@ impl OutputPlanner {
                 }
                 Err(error) => return Err(OpError::Io(error.error)),
             }
+        }
+    }
+
+    fn folder_for(&self, source: &Path) -> PathBuf {
+        match &self.location {
+            OutputLocation::NextToOriginal => source
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or(Path::new("."))
+                .to_path_buf(),
+            OutputLocation::Folder(folder) => folder.clone(),
         }
     }
 
@@ -211,12 +268,32 @@ fn file_safe(name: &str) -> String {
     safe.trim_end_matches(['.', ' ']).to_owned()
 }
 
+/// Temp names start with a dot and the final name, so they sort next to it and stay hidden.
+fn temp_prefix(target: &Path) -> OsString {
+    let mut prefix = OsString::from(".");
+    prefix.push(target.file_name().unwrap_or_default());
+    prefix.push(".mikasa-");
+    prefix
+}
+
+fn not_writable(error: std::io::Error, folder: &Path) -> OpError {
+    match error.kind() {
+        ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => OpError::FolderNotWritable {
+            folder: folder.to_path_buf(),
+        },
+        _ => OpError::Io(error),
+    }
+}
+
+/// `base.extension`, or just `base` for folders (empty extension), numbered from 2 on conflict.
 fn candidate(folder: &Path, base: &OsStr, extension: &str, number: u32) -> PathBuf {
     let mut name = base.to_os_string();
     if number > 1 {
         name.push(format!(" ({number})"));
     }
-    name.push(".");
-    name.push(extension);
+    if !extension.is_empty() {
+        name.push(".");
+        name.push(extension);
+    }
     folder.join(name)
 }

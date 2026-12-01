@@ -14,6 +14,7 @@ export function job(
     progress: null,
     stage: null,
     passwordPrompt: null,
+    confirmPrompt: null,
     output: null,
     error: null,
     ...rest,

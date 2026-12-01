@@ -120,13 +120,13 @@ pub trait Operation: Send + Sync {
 ### Jobs (`src/jobs/`)
 
 - `JobRunner` owns a queue and a `tokio::sync::Semaphore` sized from settings (FR-21).
-- `JobContext` gives an operation: `progress(fraction, Option<stage>)`, `ask_password(prompt) -> Option<String>` (FR-26, pauses the job until the UI answers), a `CancellationToken`, the `OutputPlanner`, the `Sidecars` handle and a settings snapshot.
+- `JobContext` gives an operation: `progress(fraction, Option<stage>)`, `ask_password(prompt) -> Option<String>` and `ask_to_continue(prompt) -> bool` (FR-26, pause the job until the UI answers), a `CancellationToken`, the `OutputPlanner`, the `Sidecars` handle and a settings snapshot.
 - `JobEvents` is a trait the app implements to emit `job:update` events. Core never imports Tauri.
 - Cancellation kills child processes and deletes temporary outputs (FR-22).
 
 ### Output (`src/output.rs`)
 
-`OutputPlanner` is the only code that decides output paths. It implements FR-31 to FR-34: location from settings, naming patterns, conflict numbering, and temp-file-then-rename commits. Operations ask it for a path, write to the temp path it returns, then call `commit`.
+`OutputPlanner` is the only code that decides output paths. It implements FR-31 to FR-34: location from settings, naming patterns, conflict numbering, and temp-file-then-rename commits. Operations ask it for a path, write to the temp path it returns, then call `commit`; `plan_folder` and `commit_folder` do the same for a folder output.
 
 ### Settings (`src/settings.rs`)
 
@@ -193,7 +193,7 @@ One module per engine. A module contains the engine's adapter, its conversion su
 | `spreadsheet-ods` | crate | Write ODS | MIT / Apache-2.0 |
 | `csv` | crate | Read and write CSV and TSV | MIT / Unlicense |
 | `zip`, `tar`, `flate2` | crate | Create ZIP, TAR, TAR.GZ; read Pages and Keynote previews; write PPTX | MIT / Apache-2.0 |
-| libarchive (`compress-tools`) | crate, static C build | Extract ZIP, TAR, GZ, RAR, 7Z | BSD-2 / MIT |
+| libarchive (`compress-tools`) | crate, static C build (`scripts/build-libarchive.sh`) | Extract ZIP, TAR, GZ, RAR, 7Z | BSD-2 / MIT |
 | `html5ever`, `ammonia`, `pulldown-cmark`, `htmd` | crate | Clean Paste and tidy (in `mikasa-clean`) | MIT / Apache-2.0 |
 
 Only one engine does each job. If you think a second engine is needed for a format that already has one, open an issue first.
