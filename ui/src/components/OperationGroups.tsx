@@ -1,4 +1,9 @@
-import type { ListedOperation_Serialize, OperationGroup } from "../bindings";
+import type {
+  ActionDescriptor,
+  ActionId,
+  ListedOperation_Serialize,
+  OperationGroup,
+} from "../bindings";
 import { strings } from "../strings";
 import Grid from "./Grid";
 import styles from "./OperationGroups.module.css";
@@ -10,10 +15,17 @@ const groups: { group: OperationGroup; label: string }[] = [
 ];
 type Props = {
   operations: ListedOperation_Serialize[];
+  actions: ActionDescriptor[];
   onActivate: (listed: ListedOperation_Serialize, tile: HTMLElement) => void;
+  onAction: (id: ActionId) => void;
 };
-export default function OperationGroups({ operations, onActivate }: Props) {
-  return groups.map(({ group, label }) => {
+export default function OperationGroups({
+  operations,
+  actions,
+  onActivate,
+  onAction,
+}: Props) {
+  const operationGroups = groups.map(({ group, label }) => {
     const items = operations.filter(
       (listed) => listed.descriptor.group === group,
     );
@@ -37,4 +49,27 @@ export default function OperationGroups({ operations, onActivate }: Props) {
       </section>
     );
   });
+  return (
+    <>
+      {operationGroups}
+      {actions.length > 0 && (
+        <section className={styles.group}>
+          <h2 className={styles.title}>{strings.actions}</h2>
+          <Grid
+            label={strings.actions}
+            items={actions}
+            itemKey={(action) => action.id}
+            renderItem={(action, focus) => (
+              <Tile
+                icon={action.icon}
+                label={action.label}
+                onClick={() => onAction(action.id)}
+                focus={focus}
+              />
+            )}
+          />
+        </section>
+      )}
+    </>
+  );
 }

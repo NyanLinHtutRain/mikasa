@@ -1,5 +1,9 @@
 use std::env;
 use std::error::Error;
+use std::ffi::OsString;
+use std::io::ErrorKind;
+use std::path::Path;
+use std::process::{Command, Stdio};
 
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::xproto::{
@@ -8,11 +12,19 @@ use x11rb::protocol::xproto::{
 };
 use x11rb::protocol::xtest::{self, ConnectionExt as _};
 
-use super::{PasteSupport, Platform};
+use super::{PasteSupport, Platform, reap};
 
 const XK_V: Keysym = 0x0076;
 const XK_CONTROL_L: Keysym = 0xffe3;
 const HOTKEY_MODIFIERS: [Keysym; 6] = [0xffe1, 0xffe2, 0xffe9, 0xffea, 0xffeb, 0xffec];
+const TERMINALS: [&str; 6] = [
+    "xdg-terminal-exec",
+    "x-terminal-emulator",
+    "gnome-terminal",
+    "konsole",
+    "xfce4-terminal",
+    "xterm",
+];
 
 pub struct Native;
 
@@ -27,6 +39,26 @@ impl Platform for Native {
         } else {
             PasteSupport::Ready
         }
+    }
+    fn open_terminal(&self, dir: &Path) -> Result<(), String> {
+        let preferred = env::var_os("TERMINAL").filter(|terminal| !terminal.is_empty());
+        for program in preferred.into_iter().chain(TERMINALS.map(OsString::from)) {
+            let launched = Command::new(&program)
+                .current_dir(dir)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn();
+            match launched {
+                Ok(child) => {
+                    reap(child);
+                    return Ok(());
+                }
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+        Err("no terminal app was found".into())
     }
 }
 
