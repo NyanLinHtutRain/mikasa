@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 #[cfg(not(target_os = "macos"))]
 use std::process::Child;
+use tauri::WebviewWindow;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -37,7 +38,27 @@ pub trait Platform {
     fn request_paste_permission(&self) {}
     /// Opens the default terminal app in `dir`.
     fn open_terminal(&self, dir: &Path) -> Result<(), String>;
+    /// Opens the system share sheet for the items: AirDrop on macOS, Share on Windows.
+    fn share(&self, _window: &WebviewWindow, _paths: &[PathBuf]) -> Result<(), String> {
+        Err("this system has no share sheet".into())
+    }
 }
+
+/// Runs `task` on the app's main thread, where the system share sheets must open, and waits for it.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn on_main_thread<T: Send + 'static>(
+    window: &WebviewWindow,
+    task: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    window
+        .run_on_main_thread(move || {
+            let _ = sender.send(task());
+        })
+        .map_err(|error| error.to_string())?;
+    receiver.recv().map_err(|error| error.to_string())?
+}
+
 /// Waits for a launched app in the background so it leaves no zombie process behind.
 #[cfg(not(target_os = "macos"))]
 fn reap(mut child: Child) {

@@ -8,11 +8,12 @@ use mikasa_core::operations::Platform as Os;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ActionId {
+    Share,
     Copy,
     Move,
     CopyPath,
@@ -27,7 +28,9 @@ pub struct ActionDescriptor {
     pub icon: String,
 }
 /// Every action with its label, icon and the platforms it runs on (empty means all).
-const ACTIONS: [(ActionId, &str, &str, &[Os]); 4] = [
+const ACTIONS: [(ActionId, &str, &str, &[Os]); 6] = [
+    (ActionId::Share, "AirDrop", "Share", &[Os::Macos]),
+    (ActionId::Share, "Share", "Share", &[Os::Windows]),
     (ActionId::Copy, "Copy", "Copy", &[]),
     (ActionId::Move, "Move", "FolderInput", &[]),
     (ActionId::CopyPath, "Copy path", "Link", &[]),
@@ -60,6 +63,7 @@ pub fn list_actions() -> Vec<ActionDescriptor> {
 #[specta::specta]
 pub async fn run_action(
     app: AppHandle,
+    window: WebviewWindow,
     action: ActionId,
     paths: Vec<PathBuf>,
 ) -> Result<Vec<PathBuf>, ErrorInfo> {
@@ -88,6 +92,7 @@ pub async fn run_action(
                 copy_to_clipboard(&state, |clipboard| clipboard.set_text(text.join("\n")))?;
             }
             ActionId::OpenTerminal => open_terminal(&state, &paths[0])?,
+            ActionId::Share => share(&state, &window, &paths)?,
             ActionId::Move => return move_with_dialogs(&app, &paths),
         }
         Ok(Vec::new())
@@ -114,6 +119,13 @@ fn open_terminal(state: &AppState, path: &Path) -> Result<(), ErrorInfo> {
     state.platform.open_terminal(dir).map_err(|details| ErrorInfo {
         code: "terminalFailed".into(),
         message: "Mikasa could not open a terminal. Check that a terminal app is installed and try again.".into(),
+        details: Some(details),
+    })
+}
+fn share(state: &AppState, window: &WebviewWindow, paths: &[PathBuf]) -> Result<(), ErrorInfo> {
+    state.platform.share(window, paths).map_err(|details| ErrorInfo {
+        code: "shareFailed".into(),
+        message: "Mikasa could not open the share window. Check that the files still exist and try again.".into(),
         details: Some(details),
     })
 }
@@ -164,6 +176,7 @@ mod tests {
             let ids: Vec<ActionId> = actions_for(os)
                 .into_iter()
                 .map(|action| action.id)
+                .filter(|&id| id != ActionId::Share)
                 .collect();
             assert_eq!(
                 ids,
@@ -175,6 +188,18 @@ mod tests {
                 ]
             );
         }
+    }
+    #[test]
+    fn share_is_airdrop_on_macos_share_on_windows_and_hidden_on_linux() {
+        let share_label = |os| {
+            actions_for(os)
+                .into_iter()
+                .find(|action| action.id == ActionId::Share)
+                .map(|action| action.label)
+        };
+        assert_eq!(share_label(Os::Macos).as_deref(), Some("AirDrop"));
+        assert_eq!(share_label(Os::Windows).as_deref(), Some("Share"));
+        assert_eq!(share_label(Os::Linux), None);
     }
     #[test]
     fn the_move_question_names_one_item_or_counts_several() {

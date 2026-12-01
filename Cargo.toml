@@ -25,7 +25,10 @@ libheif-rs = { version = "3", default-features = false, features = ["v1_23"] }
 little_exif = "0.6"
 log = "0.4"
 markup5ever_rcdom = "0.40"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSSharingService"] }
 objc2-core-graphics = "0.3"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
 pdf-writer = "0.15"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 rawler = "0.8"
@@ -52,6 +55,7 @@ thiserror = "2"
 tokio = "1"
 tokio-util = "0.7"
 webp = "0.3"
-windows = { version = "0.62", features = ["Win32_UI_Input_KeyboardAndMouse"] }
+windows = { version = "0.62", features = ["ApplicationModel_DataTransfer", "Storage", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell"] }
+windows-collections = "0.3"
 x11rb = { version = "0.13", features = ["xtest"] }
 zip = { version = "9", default-features = false }
