@@ -63,6 +63,14 @@ fn naming_patterns() {
         ),
         (
             &report,
+            Naming::Sheet {
+                name: "Q1/Q2: totals.".into(),
+                format: Format::Csv,
+            },
+            "report-Q1_Q2_ totals.csv",
+        ),
+        (
+            &report,
             Naming::Combined {
                 suffix: "merged",
                 format: Format::Pdf,

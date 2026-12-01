@@ -23,7 +23,7 @@ pub enum OutputLocation {
 }
 
 /// How an output name is derived from its source file's name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Naming {
     /// `photo.heic` → `photo.jpg`
     Converted(Format),
@@ -42,6 +42,8 @@ pub enum Naming {
     },
     /// `report.pdf` page 3 → `report-page3.png`
     Page { number: u32, format: Format },
+    /// `book.xlsx` sheet `Sales` → `book-Sales.csv`
+    Sheet { name: String, format: Format },
     /// First input `report.pdf` → `report-merged.pdf`
     Combined {
         suffix: &'static str,
@@ -50,7 +52,7 @@ pub enum Naming {
 }
 
 impl Naming {
-    fn base(self, stem: &OsStr) -> OsString {
+    fn base(&self, stem: &OsStr) -> OsString {
         let mut base = stem.to_os_string();
         match self {
             Naming::Converted(_) => {}
@@ -60,17 +62,19 @@ impl Naming {
             Naming::Part { index, .. } => base.push(format!("-part{index}")),
             Naming::Numbered { suffix, index, .. } => base.push(format!("-{suffix}{index}")),
             Naming::Page { number, .. } => base.push(format!("-page{number}")),
+            Naming::Sheet { name, .. } => base.push(format!("-{}", file_safe(name))),
         }
         base
     }
 
-    fn format(self) -> Format {
-        match self {
+    fn format(&self) -> Format {
+        match *self {
             Naming::Converted(format)
             | Naming::Suffixed { format, .. }
             | Naming::Part { format, .. }
             | Naming::Numbered { format, .. }
             | Naming::Page { format, .. }
+            | Naming::Sheet { format, .. }
             | Naming::Combined { format, .. } => format,
         }
     }
@@ -188,6 +192,19 @@ impl OutputPlanner {
             number += 1;
         }
     }
+}
+
+/// `name` with characters that some systems do not allow in file names replaced by `_`.
+fn file_safe(name: &str) -> String {
+    let safe: String = name
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            c if c.is_control() => '_',
+            c => c,
+        })
+        .collect();
+    safe.trim_end_matches(['.', ' ']).to_owned()
 }
 
 fn candidate(folder: &Path, base: &OsStr, extension: &str, number: u32) -> PathBuf {

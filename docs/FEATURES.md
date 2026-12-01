@@ -105,8 +105,10 @@ All slide conversions need LibreOffice except Keynote, which uses the preview PD
 | Input | XLSX, XLS, ODS, CSV, TSV |
 | Output | XLSX, ODS, CSV, TSV, PDF |
 
-- CSV/TSV output of a workbook with several sheets: one file per sheet, named `book-Sheet1.csv`.
-- CSV input options: delimiter (auto-detect by default), encoding (auto-detect, UTF-8 output).
+- CSV/TSV output of a workbook with several sheets: one file per sheet, named `book-Sheet1.csv`. Empty sheets are skipped.
+- CSV input options: delimiter (auto-detect by default), encoding (auto-detect, UTF-8 output). Auto-detect uses a byte order mark, then UTF-8, then Western (Windows-1252); other encodings are chosen in the option.
+- Cell values are kept, formatting is not. Formulas become their last calculated values. Dates in CSV/TSV are written as `2024-03-15` or `2024-03-15 09:30:00`.
+- CSV/TSV to XLSX or ODS: plain numbers, ISO dates and TRUE/FALSE become typed cells; codes with leading zeros and numbers longer than 15 digits stay text.
 - PDF output needs LibreOffice.
 
 ### CONV-SUB Subtitles

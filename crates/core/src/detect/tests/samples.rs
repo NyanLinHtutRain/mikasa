@@ -270,6 +270,7 @@ pub(super) fn samples() -> Vec<(&'static str, Vec<u8>, Format)> {
         ),
         ("data.csv", b"name,age\nAda,36\n".to_vec(), Csv),
         ("data.tsv", b"name\tage\nAda\t36\n".to_vec(), Tsv),
+        ("latin.csv", b"name;city\nZo\xEB;K\xF6ln\n".to_vec(), Csv),
         (
             "sample",
             b"1\n00:00:01,000 --> 00:00:02,000\nHello\n".to_vec(),

@@ -7,6 +7,10 @@ repository.workspace = true
 [dependencies]
 ab_glyph = { workspace = true }
 async-trait = { workspace = true }
+calamine = { workspace = true }
+chrono = { workspace = true }
+csv = { workspace = true }
+encoding_rs = { workspace = true }
 flate2 = { workspace = true }
 image = { workspace = true }
 imageproc = { workspace = true }
@@ -18,15 +22,18 @@ pdf-writer = { workspace = true }
 rawler = { workspace = true }
 resvg = { workspace = true }
 roxmltree = { workspace = true }
+rust_xlsxwriter = { workspace = true }
 rxing = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+spreadsheet-ods = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["fs", "rt", "time"] }
 tokio-util = { workspace = true }
 webp = { workspace = true }
 zip = { workspace = true, features = ["deflate-flate2"] }
 [dev-dependencies]
+cfb = { workspace = true }
 rxing = { workspace = true, features = ["encoders"] }
 serde_json = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "sync"] }
