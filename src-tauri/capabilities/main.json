@@ -13,6 +13,31 @@
         { "url": "https://www.gnu.org/licenses/*" },
         { "url": "https://www.libreoffice.org/download/*" }
       ]
-    }
+    },
+    "allow-list-actions",
+    "allow-run-action",
+    "allow-clean-clipboard",
+    "allow-paste-support",
+    "allow-preview-clean",
+    "allow-inspect-files",
+    "allow-list-operations",
+    "allow-list-families",
+    "allow-take-startup-files",
+    "allow-start-job",
+    "allow-cancel-job",
+    "allow-list-jobs",
+    "allow-answer-password",
+    "allow-preview-image",
+    "allow-pdf-page-count",
+    "allow-pdf-thumbnail",
+    "allow-preview-media",
+    "allow-media-waveform",
+    "allow-get-settings",
+    "allow-set-settings",
+    "allow-about-info",
+    "allow-engine-availability",
+    "allow-list-fonts",
+    "allow-open-path",
+    "allow-reveal-path"
   ]
 }

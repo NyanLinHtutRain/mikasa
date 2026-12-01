@@ -7,17 +7,18 @@ mod edits;
 mod jobs;
 #[path = "common/media.rs"]
 mod media;
+#[path = "video/metadata.rs"]
+mod metadata;
 #[path = "video/tools.rs"]
 mod tools;
 
-use media::{args, convert, ffmpeg, probe, titles};
+use media::{args, convert, ffmpeg, packets, probe, titles};
 use mikasa_core::catalog::Format;
 use mikasa_core::operations::{OptionValue, OptionValues};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::{Sidecars, Tool};
 use mikasa_engines::ffmpeg::containers::{Action, Container};
 use mikasa_engines::ffmpeg::probe::MediaInfo;
-use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
@@ -127,19 +128,6 @@ async fn mp4_and_mkv_convert_to_every_output() {
     }
 }
 
-async fn video_hash(sidecars: &Sidecars, input: &Path) -> String {
-    let hash = input.with_extension("hash");
-    let mut command = args(&["-i"]);
-    command.push(input.into());
-    command.extend(args(&["-map", "0:v", "-c", "copy", "-f", "streamhash"]));
-    command.push(hash.clone().into());
-    ffmpeg(sidecars, command).await;
-    let text = fs::read_to_string(hash).unwrap();
-    // Each container has its own time base; the packets themselves must match.
-    let packets = text.lines().filter(|line| !line.starts_with("#tb"));
-    packets.collect::<Vec<_>>().join("\n")
-}
-
 #[tokio::test]
 #[ignore = "needs sidecars"]
 async fn h264_in_mkv_is_copied_into_mp4() {
@@ -155,8 +143,8 @@ async fn h264_in_mkv_is_copied_into_mp4() {
     .await;
     assert_eq!(codec(&probe(&sidecars, &mp4).await, true), Some("h264"));
     assert_eq!(
-        video_hash(&sidecars, &mp4).await,
-        video_hash(&sidecars, &mkv).await
+        packets(&sidecars, &mp4, "0:v").await,
+        packets(&sidecars, &mkv, "0:v").await
     );
 }
 

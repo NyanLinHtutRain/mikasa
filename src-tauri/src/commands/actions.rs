@@ -1,4 +1,4 @@
-use super::{blocking, path_not_allowed};
+use super::{blocking, float, path_not_allowed};
 use crate::moving;
 use crate::platform::Platform;
 use crate::state::AppState;
@@ -18,6 +18,7 @@ pub enum ActionId {
     Move,
     CopyPath,
     OpenTerminal,
+    Float,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -28,7 +29,7 @@ pub struct ActionDescriptor {
     pub icon: String,
 }
 /// Every action with its label, icon and the platforms it runs on (empty means all).
-const ACTIONS: [(ActionId, &str, &str, &[Os]); 6] = [
+const ACTIONS: [(ActionId, &str, &str, &[Os]); 7] = [
     (ActionId::Share, "AirDrop", "Share", &[Os::Macos]),
     (ActionId::Share, "Share", "Share", &[Os::Windows]),
     (ActionId::Copy, "Copy", "Copy", &[]),
@@ -40,6 +41,7 @@ const ACTIONS: [(ActionId, &str, &str, &[Os]); 6] = [
         "SquareTerminal",
         &[],
     ),
+    (ActionId::Float, "Float", "Pin", &[]),
 ];
 fn actions_for(os: Os) -> Vec<ActionDescriptor> {
     ACTIONS
@@ -94,6 +96,7 @@ pub async fn run_action(
             ActionId::OpenTerminal => open_terminal(&state, &paths[0])?,
             ActionId::Share => share(&state, &window, &paths)?,
             ActionId::Move => return move_with_dialogs(&app, &paths),
+            ActionId::Float => float::open(&app, &state.floats, &paths)?,
         }
         Ok(Vec::new())
     })
@@ -171,7 +174,7 @@ fn move_question(paths: &[PathBuf], folder: &Path) -> String {
 mod tests {
     use super::*;
     #[test]
-    fn copy_move_copy_path_and_terminal_are_on_every_platform() {
+    fn copy_move_copy_path_terminal_and_float_are_on_every_platform() {
         for os in [Os::Macos, Os::Windows, Os::Linux] {
             let ids: Vec<ActionId> = actions_for(os)
                 .into_iter()
@@ -184,7 +187,8 @@ mod tests {
                     ActionId::Copy,
                     ActionId::Move,
                     ActionId::CopyPath,
-                    ActionId::OpenTerminal
+                    ActionId::OpenTerminal,
+                    ActionId::Float
                 ]
             );
         }

@@ -8,7 +8,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::commands::{actions, clean, files, jobs, preview, settings, system};
+use crate::commands::{actions, clean, files, float, jobs, preview, settings, system};
 use crate::events::{CleanDone, FilesOpened, JobUpdate};
 use crate::state::AppState;
 
@@ -38,6 +38,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             files::list_operations,
             files::list_families,
             files::take_startup_files,
+            float::float_preview,
             jobs::start_job,
             jobs::cancel_job,
             jobs::list_jobs,
@@ -93,6 +94,11 @@ fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
         .build()
 }
 
+/// The app's config, assets and capabilities, generated once so tests can reuse them.
+fn context<R: tauri::Runtime>() -> tauri::Context<R> {
+    tauri::generate_context!()
+}
+
 pub fn run() {
     let builder = specta_builder();
     #[cfg(debug_assertions)]
@@ -104,6 +110,7 @@ pub fn run() {
         .plugin(log_plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(hotkey::plugin())
         .plugin(tauri_plugin_autostart::init(
@@ -142,7 +149,105 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(windows::on_window_event)
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("failed to start Mikasa")
         .run(windows::on_run_event);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BUILD_SCRIPT: &str = include_str!("../build.rs");
+    const MAIN_CAPABILITY: &str = include_str!("../capabilities/main.json");
+    const FLOAT_CAPABILITY: &str = include_str!("../capabilities/float.json");
+
+    fn command_names() -> Vec<String> {
+        let path = std::env::temp_dir().join(format!("mikasa-acl-{}.ts", std::process::id()));
+        specta_builder()
+            .export(specta_typescript::Typescript::default(), &path)
+            .unwrap();
+        let bindings = fs::read_to_string(&path).unwrap();
+        fs::remove_file(&path).unwrap();
+        bindings
+            .split("case \"")
+            .filter_map(|rest| rest.split_once("\": return mockCommandHandler"))
+            .map(|(name, _)| name.to_string())
+            .collect()
+    }
+
+    fn granted(capability: &str) -> Vec<String> {
+        let capability: serde_json::Value = serde_json::from_str(capability).unwrap();
+        capability["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|permission| permission.as_str().map(String::from))
+            .collect()
+    }
+
+    #[test]
+    fn every_command_is_in_the_app_manifest_and_granted_to_one_kind_of_window() {
+        let names = command_names();
+        assert!(names.contains(&"float_preview".to_string()), "{names:?}");
+        let mut permissions = granted(MAIN_CAPABILITY);
+        permissions.extend(granted(FLOAT_CAPABILITY));
+        for name in names {
+            assert!(
+                BUILD_SCRIPT.contains(&format!("\"{name}\"")),
+                "add {name} to src-tauri/build.rs"
+            );
+            let permission = format!("allow-{}", name.replace('_', "-"));
+            let grants = permissions.iter().filter(|&p| *p == permission).count();
+            assert_eq!(grants, 1, "grant {permission} in src-tauri/capabilities");
+        }
+    }
+
+    #[test]
+    fn float_windows_may_only_preview_drag_move_and_close() {
+        assert_eq!(
+            granted(FLOAT_CAPABILITY),
+            [
+                "allow-float-preview",
+                "drag:allow-start-drag",
+                "core:window:allow-start-dragging",
+                "core:window:allow-close"
+            ]
+        );
+        let float: serde_json::Value = serde_json::from_str(FLOAT_CAPABILITY).unwrap();
+        assert_eq!(float["windows"], serde_json::json!(["float-*"]));
+    }
+
+    fn invoke(app: &tauri::App<tauri::test::MockRuntime>, label: &str, cmd: &str) -> bool {
+        let webview = app.get_webview_window(label).unwrap_or_else(|| {
+            tauri::WebviewWindowBuilder::new(app, label, Default::default())
+                .build()
+                .unwrap()
+        });
+        let url = if cfg!(windows) {
+            "http://tauri.localhost"
+        } else {
+            "tauri://localhost"
+        };
+        let request = tauri::webview::InvokeRequest {
+            cmd: cmd.into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: url.parse().unwrap(),
+            body: tauri::ipc::InvokeBody::default(),
+            headers: Default::default(),
+            invoke_key: tauri::test::INVOKE_KEY.to_string(),
+        };
+        tauri::test::get_ipc_response(&webview, request).is_ok()
+    }
+
+    #[test]
+    fn float_windows_are_refused_the_main_window_commands() {
+        let app = tauri::test::mock_builder()
+            .invoke_handler(tauri::generate_handler![actions::list_actions])
+            .build(context())
+            .unwrap();
+        assert!(invoke(&app, "main", "list_actions"));
+        assert!(!invoke(&app, "float-0", "list_actions"));
+    }
 }

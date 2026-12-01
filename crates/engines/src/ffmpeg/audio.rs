@@ -16,7 +16,7 @@ const SAMPLE_RATES: [(&str, &str); 3] = [
     ("48000", "48 kHz"),
     ("44100", "44.1 kHz"),
 ];
-const COVER_OUTPUTS: [Format; 3] = [Format::Mp3, Format::M4a, Format::Flac];
+pub(crate) const COVER_OUTPUTS: [Format; 3] = [Format::Mp3, Format::M4a, Format::Flac];
 const COVER_CODECS: [&str; 2] = ["mjpeg", "png"];
 
 /// The CONV-AUD outputs.

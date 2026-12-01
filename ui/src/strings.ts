@@ -180,4 +180,10 @@ export const strings = {
     page: (page: number, rotate: number) =>
       rotate ? `Page ${page}, turned ${rotate}°` : `Page ${page}`,
   },
+  float: {
+    close: "Close Float",
+    drag: "Drag into another app to copy it there",
+    dragFailed:
+      "Mikasa could not drag this item. Check that it still exists and try again.",
+  },
 };

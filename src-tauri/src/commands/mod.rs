@@ -4,6 +4,7 @@ use tauri::async_runtime;
 pub mod actions;
 pub mod clean;
 pub mod files;
+pub mod float;
 pub mod jobs;
 pub mod preview;
 pub mod settings;
