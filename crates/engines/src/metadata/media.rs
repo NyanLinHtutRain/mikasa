@@ -61,8 +61,13 @@ pub async fn edit(
     } else {
         "-metadata"
     };
-    for (key, value) in edits(changes, own_tags(&info, &tags, format)) {
+    let current = own_tags(&info, &tags, format);
+    for (key, value) in edits(changes, current) {
         args.extend([target.into(), format!("{key}={value}").into()]);
+    }
+    if matches!(format, Format::Mp4 | Format::Mov) && current.keys().any(|key| key.contains('.')) {
+        // Without this the muxer drops keys it does not know, such as Apple's camera tags.
+        args.extend(strings(&["-movflags", "use_metadata_tags"]));
     }
     if format == Format::Aiff {
         // AIFF's own chunks hold no artist or date; an ID3 chunk holds every tag.
@@ -101,7 +106,7 @@ fn own_tags<'a>(info: &MediaInfo, tags: &'a Tags, format: Format) -> &'a BTreeMa
     stream.unwrap_or(&tags.file)
 }
 
-/// The tags to write: the changed fields, and every location tag emptied, which deletes it.
+/// The tags to write: the changed fields, the recording time ffmpeg would drop, and every location tag emptied, which deletes it.
 fn edits(changes: &Changes, current: &BTreeMap<String, String>) -> Vec<(String, String)> {
     let fields = [
         ("title", changes.title.clone()),
@@ -114,6 +119,12 @@ fn edits(changes: &Changes, current: &BTreeMap<String, String>) -> Vec<(String, 
         .into_iter()
         .filter_map(|(key, value)| Some((key.to_string(), value?)))
         .collect();
+    let recorded = current
+        .get("creation_time")
+        .filter(|_| changes.date.is_none());
+    if let Some(time) = recorded.and_then(|time| time.split(';').next()) {
+        edits.push(("creation_time".into(), time.into()));
+    }
     if changes.remove_gps {
         let location = current
             .keys()
@@ -247,6 +258,10 @@ mod tests {
             ("LOCATION".to_string(), "+52.5+013.4/".to_string()),
             ("location-eng".to_string(), "+52.5+013.4/".to_string()),
             ("artist".to_string(), "Ada".to_string()),
+            (
+                "creation_time".to_string(),
+                "2024-01-01T00:00:00Z".to_string(),
+            ),
         ]);
         let edits = edits(&changes, &current);
         let pairs: Vec<_> = edits
@@ -262,6 +277,21 @@ mod tests {
                 ("LOCATION", ""),
                 ("location-eng", ""),
             ]
+        );
+    }
+
+    #[test]
+    fn edits_keep_the_first_recording_time_when_the_date_is_unchanged() {
+        let changes = Changes {
+            title: Some("Trip".into()),
+            ..Changes::default()
+        };
+        let time = "2024-01-01T00:00:00.000000Z;2024-01-01T00:00:00Z";
+        let current = BTreeMap::from([("creation_time".to_string(), time.to_string())]);
+        let edits = edits(&changes, &current);
+        assert_eq!(
+            edits[1],
+            ("creation_time".into(), "2024-01-01T00:00:00.000000Z".into())
         );
     }
 

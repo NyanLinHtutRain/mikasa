@@ -149,3 +149,40 @@ async fn mp4_remove_all_drops_tags_chapters_and_cover_art_unless_kept() {
     assert_eq!(tags.chapters, 2);
     assert!(info.cover().is_some());
 }
+
+/// A phone-style MOV: Apple camera and location keys and a recording time.
+async fn phone_mov(sidecars: &Sidecars, dir: &Path) -> PathBuf {
+    let clip = clip(sidecars, dir, Format::Mp4).await;
+    let path = dir.join("phone.mov");
+    let mut command = args(&["-i"]);
+    command.push(clip.into());
+    command.extend(args(&["-c", "copy", "-movflags", "use_metadata_tags"]));
+    command.extend(args(&["-metadata", "com.apple.quicktime.make=Apple"]));
+    command.extend(args(&[
+        "-metadata",
+        &format!("com.apple.quicktime.location.ISO6709={LOCATION}"),
+        "-metadata",
+        "creation_time=2024-01-01T00:00:00Z",
+        "-f",
+        "mov",
+    ]));
+    command.push(path.clone().into());
+    ffmpeg(sidecars, command).await;
+    path
+}
+
+#[tokio::test]
+#[ignore = "needs sidecars"]
+async fn mov_edit_keeps_the_recording_time_and_apple_tags() {
+    let (dir, sidecars) = setup();
+    let input = phone_mov(&sidecars, dir.path()).await;
+    let options = [action("edit"), text("title", "Trip")];
+    let output = metadata(&sidecars, &input, &options).await.files.remove(0);
+    let (_, tags) = read_tags(&sidecars, &output).await;
+    let tag = |key: &str| tags.file.get(key).map(String::as_str);
+    assert_eq!(tag("title"), Some("Trip"), "{tags:?}");
+    assert_eq!(tag("com.apple.quicktime.make"), Some("Apple"));
+    assert_eq!(tag("com.apple.quicktime.location.ISO6709"), Some(LOCATION));
+    let time = tag("creation_time").unwrap_or_default();
+    assert!(time.starts_with("2024-01-01T00:00:00"), "{tags:?}");
+}
