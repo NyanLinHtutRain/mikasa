@@ -17,7 +17,7 @@ fn clean_markdown(source: &str) -> String {
         style: Style::Markdown,
         ..Options::default()
     };
-    let output = mikasa_clean::clean(Input::Text(source.into()), &options);
+    let output = mikasa_clean::clean(Input::Markdown(source.into()), &options);
     output.markdown.unwrap_or(output.text)
 }
 
@@ -56,6 +56,30 @@ mod tests {
         assert_eq!(
             markdown(source),
             "Text with a note.[^1]\n\n[^1]: The **note** text.\n"
+        );
+    }
+
+    #[test]
+    fn markdown_keeps_single_star_emphasis() {
+        assert_eq!(
+            markdown("Some *italic* text.\n\n- a\n- b\n"),
+            "Some *italic* text.\n\n- a\n- b\n"
+        );
+    }
+
+    #[test]
+    fn markdown_keeps_indented_code() {
+        assert_eq!(
+            markdown("Notes\n\n    let x = 1;\n    let y = 2;\n"),
+            "Notes\n\n```\nlet x = 1;\nlet y = 2;\n```\n"
+        );
+    }
+
+    #[test]
+    fn markdown_keeps_emphasis_in_footnotes() {
+        assert_eq!(
+            markdown("Text.[^1]\n\n[^1]: See *Ref*, p. 2.\n"),
+            "Text.[^1]\n\n[^1]: See *Ref*, p. 2.\n"
         );
     }
 
