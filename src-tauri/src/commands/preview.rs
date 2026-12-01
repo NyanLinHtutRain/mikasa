@@ -19,7 +19,8 @@ use crate::state::AppState;
 
 /// Folder inside the app cache that the asset protocol may serve.
 const PREVIEW_DIR: &str = "previews";
-const THUMBNAIL_SIZE: u32 = 256;
+pub(super) const THUMBNAIL_SIZE: u32 = 256;
+const EDITOR_SIZE: u32 = 2048;
 
 /// A preview copy in the cache folder; `width` and `height` are the full image's.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -44,7 +45,7 @@ pub async fn preview_image(
         if !session_paths.is_selected(&path) {
             return Err(path_not_allowed());
         }
-        write_image_preview(&path, &dir).map_err(|error| ErrorInfo::from(&error))
+        write_image_preview(&path, &dir, EDITOR_SIZE).map_err(|error| ErrorInfo::from(&error))
     })
     .await
 }
@@ -119,11 +120,15 @@ pub async fn pdf_thumbnail(
         .map_err(|error| ErrorInfo::from(&error))
 }
 
-fn write_image_preview(path: &Path, dir: &Path) -> Result<ImagePreview, OpError> {
+pub(super) fn write_image_preview(
+    path: &Path,
+    dir: &Path,
+    side: u32,
+) -> Result<ImagePreview, OpError> {
     let format = inspect(path).format.ok_or(OpError::Unsupported)?;
-    let preview = mikasa_engines::image_preview(path, format)?;
+    let preview = mikasa_engines::image_preview(path, format, side)?;
     let name = format!(
-        "{:016x}.{}",
+        "{:016x}-{side}.{}",
         file_key(path)?,
         format_extension(preview.format)
     );
@@ -137,7 +142,7 @@ fn write_image_preview(path: &Path, dir: &Path) -> Result<ImagePreview, OpError>
     })
 }
 
-async fn thumbnail(
+pub(super) async fn thumbnail(
     app: &AppHandle,
     state: &AppState,
     pdf: &Path,
@@ -228,7 +233,7 @@ fn remove_folder(folder: &Path) -> Result<(), OpError> {
     }
 }
 
-fn preview_dir(app: &AppHandle) -> Result<PathBuf, OpError> {
+pub(super) fn preview_dir(app: &AppHandle) -> Result<PathBuf, OpError> {
     Ok(app
         .path()
         .app_cache_dir()

@@ -10,6 +10,7 @@ use mikasa_core::sidecar::Sidecars;
 use tauri::{AppHandle, Manager};
 
 use crate::clipboard::SystemClipboard;
+use crate::commands::float::Floats;
 use crate::events::TauriJobEvents;
 use crate::paths::SessionPaths;
 use crate::platform::Native;
@@ -26,6 +27,7 @@ pub struct AppState {
     pub fonts: OnceLock<Vec<String>>,
     pub platform: Native,
     pub paste_guide_shown: AtomicBool,
+    pub floats: Floats,
     startup_files: Mutex<Vec<PathBuf>>,
 }
 
@@ -59,6 +61,7 @@ impl AppState {
             fonts: OnceLock::new(),
             platform: Native,
             paste_guide_shown: AtomicBool::new(false),
+            floats: Floats::default(),
             startup_files: Mutex::default(),
         })
     }
