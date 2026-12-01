@@ -269,6 +269,8 @@ For DOCX, ODT, Markdown and HTML files. Writes a clean copy with the suffix `-ti
 
 Uses the same cleaning rules as Clean Paste (FR-42): removes colors, backgrounds, stray fonts and sizes, empty paragraphs, double spaces and invisible characters. Keeps headings, lists, emphasis, links, tables, images and footnotes. DOCX and ODT output use the font from the Clean Paste settings.
 
+Figure captions become a normal paragraph under the image. Images embedded in HTML as data URIs are not kept. DOCX and ODT document properties such as the title are not kept.
+
 ## File actions (ACT)
 
 Shown in the **Actions** group for any selection, including folders and unsupported files.

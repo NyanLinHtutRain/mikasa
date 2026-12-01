@@ -11,7 +11,9 @@ mod source;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
     Html(String),
+    /// Parsed as Markdown only when it looks like Markdown.
     Text(String),
+    Markdown(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -43,6 +45,7 @@ pub struct Output {
 pub fn clean(input: Input, options: &Options) -> Output {
     let nodes = match input {
         Input::Html(html) => parse::html(&sanitize::html(&source::fix(&html))),
+        Input::Markdown(text) => parse::html(&sanitize::html(&markdown::to_html(&text))),
         Input::Text(text) if markdown::is_markdown(&text) => {
             parse::html(&sanitize::html(&markdown::to_html(&text)))
         }
