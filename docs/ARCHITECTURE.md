@@ -250,7 +250,7 @@ Commands return quickly. Anything slow is a job.
 
 ```rust
 pub trait Platform {
-    fn share(&self, paths: &[PathBuf]) -> Result<()>;          // AirDrop on macOS, Share on Windows
+    fn share(&self, window: &WebviewWindow, paths: &[PathBuf]) -> Result<()>; // AirDrop on macOS, Share on Windows
     fn open_terminal(&self, dir: &Path) -> Result<()>;         // default terminal app
     fn paste(&self) -> Result<()>;                              // simulated Cmd/Ctrl+V
     fn can_paste(&self) -> PasteSupport;                        // permission or Wayland checks

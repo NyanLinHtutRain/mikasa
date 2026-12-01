@@ -66,7 +66,7 @@ export type ActionDescriptor = {
 	icon: string,
 };
 
-export type ActionId = "copy" | "move" | "copyPath" | "openTerminal";
+export type ActionId = "share" | "copy" | "move" | "copyPath" | "openTerminal";
 
 /**  Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops. */
 export type Adjust = Adjust_Serialize | Adjust_Deserialize;
