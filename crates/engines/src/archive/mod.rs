@@ -1,5 +1,7 @@
-//! Archive creation: one ZIP, TAR or TAR.GZ from the selected files and folders.
+//! Archives: create one ZIP, TAR or TAR.GZ from the selected files and folders, or extract one.
 mod entries;
+mod extract;
+mod unpack;
 mod write;
 
 use std::path::PathBuf;
@@ -26,6 +28,7 @@ pub(crate) fn register(registry: &mut Registry) {
     for format in OUTPUTS {
         registry.register(Arc::new(CreateArchive::new(format)));
     }
+    registry.register(Arc::new(extract::Extract::new()));
 }
 
 struct CreateArchive {

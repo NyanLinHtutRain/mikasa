@@ -43,6 +43,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             jobs::cancel_job,
             jobs::list_jobs,
             jobs::answer_password,
+            jobs::continue_job,
             preview::preview_image,
             preview::pdf_page_count,
             preview::pdf_thumbnail,

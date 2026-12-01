@@ -76,6 +76,24 @@ impl JobContext {
         password
     }
 
+    /// Pauses the job until the user chooses to continue; `false` if the job is cancelled instead.
+    pub async fn ask_to_continue(&self, prompt: impl Into<String>) -> bool {
+        let (answer, receiver) = oneshot::channel();
+        self.tracker.wait_for_confirmation(prompt.into(), answer);
+        let confirmed = tokio::select! {
+            biased;
+            () = self.cancel_token().cancelled() => false,
+            answer = receiver => answer.is_ok(),
+        };
+        if confirmed {
+            self.tracker.update(|job| {
+                job.status = JobStatus::Running;
+                job.confirm_prompt = None;
+            });
+        }
+        confirmed
+    }
+
     #[cfg(test)]
     pub fn for_test(output_folder: &std::path::Path) -> Self {
         use super::job::{Job, JobEvents, JobId};

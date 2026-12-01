@@ -3,6 +3,7 @@ import { commands, type Job_Serialize, type JobId } from "../bindings";
 import { fileName } from "../paths";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
+import ConfirmPrompt from "./ConfirmPrompt";
 import JobResult from "./JobResult";
 import styles from "./JobsPanel.module.css";
 import PasswordPrompt from "./PasswordPrompt";
@@ -72,6 +73,7 @@ function JobRow({ id }: { id: JobId }) {
         />
       )}
       {job.status === "waitingForPassword" && <PasswordPrompt job={job} />}
+      {job.status === "waitingForConfirmation" && <ConfirmPrompt job={job} />}
       {job.status === "done" && job.output && <JobResult output={job.output} />}
       {job.status === "failed" && <JobError job={job} />}
     </li>

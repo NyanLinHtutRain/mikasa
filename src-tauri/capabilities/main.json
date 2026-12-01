@@ -27,6 +27,7 @@
     "allow-cancel-job",
     "allow-list-jobs",
     "allow-answer-password",
+    "allow-continue-job",
     "allow-preview-image",
     "allow-pdf-page-count",
     "allow-pdf-thumbnail",

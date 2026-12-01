@@ -65,3 +65,10 @@ Short records of choices that shape the project. Add a new entry instead of edit
 **Decision:** `scripts/build-heif.sh` builds static libde265, x265, libaom and libheif into `.deps/heif`, and `.cargo/config.toml` points pkg-config at it. libaom does both AV1 encode and decode instead of dav1d and rav1e.
 **Why:** every codec builds with CMake alone, the app has no runtime library dependencies, and one script serves developers, CI and release builds.
 **Trade-off:** a one-time native build of a few minutes before the first `cargo build`, and Windows uses vcpkg's libheif instead of the script.
+
+## D-13 Archive extraction through a prebuilt static libarchive
+
+**Context:** `compress-tools` links a libarchive found by pkg-config (vcpkg on Windows) and probes it without `--static`. System and Homebrew builds pull in many optional libraries.
+**Decision:** `scripts/build-libarchive.sh` builds a static libarchive with only zlib, bzip2, liblzma (built static too), iconv and the platform crypto into `.deps/heif`, and moves its private libraries into `Libs` so the non-static probe links them.
+**Why:** no runtime libarchive dependency, same approach as D-12, and sharing the libheif prefix keeps one `PKG_CONFIG_PATH` without rebuilding libheif.
+**Trade-off:** libarchive cannot decrypt RAR or 7Z, so only password-protected ZIP files open.

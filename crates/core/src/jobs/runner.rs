@@ -127,6 +127,12 @@ impl JobRunner {
         }
     }
 
+    pub fn confirm(&self, id: JobId) {
+        if let Some(tracker) = self.find(id) {
+            tracker.confirm();
+        }
+    }
+
     pub fn list(&self) -> Vec<Job> {
         lock(&self.jobs).iter().map(|job| job.snapshot()).collect()
     }
@@ -197,6 +203,7 @@ async fn run(
 fn settle(job: &mut Job, result: Result<JobOutput, OpError>) {
     job.stage = None;
     job.password_prompt = None;
+    job.confirm_prompt = None;
     match result {
         Ok(output) => {
             job.status = JobStatus::Done;

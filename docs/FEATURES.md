@@ -131,9 +131,10 @@ All slide conversions need LibreOffice except Keynote, which uses the preview PD
 - Creating an archive from several files or folders makes one archive, named after the first item or the common parent folder.
   - One item names the archive (`Photos` → `Photos.zip`, `report.pdf` → `report.zip`). Several items are named after the deepest folder that holds them all and stored with their paths inside it; the archive goes in the first item's folder.
   - Folders are included with everything in them, empty folders too. Symbolic links are stored as links, not followed.
-- Extracting puts the contents in a new folder next to the archive, named after the archive.
-- Password-protected ZIP and RAR: the job asks for the password.
-- Zip-bomb protection: extraction stops if the output passes 20× the archive size or 10 GB, and asks the user to continue.
+- Extracting puts the contents in a new folder next to the archive, named after the archive (`backup.tar.gz` → `backup`). A GZ holds one file, named like the folder (`notes.txt.gz` → `notes.txt/notes.txt`).
+  - An entry whose path leads outside the folder (`../`, an absolute path) stops the job and nothing is kept. Links and special files inside an archive are skipped.
+- Password-protected ZIP: the job asks for the password. Password-protected RAR and 7Z cannot be opened (libarchive cannot decrypt them); the job says so.
+- Zip-bomb protection: extraction pauses if the output passes 20× the archive size or 10 GB, and asks the user to continue.
 
 ## Tools
 

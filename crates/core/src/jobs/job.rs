@@ -15,6 +15,7 @@ pub enum JobStatus {
     Queued,
     Running,
     WaitingForPassword,
+    WaitingForConfirmation,
     Done,
     Failed,
     Cancelled,
@@ -34,6 +35,7 @@ pub struct Job {
     pub progress: f32,
     pub stage: Option<String>,
     pub password_prompt: Option<String>,
+    pub confirm_prompt: Option<String>,
     pub output: Option<JobOutput>,
     pub error: Option<ErrorInfo>,
 }
@@ -56,6 +58,7 @@ impl Job {
             progress: 0.0,
             stage: None,
             password_prompt: None,
+            confirm_prompt: None,
             output: None,
             error: None,
         }

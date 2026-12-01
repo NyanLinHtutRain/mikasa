@@ -29,6 +29,7 @@ export const commands = {
 	cancelJob: (id: JobId, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_job", { id }, options),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job_Serialize[]>("list_jobs", undefined, options),
 	answerPassword: (id: JobId, password: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("answer_password", { id, password }, options),
+	continueJob: (id: JobId, options?: InvokeOptions) => __TAURI_INVOKE<void>("continue_job", { id }, options),
 	/**  Writes a downscaled upright copy of a selected image, or of a video's middle frame, for the image editor. */
 	previewImage: (path: string, options?: InvokeOptions) => typedError<ImagePreview, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_image", { path }, options)),
 	pdfPageCount: (path: string, options?: InvokeOptions) => typedError<number, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_page_count", { path }, options)),
@@ -268,7 +269,7 @@ export type JobOutput_Serialize = {
 	table: ([string, string])[] | null,
 };
 
-export type JobStatus = "queued" | "running" | "waitingForPassword" | "done" | "failed" | "cancelled";
+export type JobStatus = "queued" | "running" | "waitingForPassword" | "waitingForConfirmation" | "done" | "failed" | "cancelled";
 
 export type JobUpdate = JobUpdate_Serialize | JobUpdate_Deserialize;
 
@@ -288,6 +289,7 @@ export type Job_Deserialize = {
 	progress: number | null,
 	stage?: string | null,
 	passwordPrompt?: string | null,
+	confirmPrompt?: string | null,
 	output?: JobOutput_Deserialize | null,
 	error?: ErrorInfo_Deserialize | null,
 };
@@ -304,6 +306,7 @@ export type Job_Serialize = {
 	progress: number | null,
 	stage: string | null,
 	passwordPrompt: string | null,
+	confirmPrompt: string | null,
 	output: JobOutput_Serialize | null,
 	error: ErrorInfo_Serialize | null,
 };
@@ -590,6 +593,7 @@ export type MockCommandHandlers = {
     cancelJob: (args: { id: JobId }) => void | Promise<void>,
     listJobs: () => Job_Serialize[] | Promise<Job_Serialize[]>,
     answerPassword: (args: { id: JobId; password: string }) => void | Promise<void>,
+    continueJob: (args: { id: JobId }) => void | Promise<void>,
     previewImage: (args: { path: string }) => ImagePreview | Promise<ImagePreview>,
     pdfPageCount: (args: { path: string }) => number | Promise<number>,
     pdfThumbnail: (args: { path: string; page: number }) => string | Promise<string>,
@@ -642,6 +646,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "cancel_job": return mockCommandHandler(mockHandlers.cancelJob, "cancel_job", args);
             case "list_jobs": return mockCommandHandler(mockHandlers.listJobs, "list_jobs", args);
             case "answer_password": return mockCommandHandler(mockHandlers.answerPassword, "answer_password", args);
+            case "continue_job": return mockCommandHandler(mockHandlers.continueJob, "continue_job", args);
             case "preview_image": return mockCommandHandler(mockHandlers.previewImage, "preview_image", args);
             case "pdf_page_count": return mockCommandHandler(mockHandlers.pdfPageCount, "pdf_page_count", args);
             case "pdf_thumbnail": return mockCommandHandler(mockHandlers.pdfThumbnail, "pdf_thumbnail", args);

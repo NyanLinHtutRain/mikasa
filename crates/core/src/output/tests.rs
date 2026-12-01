@@ -218,3 +218,30 @@ fn unwritable_folder_is_reported() {
         other => panic!("expected FolderNotWritable, got {other:?}"),
     }
 }
+
+#[test]
+fn folders_are_numbered_on_conflict_and_never_replace() {
+    let dir = tempfile::tempdir().unwrap();
+    let planner = OutputPlanner::new(OutputLocation::NextToOriginal);
+    let source = dir.path().join("photos.zip");
+    fs::create_dir(dir.path().join("photos")).unwrap();
+    fs::write(dir.path().join("photos (2)"), b"a file").unwrap();
+    let planned = planner.plan_folder(&source, "photos".into()).unwrap();
+    fs::write(planned.path().join("a.jpg"), b"new").unwrap();
+    let committed = planner.commit_folder(planned).unwrap();
+    assert_eq!(file_name(&committed), "photos (3)");
+    assert_eq!(fs::read(committed.join("a.jpg")).unwrap(), b"new");
+    assert_eq!(names(dir.path()), ["photos", "photos (2)", "photos (3)"]);
+}
+
+#[test]
+fn dropped_folder_leaves_nothing_behind() {
+    let dir = tempfile::tempdir().unwrap();
+    let planner = OutputPlanner::new(OutputLocation::NextToOriginal);
+    let planned = planner
+        .plan_folder(&dir.path().join("a.tar"), "a".into())
+        .unwrap();
+    fs::write(planned.path().join("partial"), b"x").unwrap();
+    drop(planned);
+    assert!(names(dir.path()).is_empty());
+}
