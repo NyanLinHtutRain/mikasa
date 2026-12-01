@@ -2,7 +2,9 @@ use crate::catalog::Format;
 
 /// Text formats are told apart by their opening lines; plain text falls back to the extension.
 pub(super) fn classify(header: &[u8], claimed: Option<Format>) -> Option<Format> {
-    let text = decode(header)?;
+    let Some(text) = decode(header) else {
+        return legacy_table(header, claimed);
+    };
     let start = text.trim_start();
     let lower = start.to_ascii_lowercase();
     if lower.starts_with("{\\rtf") {
@@ -26,6 +28,15 @@ pub(super) fn classify(header: &[u8], claimed: Option<Format>) -> Option<Format>
         Some(format @ (Format::Markdown | Format::Csv | Format::Tsv)) => format,
         _ => Format::Txt,
     })
+}
+
+/// CSV and TSV files may be in a legacy encoding such as Windows-1252; the converter decodes them.
+fn legacy_table(header: &[u8], claimed: Option<Format>) -> Option<Format> {
+    let table = claimed.filter(|format| matches!(format, Format::Csv | Format::Tsv))?;
+    let binary = header
+        .iter()
+        .any(|byte| byte.is_ascii_control() && !matches!(byte, b'\t' | b'\n' | b'\r' | 0x0C));
+    (!binary).then_some(table)
 }
 
 fn decode(header: &[u8]) -> Option<String> {

@@ -14,6 +14,7 @@ mod pptx;
 mod qr;
 mod raw;
 mod script;
+mod sheets;
 mod svg;
 mod tidy;
 use mikasa_core::catalog::ConversionTable;
@@ -33,6 +34,7 @@ pub fn register_all(registry: &mut Registry) {
     pandoc::add_conversions(&mut table);
     pptx::add_conversions(&mut table);
     libreoffice::add_conversions(&mut table);
+    sheets::add_conversions(&mut table);
     iwork::add_exports(&mut table);
     ffmpeg::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));

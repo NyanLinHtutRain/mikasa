@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::catalog::{CombineEngine, ConversionRow, ConversionTable, Format};
+use crate::catalog::{CombineEngine, ConversionRow, ConversionTable, Format, Part};
 use crate::detect::FileInfo;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
@@ -145,23 +145,21 @@ impl ConvertOperation {
         Ok(vec![ctx.planner().commit(planned)?])
     }
 
-    /// Copies page files next to `source`; a single page keeps the plain converted name.
+    /// Copies page or sheet files next to `source`; a single part keeps the plain converted name.
     async fn commit_pages(
         &self,
         ctx: &JobContext,
         source: &Path,
-        pages: Vec<(u32, PathBuf)>,
+        pages: Vec<(Part, PathBuf)>,
     ) -> Result<Vec<PathBuf>, OpError> {
         let single = pages.len() == 1;
         let mut planned = Vec::with_capacity(pages.len());
-        for (number, page) in pages {
-            let naming = if single {
-                Naming::Converted(self.output)
-            } else {
-                Naming::Page {
-                    number,
-                    format: self.output,
-                }
+        for (part, page) in pages {
+            let format = self.output;
+            let naming = match part {
+                _ if single => Naming::Converted(format),
+                Part::Page(number) => Naming::Page { number, format },
+                Part::Sheet(name) => Naming::Sheet { name, format },
             };
             let output = ctx.planner().plan(source, naming)?;
             tokio::fs::copy(&page, output.path()).await?;

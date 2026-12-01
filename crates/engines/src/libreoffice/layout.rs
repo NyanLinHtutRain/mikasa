@@ -170,7 +170,7 @@ fn push_cell(xml: &mut String, text: &str) {
 }
 
 /// Plain decimal numbers such as `-12.5`; codes with leading zeros like `007` stay text.
-fn number(text: &str) -> Option<f64> {
+pub(crate) fn number(text: &str) -> Option<f64> {
     let digits = text.strip_prefix('-').unwrap_or(text);
     let plain = digits.starts_with(|c: char| c.is_ascii_digit())
         && digits

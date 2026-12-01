@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 
-use crate::catalog::{ConversionRow, ConversionTable, ConvertEngine, Family, Format, Step};
+use crate::catalog::{ConversionRow, ConversionTable, ConvertEngine, Family, Format, Part, Step};
 use crate::detect::FileInfo;
 use crate::errors::OpError;
 use crate::jobs::JobContext;
@@ -280,12 +280,12 @@ impl ConvertEngine for PagedEngine {
         to: Format,
         _options: &OptionValues,
         folder: &Path,
-    ) -> Result<Vec<(u32, PathBuf)>, OpError> {
+    ) -> Result<Vec<(Part, PathBuf)>, OpError> {
         let mut pages = Vec::new();
         for number in &self.0 {
             let path = folder.join(format!("{number}.{}", to.extensions()[0]));
             fs::write(&path, number.to_string())?;
-            pages.push((*number, path));
+            pages.push((Part::Page(*number), path));
         }
         Ok(pages)
     }

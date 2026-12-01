@@ -8,6 +8,12 @@ use crate::errors::OpError;
 use crate::jobs::JobContext;
 use crate::operations::{EngineId, OptionField, OptionValues};
 
+/// One file of a conversion that writes several, named after its page or sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Part {
+    Page(u32),
+    Sheet(String),
+}
 /// An engine that turns one file into another format, writing exactly to `output`.
 #[async_trait]
 pub trait ConvertEngine: Send + Sync {
@@ -29,12 +35,12 @@ pub trait ConvertEngine: Send + Sync {
     fn note(&self, _to: Format) -> Option<&'static str> {
         None
     }
-    /// True when converting to `to` writes one file per page through `convert_pages`.
+    /// True when converting to `to` writes one file per page or sheet through `convert_pages`.
     fn writes_pages(&self, _to: Format) -> bool {
         false
     }
 
-    /// Writes one file per page into `folder` and returns each page number with its file, in order.
+    /// Writes one file per page or sheet into `folder` and returns each part with its file, in order.
     async fn convert_pages(
         &self,
         _ctx: &JobContext,
@@ -43,7 +49,7 @@ pub trait ConvertEngine: Send + Sync {
         _to: Format,
         _options: &OptionValues,
         _folder: &Path,
-    ) -> Result<Vec<(u32, PathBuf)>, OpError> {
+    ) -> Result<Vec<(Part, PathBuf)>, OpError> {
         Err(OpError::Unsupported)
     }
 }

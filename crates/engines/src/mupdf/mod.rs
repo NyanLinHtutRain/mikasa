@@ -9,7 +9,7 @@ mod split;
 use crate::image::options;
 use async_trait::async_trait;
 use document::Document;
-use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
+use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Part, Step};
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
 use mikasa_core::operations::{OptionField, OptionKind, OptionValue, OptionValues, Registry};
@@ -145,8 +145,12 @@ impl ConvertEngine for MupdfEngine {
         to: Format,
         options: &OptionValues,
         folder: &Path,
-    ) -> Result<Vec<(u32, PathBuf)>, OpError> {
-        render::pages(ctx, input, to, options, folder).await
+    ) -> Result<Vec<(Part, PathBuf)>, OpError> {
+        let pages = render::pages(ctx, input, to, options, folder).await?;
+        Ok(pages
+            .into_iter()
+            .map(|(number, page)| (Part::Page(number), page))
+            .collect())
     }
 }
 
