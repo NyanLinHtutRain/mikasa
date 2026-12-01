@@ -15,6 +15,7 @@ mod qr;
 mod raw;
 mod script;
 mod svg;
+mod tidy;
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::operations::{Registry, convert};
 use std::sync::Arc;
@@ -39,4 +40,5 @@ pub fn register_all(registry: &mut Registry) {
     ghostscript::register_tools(registry);
     metadata::register(registry);
     qr::register(registry);
+    tidy::register(registry);
 }

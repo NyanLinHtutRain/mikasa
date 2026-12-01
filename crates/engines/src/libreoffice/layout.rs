@@ -183,7 +183,7 @@ fn number(text: &str) -> Option<f64> {
     text.parse().ok()
 }
 
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for c in text.chars() {
         match c {

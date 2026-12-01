@@ -21,7 +21,7 @@ const ENGINE: &str = "pandoc";
 const FLAVOR: &str = "flavor";
 const COMMONMARK: &str = "commonmark";
 const GITHUB: &str = "gfm";
-const FILTER: &str = include_str!("media.lua");
+pub(crate) const MEDIA_FILTER: &str = include_str!("media.lua");
 const PDF_FILTER: &str = include_str!("pdf.lua");
 const INPUTS: [Format; 8] = [
     Format::Docx,
@@ -125,7 +125,7 @@ impl ConvertEngine for PandocEngine {
         let source = work.await.map_err(failed)??;
         let pdf_filter = self.from_pdf.then(|| script::write(PDF_FILTER, ".lua"));
         let pdf_filter = pdf_filter.transpose()?;
-        let filter = script::write(FILTER, ".lua")?;
+        let filter = script::write(MEDIA_FILTER, ".lua")?;
         let mut args: Vec<OsString> = vec![
             "--sandbox".into(),
             format!("--from={reader}").into(),
