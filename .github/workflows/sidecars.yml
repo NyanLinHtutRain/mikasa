@@ -50,8 +50,9 @@ jobs:
           read -r version source < <(node -p \
             "const t = require('./scripts/sidecars.json').tools.find((t) => t.name === process.env.TOOL); t.version + ' ' + t.source")
           tag="sidecars-$TOOL-$version"
+          # Pre-release keeps it from becoming "Latest", which the app updater reads.
           if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$TOOL $version" \
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$TOOL $version" --prerelease \
               --notes "Built by the Sidecars workflow with scripts/build-sidecar.sh from $source"
           fi
           # Published checksums are pinned in sidecars.json, so existing assets are never replaced.
