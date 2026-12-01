@@ -8,7 +8,7 @@ repository.workspace = true
 ab_glyph = { workspace = true }
 async-trait = { workspace = true }
 calamine = { workspace = true }
-chrono = { workspace = true }
+chrono = { workspace = true, features = ["clock"] }
 csv = { workspace = true }
 encoding_rs = { workspace = true }
 flate2 = { workspace = true }
@@ -27,11 +27,12 @@ rxing = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 spreadsheet-ods = { workspace = true }
+tar = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["fs", "rt", "time"] }
 tokio-util = { workspace = true }
 webp = { workspace = true }
-zip = { workspace = true, features = ["deflate-flate2"] }
+zip = { workspace = true, features = ["chrono", "deflate-flate2"] }
 [dev-dependencies]
 cfb = { workspace = true }
 rxing = { workspace = true, features = ["encoders"] }

@@ -49,6 +49,8 @@ pub enum Naming {
         suffix: &'static str,
         format: Format,
     },
+    /// Items in `Vacation` → `Vacation.zip`, for outputs named after something other than the source
+    Named { name: OsString, format: Format },
 }
 
 impl Naming {
@@ -56,6 +58,7 @@ impl Naming {
         let mut base = stem.to_os_string();
         match self {
             Naming::Converted(_) => {}
+            Naming::Named { name, .. } => base.clone_from(name),
             Naming::Suffixed { suffix, .. } | Naming::Combined { suffix, .. } => {
                 base.push(format!("-{suffix}"));
             }
@@ -75,7 +78,8 @@ impl Naming {
             | Naming::Numbered { format, .. }
             | Naming::Page { format, .. }
             | Naming::Sheet { format, .. }
-            | Naming::Combined { format, .. } => format,
+            | Naming::Combined { format, .. }
+            | Naming::Named { format, .. } => format,
         }
     }
 }
