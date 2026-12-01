@@ -1,4 +1,5 @@
-//! Office documents, slides and spreadsheets to PDF, and PPT and ODP to PPTX.
+//! Office documents, slides and spreadsheets to PDF, PPT and ODP to PPTX, and slides to images.
+use crate::mupdf::{self, MupdfEngine};
 use async_trait::async_trait;
 use mikasa_core::catalog::{ConversionRow, ConversionTable, ConvertEngine, Format, Step};
 use mikasa_core::errors::OpError;
@@ -19,6 +20,7 @@ const TO_PDF: [Format; 10] = [
     Format::Tsv,
 ];
 const TO_PPTX: [Format; 2] = [Format::Ppt, Format::Odp];
+const SLIDES: [Format; 3] = [Format::Pptx, Format::Ppt, Format::Odp];
 pub(crate) fn add_conversions(table: &mut ConversionTable) {
     let engine = Arc::new(LibreOfficeEngine);
     for (inputs, output) in [(&TO_PDF[..], Format::Pdf), (&TO_PPTX[..], Format::Pptx)] {
@@ -30,6 +32,25 @@ pub(crate) fn add_conversions(table: &mut ConversionTable) {
                 to: output,
             }],
             options: Vec::new(),
+            combine: None,
+        });
+    }
+    let pages = Arc::new(MupdfEngine);
+    for output in [Format::Jpg, Format::Png] {
+        table.add(ConversionRow {
+            inputs: SLIDES.to_vec(),
+            output,
+            steps: vec![
+                Step {
+                    engine: engine.clone(),
+                    to: Format::Pdf,
+                },
+                Step {
+                    engine: pages.clone(),
+                    to: output,
+                },
+            ],
+            options: mupdf::image_fields(),
             combine: None,
         });
     }
