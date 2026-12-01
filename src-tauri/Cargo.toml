@@ -23,6 +23,8 @@ mikasa-clean = { path = "../crates/clean" }
 mikasa-core = { path = "../crates/core" }
 mikasa-engines = { path = "../crates/engines" }
 serde = { workspace = true }
+# generate_context! embeds the plugin config as serde_json values.
+serde_json = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }
 tauri = { workspace = true }
@@ -34,12 +36,12 @@ tauri-plugin-log = { workspace = true }
 tauri-plugin-notification = { workspace = true }
 tauri-plugin-opener = { workspace = true }
 tauri-plugin-single-instance = { workspace = true }
+tauri-plugin-updater = { workspace = true }
 tauri-specta = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["time"] }
 tokio-util = { workspace = true }
 [dev-dependencies]
-serde_json = { workspace = true }
 tauri = { workspace = true, features = ["test"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

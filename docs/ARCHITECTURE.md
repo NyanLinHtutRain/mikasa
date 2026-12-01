@@ -230,7 +230,7 @@ Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app
 
 ### Commands
 
-Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal).
+Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal), `update` (pending update, install and restart; also the background update check).
 
 File actions are not operations: they run instantly and create no job. `actions.rs` describes them as `ActionDescriptor` lists filtered by platform, so the UI renders the Actions group the same generic way. All are exported with tauri-specta, which generates `ui/src/bindings.ts` in debug builds.
 
@@ -238,7 +238,7 @@ Commands return quickly. Anything slow is a job.
 
 ### Events
 
-`job:update` (progress, status, outputs, error), `files:opened` (from CLI or second instance), `clean:done` (notice text). Event payload types are also exported with tauri-specta.
+`job:update` (progress, status, outputs, error), `files:opened` (from CLI or second instance), `clean:done` (notice text), `update:available` (version of a found release). Event payload types are also exported with tauri-specta.
 
 ### Windows
 

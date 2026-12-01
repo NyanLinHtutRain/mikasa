@@ -86,8 +86,16 @@ Each job skips itself until the files it checks exist, so CI is green before the
 Pushing a tag `v<version>` (the version in `Cargo.toml`) runs `.github/workflows/release.yml`:
 1. Creates a draft GitHub release with generated notes. Tags with a suffix, such as `v0.1.0-rc.1`, make a pre-release.
 2. Builds on macOS arm64 (`macos-15`), macOS x64 (`macos-15-intel`), Windows x64 (`windows-2022`, libheif and libarchive from vcpkg) and Linux x64 (`ubuntu-22.04`, so the AppImage runs on the oldest supported glibc), each with its real sidecars.
-3. `tauri-action` uploads `.dmg`, `.msi`, setup `.exe`, `.AppImage`, `.deb` and `.rpm` to the draft.
-macOS builds are ad-hoc signed (`signingIdentity: "-"`), nothing else is signed (D-7). A maintainer checks the artifacts and publishes the draft by hand.
+3. `tauri-action` uploads `.dmg`, `.msi`, setup `.exe`, `.AppImage`, `.deb` and `.rpm` to the draft. When the repository secret `TAURI_SIGNING_PRIVATE_KEY` is set, it also uploads the signed updater bundles and `latest.json`.
+macOS builds are ad-hoc signed (`signingIdentity: "-"`), nothing else is signed (D-7). A maintainer checks the artifacts and publishes the draft by hand. The update check (FR-53) reads `latest.json` from the latest published, non-pre-release release.
+
+### Updater key
+Updates are verified with a Tauri updater key pair, set up once:
+1. `npx tauri signer generate -w ~/.tauri/mikasa.key` and keep the private key and its password safe. A lost key means existing installs can no longer update.
+2. Put the public key (`~/.tauri/mikasa.key.pub`) in `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
+3. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (the private key file's content) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
+Without the public key, Mikasa still finds updates but refuses to install them.
 
 ## Branches and pull requests
 

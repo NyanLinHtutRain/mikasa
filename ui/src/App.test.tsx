@@ -34,6 +34,7 @@ test("shows the app name and the category tiles", async () => {
     listFamilies: () => families,
     listJobs: () => [],
     takeStartupFiles: () => [],
+    pendingUpdate: () => null,
   });
   render(<App />);
   expect(screen.getByRole("heading", { name: "Mikasa" })).toBeInTheDocument();
@@ -46,6 +47,7 @@ test("dropping files and folders adds them and opens the Files screen", async ()
     listFamilies: () => families,
     listJobs: () => [],
     takeStartupFiles: () => [],
+    pendingUpdate: () => null,
     inspectFiles,
     listOperations: () => [],
     listActions: () => [],
@@ -73,6 +75,7 @@ test("the Settings button opens the settings screen", async () => {
     listFamilies: () => families,
     listJobs: () => [],
     takeStartupFiles: () => [],
+    pendingUpdate: () => null,
     getSettings: () => defaultSettings,
     listFonts: () => [],
     pasteSupport: () => "ready",
@@ -93,6 +96,7 @@ test("the About button opens the about screen", async () => {
     listFamilies: () => families,
     listJobs: () => [],
     takeStartupFiles: () => [],
+    pendingUpdate: () => null,
     aboutInfo: () => ({ version: "0.1.0", repository: "", notices: "" }),
   });
   render(<App />);
@@ -112,6 +116,7 @@ test("files from the command line and from another launch open the Files screen"
     listFamilies: () => families,
     listJobs: () => [],
     takeStartupFiles: () => ["/files/first.txt"],
+    pendingUpdate: () => null,
     inspectFiles,
     listOperations: () => [],
     listActions: () => [],

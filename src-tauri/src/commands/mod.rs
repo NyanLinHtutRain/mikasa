@@ -9,6 +9,7 @@ pub mod jobs;
 pub mod preview;
 pub mod settings;
 pub mod system;
+pub mod update;
 
 fn path_not_allowed() -> ErrorInfo {
     ErrorInfo {

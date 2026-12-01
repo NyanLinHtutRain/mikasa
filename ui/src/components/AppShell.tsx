@@ -3,6 +3,7 @@ import { useStore } from "../state/store";
 import { strings } from "../strings";
 import styles from "./AppShell.module.css";
 import DropZone from "./DropZone";
+import UpdateBanner from "./UpdateBanner";
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const screen = useStore((state) => state.screen);
@@ -54,6 +55,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {error}
         </p>
       )}
+      <UpdateBanner />
       <main className={styles.main}>{children}</main>
       <DropZone />
     </div>

@@ -25,6 +25,12 @@ pub struct CleanDone {
     pub cleaned: bool,
     pub message: String,
 }
+/// A newer Mikasa release the user can choose to install.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "update:available")]
+pub struct UpdateAvailable {
+    pub version: String,
+}
 pub struct TauriJobEvents(pub AppHandle);
 
 impl JobEvents for TauriJobEvents {
