@@ -10,6 +10,11 @@ export default function Editor() {
   if (editing?.editor === "image") {
     return <ImageEditor key={editing.id} descriptor={editing} />;
   }
+  if (editing?.editor === "crop") {
+    return (
+      <ImageEditor key={editing.id} descriptor={editing} tabs={["crop"]} />
+    );
+  }
   if (editing?.editor === "media") {
     return <MediaEditor key={editing.id} descriptor={editing} />;
   }

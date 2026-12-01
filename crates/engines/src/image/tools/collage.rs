@@ -95,7 +95,11 @@ impl Operation for Collage {
         inputs: &[FileInfo],
         options: &OptionValues,
     ) -> Result<JobOutput, OpError> {
-        let ordered = ordered(inputs, options)?;
+        let ordered: Vec<&FileInfo> = options
+            .order(ORDER, inputs.len())?
+            .into_iter()
+            .map(|index| &inputs[index])
+            .collect();
         let mut images = Vec::with_capacity(ordered.len());
         for (done, input) in ordered.iter().enumerate() {
             let format = input
@@ -142,25 +146,6 @@ impl Operation for Collage {
             ..JobOutput::default()
         })
     }
-}
-
-/// `inputs` in the order the Order option lists them.
-fn ordered<'a>(
-    inputs: &'a [FileInfo],
-    options: &OptionValues,
-) -> Result<Vec<&'a FileInfo>, OpError> {
-    let order: Vec<usize> = match options.get(ORDER) {
-        Some(OptionValue::Order(order)) => order.iter().map(|&index| index as usize).collect(),
-        _ => (0..inputs.len()).collect(),
-    };
-    let mut sorted = order.clone();
-    sorted.sort_unstable();
-    if !sorted.iter().copied().eq(0..inputs.len()) {
-        return Err(OpError::InvalidOptions(
-            "The order must list each image exactly once.".into(),
-        ));
-    }
-    Ok(order.into_iter().map(|index| &inputs[index]).collect())
 }
 
 fn compose(images: &[DynamicImage], plan: &Plan, background: Rgba<u8>) -> RgbaImage {

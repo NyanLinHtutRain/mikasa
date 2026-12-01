@@ -1,7 +1,8 @@
-//! Preview copies for the media editor: proxies the webview can play and waveform peaks.
+//! Preview copies for the editors: proxies the webview can play, waveform peaks and video frames.
 use super::os_args;
 use super::presets::{AudioCodec, VideoCodec, scale_filter};
-use super::probe::MediaInfo;
+use super::probe::{self, MediaInfo};
+use super::tools::snapshot::Still;
 use mikasa_core::catalog::Format;
 use mikasa_core::errors::OpError;
 use mikasa_core::operations::Platform;
@@ -122,6 +123,33 @@ pub async fn write_waveform(
     Ok(())
 }
 
+/// Writes the frame halfway through the main video of `input` to `output` as PNG, to draw a crop on.
+pub async fn write_frame(
+    sidecars: &Sidecars,
+    input: &Path,
+    output: &Path,
+    cancel: &CancellationToken,
+) -> Result<(), OpError> {
+    let info = probe::probe(sidecars, input, cancel).await?;
+    let video = info.video().ok_or(OpError::Unsupported)?;
+    let middle = (info.duration.unwrap_or(0.0) / 2.0).to_string();
+    let still = Still {
+        input,
+        video,
+        format: Format::Png,
+        output,
+    };
+    let seek = ["-ss", middle.as_str()];
+    if still
+        .write(sidecars, cancel, &seek, &["-frames:v", "1"])
+        .await?
+    {
+        Ok(())
+    } else {
+        Err(OpError::Unsupported)
+    }
+}
+
 /// Reads a waveform `write_waveform` wrote.
 pub fn read_waveform(path: &Path) -> Result<Vec<f32>, OpError> {
     serde_json::from_slice(&fs::read(path)?).map_err(|error| OpError::Io(error.into()))
@@ -167,6 +195,7 @@ mod tests {
             bits: None,
             sample_rate: None,
             channels: None,
+            ..Stream::default()
         }
     }
 

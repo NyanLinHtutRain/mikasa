@@ -32,6 +32,8 @@ pub enum EditorKind {
     Image,
     Media,
     Pages,
+    /// The image editor's crop tab alone, on a video frame.
+    Crop,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]

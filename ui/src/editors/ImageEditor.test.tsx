@@ -60,6 +60,14 @@ test("a fixed ratio locks width and height", async () => {
   expect(width).toHaveValue(80);
 });
 
+test("a crop-only editor offers just the crop tab", async () => {
+  mockBackend();
+  render(<ImageEditor descriptor={operations.crop} tabs={["crop"]} />);
+  await screen.findByRole("combobox", { name: strings.aspectRatio });
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs.map((tab) => tab.textContent)).toEqual([strings.imageTabs.crop]);
+});
+
 test("arrow keys nudge the crop box and Save sends the crop", async () => {
   const { startJob, previewImage } = mockBackend();
   render(<ImageEditor descriptor={operations.crop} />);

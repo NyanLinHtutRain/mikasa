@@ -138,11 +138,36 @@ impl Encoding {
         }
     }
 }
+
+/// Filters a tool runs on the streams; a filtered stream is always re-encoded.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct Filters {
+    pub video: Option<String>,
+    pub audio: Option<String>,
+}
+
 /// Maps the main video and first audio stream, copying each one `container` can take as it is.
 pub(super) fn container_args(
     info: &MediaInfo,
     container: Container,
     encoding: Encoding,
+    keep_metadata: bool,
+) -> Result<Vec<OsString>, OpError> {
+    filtered_args(
+        info,
+        container,
+        encoding,
+        &Filters::default(),
+        keep_metadata,
+    )
+}
+
+/// Like `container_args`, running `filters` before the streams are encoded.
+pub(super) fn filtered_args(
+    info: &MediaInfo,
+    container: Container,
+    encoding: Encoding,
+    filters: &Filters,
     keep_metadata: bool,
 ) -> Result<Vec<OsString>, OpError> {
     let Encoding {
@@ -159,11 +184,18 @@ pub(super) fn container_args(
     let mut args = Vec::new();
     if let Some((stream, codec)) = video {
         args.extend(map(stream));
-        let copy = copy_video && container.video_action(&stream.codec) == Some(Action::Copy);
+        let copy = copy_video
+            && filters.video.is_none()
+            && container.video_action(&stream.codec) == Some(Action::Copy);
         if copy {
             args.extend(os_args(&["-c:v", "copy"]));
         } else {
-            args.extend(os_args(&["-vf", &resolution.filter()]));
+            let scale = resolution.filter();
+            let graph = match &filters.video {
+                Some(filter) => format!("{filter},{scale}"),
+                None => scale,
+            };
+            args.extend(os_args(&["-vf", &graph]));
             args.extend(match bitrate {
                 Some(bitrate) => codec.bitrate_args(bitrate.video),
                 None => codec.args(quality),
@@ -173,10 +205,16 @@ pub(super) fn container_args(
     if let Some(stream) = info.audio() {
         args.extend(map(stream));
         let kbps = bitrate.map_or_else(|| container.audio.preset_kbps(quality), |b| b.audio);
-        args.extend(match container.audio_action(&stream.codec) {
-            Action::Copy if copy_audio => os_args(&["-c:a", "copy"]),
-            _ => container.audio.args(kbps),
-        });
+        match &filters.audio {
+            Some(filter) => {
+                args.extend(os_args(&["-af", filter]));
+                args.extend(container.audio.args(kbps));
+            }
+            None => args.extend(match container.audio_action(&stream.codec) {
+                Action::Copy if copy_audio => os_args(&["-c:a", "copy"]),
+                _ => container.audio.args(kbps),
+            }),
+        }
     }
     if !keep_metadata {
         args.extend(os_args(&["-map_metadata", "-1"]));
@@ -205,6 +243,7 @@ mod tests {
             bits: None,
             sample_rate: None,
             channels: None,
+            ..Stream::default()
         }
     }
 
@@ -266,6 +305,22 @@ mod tests {
         let encoding = Encoding::from_options(&OptionValues::default());
         let result = container_args(&silent, container, encoding, true);
         assert!(matches!(result, Err(OpError::Unsupported)));
+    }
+
+    #[test]
+    fn filtered_streams_are_re_encoded_through_the_filter() {
+        let filters = Filters {
+            video: Some("hflip".into()),
+            audio: Some("atempo=2".into()),
+        };
+        let container = Container::of(Format::Mp4).unwrap();
+        let encoding = Encoding::from_options(&OptionValues::default());
+        let args = filtered_args(&h264_with("aac"), container, encoding, &filters, true).unwrap();
+        let args: Vec<_> = args.iter().map(|arg| arg.to_string_lossy()).collect();
+        let args = args.join(" ");
+        assert!(args.contains("-vf hflip,scale="), "{args}");
+        assert!(args.contains("-af atempo=2 -c:a aac"), "{args}");
+        assert!(!args.contains("copy"), "{args}");
     }
 
     #[test]
