@@ -39,6 +39,8 @@
     "allow-engine-availability",
     "allow-list-fonts",
     "allow-open-path",
-    "allow-reveal-path"
+    "allow-reveal-path",
+    "allow-pending-update",
+    "allow-install-update"
   ]
 }

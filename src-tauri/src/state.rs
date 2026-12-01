@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::clipboard::SystemClipboard;
 use crate::commands::float::Floats;
+use crate::commands::update::PendingUpdate;
 use crate::events::TauriJobEvents;
 use crate::paths::SessionPaths;
 use crate::platform::Native;
@@ -28,6 +29,7 @@ pub struct AppState {
     pub platform: Native,
     pub paste_guide_shown: AtomicBool,
     pub floats: Floats,
+    pub pending_update: PendingUpdate,
     startup_files: Mutex<Vec<PathBuf>>,
 }
 
@@ -65,6 +67,7 @@ impl AppState {
             platform: Native,
             paste_guide_shown: AtomicBool::new(false),
             floats: Floats::default(),
+            pending_update: PendingUpdate::default(),
             startup_files: Mutex::default(),
         })
     }

@@ -85,6 +85,11 @@ export const strings = {
   password: "Password",
   submit: "Submit",
   continue: "Continue",
+  updateAvailable: (version: string) => `Mikasa ${version} is available.`,
+  installUpdate: "Install and restart",
+  installingUpdate: (version: string) =>
+    `Downloading Mikasa ${version}. Mikasa restarts when it is installed.`,
+  later: "Later",
   copy: "Copy",
   jobStatus: {
     queued: "Waiting",

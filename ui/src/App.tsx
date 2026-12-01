@@ -23,7 +23,9 @@ export default function App() {
   const watchJobs = useStore((state) => state.watchJobs);
   const watchOpenedFiles = useStore((state) => state.watchOpenedFiles);
   useEffect(() => watchJobs(), [watchJobs]);
+  const watchUpdates = useStore((state) => state.watchUpdates);
   useEffect(() => watchOpenedFiles(), [watchOpenedFiles]);
+  useEffect(() => watchUpdates(), [watchUpdates]);
   return (
     <AppShell>
       <Current />

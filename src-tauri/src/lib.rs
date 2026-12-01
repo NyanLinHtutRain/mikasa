@@ -8,8 +8,8 @@ use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::commands::{actions, clean, files, float, jobs, preview, settings, system};
-use crate::events::{CleanDone, FilesOpened, JobUpdate};
+use crate::commands::{actions, clean, files, float, jobs, preview, settings, system, update};
+use crate::events::{CleanDone, FilesOpened, JobUpdate, UpdateAvailable};
 use crate::state::AppState;
 
 mod cli;
@@ -56,8 +56,15 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             system::list_fonts,
             system::open_path,
             system::reveal_path,
+            update::pending_update,
+            update::install_update,
         ])
-        .events(collect_events![JobUpdate, FilesOpened, CleanDone])
+        .events(collect_events![
+            JobUpdate,
+            FilesOpened,
+            CleanDone,
+            UpdateAvailable
+        ])
         .typ::<ImageEdit>()
         .typ::<MediaRanges>()
         .typ::<PageEdit>()
@@ -118,6 +125,7 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
@@ -146,6 +154,7 @@ pub fn run() {
                     error.details
                 );
             }
+            update::watch(app.handle().clone());
             log::info!("Mikasa {} started", app.package_info().version);
             Ok(())
         })

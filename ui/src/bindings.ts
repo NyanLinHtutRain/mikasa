@@ -46,6 +46,9 @@ export const commands = {
 	listFonts: (options?: InvokeOptions) => typedError<string[], ErrorInfo_Serialize>(__TAURI_INVOKE("list_fonts", undefined, options)),
 	openPath: (path: string, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("open_path", { path }, options)),
 	revealPath: (path: string, options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("reveal_path", { path }, options)),
+	pendingUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateAvailable | null>("pending_update", undefined, options),
+	/**  Downloads and installs the pending update, then restarts Mikasa. */
+	installUpdate: (options?: InvokeOptions) => typedError<null, ErrorInfo_Serialize>(__TAURI_INVOKE("install_update", undefined, options)),
 };
 
 /** Events */
@@ -53,6 +56,7 @@ export const events = {
 	cleanDone: makeEvent<CleanDone, CleanDone>("clean:done"),
 	filesOpened: makeEvent<FilesOpened, FilesOpened>("files:opened"),
 	jobUpdate: makeEvent<JobUpdate_Serialize, JobUpdate_Deserialize>("job:update"),
+	updateAvailable: makeEvent<UpdateAvailable, UpdateAvailable>("update:available"),
 };
 
 /* Types */
@@ -534,6 +538,11 @@ export type TimeRange = {
 	end: number | null,
 };
 
+/**  A newer Mikasa release the user can choose to install. */
+export type UpdateAvailable = {
+	version: string,
+};
+
 /**  Shows a field only while the option `key` has the value `equals`. */
 export type VisibleIf = {
 	key: string,
@@ -606,6 +615,8 @@ export type MockCommandHandlers = {
     listFonts: () => string[] | Promise<string[]>,
     openPath: (args: { path: string }) => null | Promise<null>,
     revealPath: (args: { path: string }) => null | Promise<null>,
+    pendingUpdate: () => UpdateAvailable | null | Promise<UpdateAvailable | null>,
+    installUpdate: () => null | Promise<null>,
 };
 
 /**
@@ -659,6 +670,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "list_fonts": return mockCommandHandler(mockHandlers.listFonts, "list_fonts", args);
             case "open_path": return mockCommandHandler(mockHandlers.openPath, "open_path", args);
             case "reveal_path": return mockCommandHandler(mockHandlers.revealPath, "reveal_path", args);
+            case "pending_update": return mockCommandHandler(mockHandlers.pendingUpdate, "pending_update", args);
+            case "install_update": return mockCommandHandler(mockHandlers.installUpdate, "install_update", args);
             default: throw new Error(`No mock handler registered for command '${cmd}'`);
         }
     }, { shouldMockEvents: true });
