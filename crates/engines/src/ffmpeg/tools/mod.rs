@@ -2,9 +2,12 @@
 mod audio;
 mod compress;
 mod cut;
-mod snapshot;
+mod join;
+pub(super) mod snapshot;
+mod speed;
 mod split;
 mod trim;
+mod video;
 
 use super::probe::{self, MediaInfo};
 use mikasa_core::catalog::Family;
@@ -24,6 +27,8 @@ pub(crate) fn register_tools(registry: &mut Registry) {
     registry.register(Arc::new(trim::Trim::new()));
     registry.register(Arc::new(split::Split::new()));
     registry.register(Arc::new(snapshot::Snapshot::new()));
+    registry.register(Arc::new(join::Join::new()));
+    video::register(registry);
     audio::register(registry);
     compress::register(registry);
 }
@@ -44,17 +49,30 @@ fn plain(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> Operat
 
 /// A media editor tool: the editor's marks plus `options`.
 fn descriptor(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> OperationDescriptor {
+    edited(id, label, icon, EditorKind::Media, options)
+}
+
+/// A tool that opens `editor` and runs with its spec plus `options`.
+fn edited(
+    id: &str,
+    label: &str,
+    icon: &str,
+    editor: EditorKind,
+    options: Vec<OptionField>,
+) -> OperationDescriptor {
     let edit = OptionField {
         key: EDIT.into(),
-        label: "Marks".into(),
-        kind: OptionKind::Edit {
-            editor: EditorKind::Media,
-        },
+        label: match editor {
+            EditorKind::Media => "Marks",
+            _ => "Crop area",
+        }
+        .into(),
+        kind: OptionKind::Edit { editor },
         default: None,
         visible_if: None,
     };
     OperationDescriptor {
-        editor: Some(EditorKind::Media),
+        editor: Some(editor),
         ..plain(id, label, icon, [vec![edit], options].concat())
     }
 }
@@ -62,6 +80,10 @@ fn descriptor(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> O
 /// The media editor opens one file at a time.
 fn is_one_video(files: &[FileInfo]) -> bool {
     is_one(files, Family::Video)
+}
+
+fn are_videos(files: &[FileInfo]) -> bool {
+    !files.is_empty() && files.iter().all(|file| file.family == Some(Family::Video))
 }
 
 fn is_one(files: &[FileInfo], family: Family) -> bool {

@@ -251,7 +251,7 @@ Commands return quickly. Anything slow is a job.
 
 ```rust
 pub trait Platform {
-    fn share(&self, paths: &[PathBuf]) -> Result<()>;          // AirDrop on macOS, Share on Windows
+    fn share(&self, window: &WebviewWindow, paths: &[PathBuf]) -> Result<()>; // AirDrop on macOS, Share on Windows
     fn open_terminal(&self, dir: &Path) -> Result<()>;         // default terminal app
     fn paste(&self) -> Result<()>;                              // simulated Cmd/Ctrl+V
     fn can_paste(&self) -> PasteSupport;                        // permission or Wayland checks
@@ -288,7 +288,7 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 - **State:** one Zustand store with slices for `files`, `jobs`, `settings`, `ui`. Components read with selectors.
 - **Screens:** Home (category grid), Files (selected files plus the Convert, Tools and Actions grids), Settings, About, CleanPaste.
 - **Generic rendering:** `Grid` and `Tile` render any descriptor list. `OptionsPanel` renders any `OptionField` list. Adding an operation in Rust makes it appear in the UI with no UI change, unless it needs a new editor.
-- **Editors:** `ImageEditor` (canvas), `MediaEditor` (player, timeline, waveform), `PageOrganizer` (thumbnail grid). Each outputs one `EditSpec`.
+- **Editors:** `ImageEditor` (canvas; its crop tab alone on a video frame for video crop), `MediaEditor` (player, timeline, waveform), `PageOrganizer` (thumbnail grid). Each outputs one `EditSpec`.
 - **Styling:** CSS Modules, tokens in `styles/tokens.css` (spacing, radius, colors for light and dark). Tiles are plain bordered squares with an icon (`lucide-react`) and a label.
 - **Keyboard:** grids use roving focus with arrow keys; Enter activates; Escape closes the top panel.
 

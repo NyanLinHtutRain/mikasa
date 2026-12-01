@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::descriptor::EditorKind;
+use crate::errors::OpError;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -101,6 +102,42 @@ impl OptionValues {
         match self.get(key) {
             Some(OptionValue::Bool(flag)) => Some(*flag),
             _ => None,
+        }
+    }
+
+    /// The input indexes the Order option `key` lists; it must name each of `count` inputs once.
+    pub fn order(&self, key: &str, count: usize) -> Result<Vec<usize>, OpError> {
+        let invalid = || {
+            OpError::InvalidOptions(
+                "Order must list each file once. Choose the files again.".into(),
+            )
+        };
+        let Some(OptionValue::Order(indexes)) = self.get(key) else {
+            return Err(invalid());
+        };
+        let order: Vec<usize> = indexes.iter().map(|&index| index as usize).collect();
+        let mut sorted = order.clone();
+        sorted.sort_unstable();
+        if count == 0 || !sorted.into_iter().eq(0..count) {
+            return Err(invalid());
+        }
+        Ok(order)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn order_lists_every_input_once() {
+        let mut options = OptionValues::default();
+        assert!(options.order("order", 2).is_err());
+        options.insert("order", OptionValue::Order(vec![2, 0, 1]));
+        assert_eq!(options.order("order", 3).unwrap(), [2, 0, 1]);
+        for wrong in [vec![0, 1], vec![0, 1, 3], vec![]] {
+            options.insert("order", OptionValue::Order(wrong));
+            assert!(options.order("order", 3).is_err());
         }
     }
 }
