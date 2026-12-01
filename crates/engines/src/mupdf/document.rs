@@ -9,7 +9,7 @@ const BAD_PASSWORD: &str = "cannot authenticate password";
 const PAGE_PREFIX: &str = "<page pagenum=\"";
 
 /// A PDF and the password that opens it, run through `mutool`.
-pub(super) struct Document<'a> {
+pub(crate) struct Document<'a> {
     sidecars: &'a Sidecars,
     cancel: &'a CancellationToken,
     path: &'a Path,
@@ -31,7 +31,7 @@ impl<'a> Document<'a> {
     }
 
     /// Opens `path` for a job and returns its page count, asking for a password until one works.
-    pub(super) async fn open(ctx: &'a JobContext, path: &'a Path) -> Result<(Self, u32), OpError> {
+    pub(crate) async fn open(ctx: &'a JobContext, path: &'a Path) -> Result<(Self, u32), OpError> {
         Self::open_with(ctx, path, None).await
     }
 
@@ -83,15 +83,16 @@ impl<'a> Document<'a> {
     }
 
     /// Runs the JavaScript file `script` on the document; it gets the path, `args`, then the password.
-    pub(super) async fn run_script(
+    pub(crate) async fn run_script(
         &self,
         script: &Path,
         args: Vec<OsString>,
+        on_line: Option<&mut (dyn FnMut(&str) + Send)>,
     ) -> Result<(), OpError> {
         let mut all: Vec<OsString> = vec!["run".into(), script.into(), self.path.into()];
         all.extend(args);
         all.extend(self.password.clone().map(OsString::from));
-        self.mutool(&all, None).await
+        self.mutool(&all, on_line).await
     }
 
     async fn mutool(

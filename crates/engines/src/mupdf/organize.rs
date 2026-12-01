@@ -80,7 +80,7 @@ impl Operation for Organize {
         };
         let planned = ctx.planner().plan(&input.path, naming)?;
         let args = vec![planned.path().into(), spec.into()];
-        document.run_script(script.path(), args).await?;
+        document.run_script(script.path(), args, None).await?;
         Ok(JobOutput {
             files: vec![ctx.planner().commit(planned)?],
             ..JobOutput::default()

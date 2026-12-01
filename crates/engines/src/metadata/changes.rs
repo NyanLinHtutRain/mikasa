@@ -1,17 +1,19 @@
 use mikasa_core::errors::OpError;
 use mikasa_core::operations::OptionValues;
 
-const TITLE: &str = "title";
-const AUTHOR: &str = "author";
+pub const TITLE: &str = "title";
+pub const AUTHOR: &str = "author";
 const DATE: &str = "date";
-const DESCRIPTION: &str = "description";
+pub const DESCRIPTION: &str = "description";
+pub const KEYWORDS: &str = "keywords";
 const COPYRIGHT: &str = "copyright";
 pub const REMOVE_GPS: &str = "removeGps";
-pub const TEXT_FIELDS: [(&str, &str); 5] = [
+pub const TEXT_FIELDS: [(&str, &str); 6] = [
     (TITLE, "Title"),
     (AUTHOR, "Author"),
     (DATE, "Date (YYYY-MM-DD HH:MM)"),
     (DESCRIPTION, "Description"),
+    (KEYWORDS, "Keywords"),
     (COPYRIGHT, "Copyright"),
 ];
 
@@ -22,6 +24,7 @@ pub struct Changes {
     pub author: Option<String>,
     pub date: Option<Date>,
     pub description: Option<String>,
+    pub keywords: Option<String>,
     pub copyright: Option<String>,
     pub remove_gps: bool,
 }
@@ -57,6 +60,7 @@ impl Changes {
             author: text(AUTHOR),
             date,
             description: text(DESCRIPTION),
+            keywords: text(KEYWORDS),
             copyright: text(COPYRIGHT),
             remove_gps: options.flag(REMOVE_GPS) == Some(true),
         };

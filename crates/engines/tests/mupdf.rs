@@ -1,6 +1,8 @@
 mod common;
 #[path = "mupdf/merge_split.rs"]
 mod merge_split;
+#[path = "mupdf/metadata.rs"]
+mod metadata;
 #[path = "mupdf/passwords.rs"]
 mod passwords;
 

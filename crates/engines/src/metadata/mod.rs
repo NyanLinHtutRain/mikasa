@@ -3,7 +3,9 @@ mod changes;
 mod group;
 mod image;
 mod media;
+mod pdf;
 mod strip;
+mod xmp;
 
 use crate::image::options::{field, select, shown_when};
 use async_trait::async_trait;
@@ -37,6 +39,7 @@ pub(crate) fn register(registry: &mut Registry) {
 enum Backend {
     Image,
     Media,
+    Pdf,
 }
 
 /// What a metadata copy does besides keeping the media data.
@@ -58,7 +61,16 @@ impl Backend {
         match format.family() {
             Family::Image if image::FORMATS.contains(&format) => Some(Backend::Image),
             Family::Video | Family::Audio if media::supports(format) => Some(Backend::Media),
+            _ if format == Format::Pdf => Some(Backend::Pdf),
             _ => None,
+        }
+    }
+
+    /// Whether this backend uses the option field `key`.
+    fn uses(self, key: &str) -> bool {
+        match self {
+            Backend::Pdf => key == ACTION || pdf::FIELDS.contains(&key),
+            Backend::Image | Backend::Media => key != changes::KEYWORDS,
         }
     }
 
@@ -71,6 +83,7 @@ impl Backend {
         match self {
             Backend::Image => Ok(image::view(&tokio::fs::read(&input.path).await?, format)),
             Backend::Media => media::view(ctx, &input.path, format).await,
+            Backend::Pdf => pdf::view(ctx, &input.path).await,
         }
     }
 
@@ -90,6 +103,8 @@ impl Backend {
             (Backend::Media, Rewrite::Remove(removal)) => {
                 media::remove(ctx, path, format, removal, output).await
             }
+            (Backend::Pdf, Rewrite::Edit(changes)) => pdf::edit(ctx, path, changes, output).await,
+            (Backend::Pdf, Rewrite::Remove(_)) => pdf::remove(ctx, path, output).await,
             (Backend::Image, rewrite) => {
                 let data = tokio::fs::read(path).await?;
                 let bytes = match rewrite {
@@ -155,6 +170,19 @@ impl Operation for Metadata {
         &self.descriptor
     }
 
+    /// Only the fields that every selected file's backend uses.
+    fn descriptor_for(&self, files: &[FileInfo]) -> OperationDescriptor {
+        let backends: Vec<Backend> = files
+            .iter()
+            .filter_map(|file| file.format.and_then(Backend::for_format))
+            .collect();
+        let mut descriptor = self.descriptor.clone();
+        descriptor
+            .options
+            .retain(|field| backends.iter().all(|backend| backend.uses(&field.key)));
+        descriptor
+    }
+
     fn accepts(&self, files: &[FileInfo]) -> bool {
         !files.is_empty()
             && files
@@ -217,5 +245,41 @@ fn failed(details: impl ToString) -> OpError {
     OpError::EngineFailed {
         engine: "metadata".into(),
         details: details.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(formats: &[Format]) -> Vec<String> {
+        let files: Vec<FileInfo> = formats
+            .iter()
+            .map(|format| FileInfo {
+                path: "file".into(),
+                name: "file".into(),
+                size: 1,
+                format: Some(*format),
+                family: Some(format.family()),
+                is_dir: false,
+                reason: None,
+            })
+            .collect();
+        let descriptor = Metadata::new().descriptor_for(&files);
+        descriptor
+            .options
+            .into_iter()
+            .map(|field| field.key)
+            .collect()
+    }
+
+    #[test]
+    fn options_are_the_fields_every_selected_backend_uses() {
+        let pdf = ["action", "title", "author", "description", "keywords"];
+        assert_eq!(keys(&[Format::Pdf]), pdf);
+        let photo = keys(&[Format::Jpg]);
+        assert!(photo.contains(&"removeGps".to_string()));
+        assert!(!photo.contains(&"keywords".to_string()));
+        assert_eq!(keys(&[Format::Pdf, Format::Jpg]), pdf[..4]);
     }
 }
