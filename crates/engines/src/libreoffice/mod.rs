@@ -15,6 +15,7 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 pub use detect::find_soffice;
+pub(crate) use layout::escape;
 
 const TIMEOUT: Duration = Duration::from_secs(10 * 60);
 pub(crate) fn add_conversions(table: &mut ConversionTable) {
