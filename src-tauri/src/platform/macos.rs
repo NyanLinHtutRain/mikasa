@@ -1,6 +1,8 @@
 use objc2_core_graphics::{
     CGEvent, CGEventFlags, CGEventTapLocation, CGPreflightPostEventAccess, CGRequestPostEventAccess,
 };
+use std::path::Path;
+use std::process::Command;
 
 use super::{PasteSupport, Platform};
 
@@ -30,5 +32,17 @@ impl Platform for Native {
 
     fn request_paste_permission(&self) {
         CGRequestPostEventAccess();
+    }
+    fn open_terminal(&self, dir: &Path) -> Result<(), String> {
+        let output = Command::new("open")
+            .args(["-a", "Terminal"])
+            .arg(dir)
+            .output()
+            .map_err(|error| error.to_string())?;
+        if output.status.success() {
+            Ok(())
+        } else {
+            Err(String::from_utf8_lossy(&output.stderr).trim().into())
+        }
     }
 }

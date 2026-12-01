@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::path::Path;
+#[cfg(not(target_os = "macos"))]
+use std::process::Child;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -32,4 +35,11 @@ pub trait Platform {
     fn can_paste(&self) -> PasteSupport;
     /// Shows the system prompt that grants the paste permission, where one exists.
     fn request_paste_permission(&self) {}
+    /// Opens the default terminal app in `dir`.
+    fn open_terminal(&self, dir: &Path) -> Result<(), String>;
+}
+/// Waits for a launched app in the background so it leaves no zombie process behind.
+#[cfg(not(target_os = "macos"))]
+fn reap(mut child: Child) {
+    std::thread::spawn(move || child.wait());
 }

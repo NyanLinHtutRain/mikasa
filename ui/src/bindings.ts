@@ -7,6 +7,10 @@ import { mockIPC as __TAURI_MOCK_IPC } from "@tauri-apps/api/mocks";
 
 /** Commands */
 export const commands = {
+	/**  The file actions this system offers, for any selection. */
+	listActions: (options?: InvokeOptions) => __TAURI_INVOKE<ActionDescriptor[]>("list_actions", undefined, options),
+	/**  Runs an action on the selected items. Returns their new paths after a move, otherwise nothing. */
+	runAction: (action: ActionId, paths: string[], options?: InvokeOptions) => typedError<string[], ErrorInfo_Serialize>(__TAURI_INVOKE("run_action", { action, paths }, options)),
 	/**  Cleans the clipboard in place without pasting. */
 	cleanClipboard: (options?: InvokeOptions) => __TAURI_INVOKE<CleanDone>("clean_clipboard", undefined, options),
 	/**  Whether the Clean Paste hotkey can paste for the user on this system. */
@@ -54,6 +58,15 @@ export type AboutInfo = {
 	repository: string,
 	notices: string,
 };
+
+export type ActionDescriptor = {
+	id: ActionId,
+	label: string,
+	/**  Name of the lucide-react icon shown on the tile. */
+	icon: string,
+};
+
+export type ActionId = "copy" | "move" | "copyPath" | "openTerminal";
 
 /**  Factors as in the CSS `brightness`, `contrast` and `saturate` filters; exposure in stops. */
 export type Adjust = Adjust_Serialize | Adjust_Deserialize;
@@ -534,6 +547,8 @@ function makeEvent<TListen, TEmit = TListen>(name: string, serialize?: (payload:
 
 /** A handler for each generated command, keyed by its `commands` accessor. */
 export type MockCommandHandlers = {
+    listActions: () => ActionDescriptor[] | Promise<ActionDescriptor[]>,
+    runAction: (args: { action: ActionId; paths: string[] }) => string[] | Promise<string[]>,
     cleanClipboard: () => CleanDone | Promise<CleanDone>,
     pasteSupport: () => PasteSupport | Promise<PasteSupport>,
     previewClean: () => Cleaned_Serialize | null | Promise<Cleaned_Serialize | null>,
@@ -583,6 +598,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
     Object.assign(mockHandlers, handlers);
     return __TAURI_MOCK_IPC((cmd, args) => {
         switch (cmd) {
+            case "list_actions": return mockCommandHandler(mockHandlers.listActions, "list_actions", args);
+            case "run_action": return mockCommandHandler(mockHandlers.runAction, "run_action", args);
             case "clean_clipboard": return mockCommandHandler(mockHandlers.cleanClipboard, "clean_clipboard", args);
             case "paste_support": return mockCommandHandler(mockHandlers.pasteSupport, "paste_support", args);
             case "preview_clean": return mockCommandHandler(mockHandlers.previewClean, "preview_clean", args);
