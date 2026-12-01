@@ -30,6 +30,12 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Offline file converter and toolbox",
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "13.0"
+    },
     "externalBin": [
       "binaries/ffmpeg",
       "binaries/ffprobe",

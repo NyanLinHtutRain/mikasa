@@ -1,0 +1,93 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+concurrency:
+  group: release-${{ github.ref }}
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+    steps:
+      - id: release
+        name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          find_draft() {
+            gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+              --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .id" | head -n 1
+          }
+          id="$(find_draft)"
+          if [[ -z "$id" ]]; then
+            prerelease=()
+            [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --draft "${prerelease[@]}" --verify-tag \
+              --title "Mikasa ${TAG#v}" --generate-notes \
+              --notes "Mikasa is not code-signed. The README explains the one-time step on first launch."
+            id="$(find_draft)"
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+  build:
+    needs: draft
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+          # The oldest supported Ubuntu, so the AppImage runs on its glibc and newer.
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential file cmake ninja-build nasm pkg-config \
+            libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
+            zlib1g-dev libbz2-dev
+      - if: runner.os == 'macOS'
+        run: brew install ninja nasm pkg-config
+      - if: runner.os != 'Windows'
+        run: scripts/build-heif.sh && scripts/build-libarchive.sh
+      - if: runner.os == 'Windows'
+        name: Build libheif and libarchive with vcpkg
+        shell: pwsh
+        env:
+          VCPKG_TAG: "2026.10.16"
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $root = "$env:RUNNER_TEMP\vcpkg"
+          git clone --depth 1 --branch $env:VCPKG_TAG https://github.com/microsoft/vcpkg $root
+          Add-Content "$root\triplets\x64-windows-static-md.cmake" "set(VCPKG_BUILD_TYPE release)"
+          & "$root\bootstrap-vcpkg.bat" -disableMetrics
+          & "$root\vcpkg.exe" install --triplet x64-windows-static-md "libheif[libde265,hevc,aom]" "libarchive[core,bzip2,lzma]"
+          "VCPKG_ROOT=$root" >> $env:GITHUB_ENV
+          "VCPKGRS_TRIPLET=x64-windows-static-md" >> $env:GITHUB_ENV
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run sidecars
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          releaseId: ${{ needs.draft.outputs.id }}
+          uploadUpdaterJson: false

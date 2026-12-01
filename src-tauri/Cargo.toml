@@ -8,6 +8,9 @@ repository.workspace = true
 [lib]
 name = "mikasa_app"
 crate-type = ["rlib"]
+[[bin]]
+name = "mikasa"
+path = "src/main.rs"
 
 [build-dependencies]
 tauri-build = { workspace = true }
