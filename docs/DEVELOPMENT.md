@@ -87,6 +87,7 @@ Pushing a tag `v<version>` (the version in `Cargo.toml`) runs `.github/workflows
 1. Creates a draft GitHub release with generated notes. Tags with a suffix, such as `v0.1.0-rc.1`, make a pre-release.
 2. Builds on macOS arm64 (`macos-15`), macOS x64 (`macos-15-intel`), Windows x64 (`windows-2022`, libheif and libarchive from vcpkg) and Linux x64 (`ubuntu-22.04`, so the AppImage runs on the oldest supported glibc), each with its real sidecars.
 3. `tauri-action` uploads `.dmg`, `.msi`, setup `.exe`, `.AppImage`, `.deb` and `.rpm` to the draft. When the repository secret `TAURI_SIGNING_PRIVATE_KEY` is set, it also uploads the signed updater bundles and `latest.json`.
+4. `scripts/package-manifests.mjs` writes the Homebrew cask (`Casks/mikasa.rb`) and the winget manifests (`manifests/n/NyanLinHtutRain/Mikasa/<version>/`) from the draft's asset digests, and the run uploads them as the workflow artifact `packages-<tag>`.
 macOS builds are ad-hoc signed (`signingIdentity: "-"`), nothing else is signed (D-7). A maintainer checks the artifacts and publishes the draft by hand. The update check (FR-53) reads `latest.json` from the latest published, non-pre-release release.
 
 ### Updater key
@@ -96,6 +97,11 @@ Updates are verified with a Tauri updater key pair, set up once:
 3. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (the private key file's content) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 
 Without the public key, Mikasa still finds updates but refuses to install them.
+
+### Homebrew and winget
+After publishing a release, copy the files from its `packages-<tag>` artifact:
+- Homebrew: commit `Casks/mikasa.rb` to the `NyanLinHtutRain/homebrew-tap` repository. Users then run `brew install --cask nyanlinhtutrain/tap/mikasa`.
+- winget: run `winget validate <version folder>` on Windows, then open a pull request with the folder in `microsoft/winget-pkgs`.
 
 ## Branches and pull requests
 
