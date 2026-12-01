@@ -1,6 +1,8 @@
 //! The Metadata tool: view, edit or remove metadata, dispatched to a backend by file family.
 mod changes;
+mod group;
 mod image;
+mod media;
 mod strip;
 
 use crate::image::options::{field, select, shown_when};
@@ -15,12 +17,15 @@ use mikasa_core::operations::{
     OptionValue, OptionValues, Registry,
 };
 use mikasa_core::output::Naming;
+use std::path::Path;
 use std::sync::Arc;
 
 const ACTION: &str = "action";
 const VIEW: &str = "view";
 const EDIT: &str = "edit";
 const REMOVE: &str = "remove";
+const REMOVE_CHAPTERS: &str = "removeChapters";
+const REMOVE_COVER: &str = "removeCover";
 const NO_METADATA: &str = "This file has no metadata.";
 
 pub(crate) fn register(registry: &mut Registry) {
@@ -31,36 +36,68 @@ pub(crate) fn register(registry: &mut Registry) {
 #[derive(Clone, Copy)]
 enum Backend {
     Image,
+    Media,
+}
+
+/// What a metadata copy does besides keeping the media data.
+#[derive(Clone, Copy)]
+enum Rewrite<'a> {
+    Edit(&'a Changes),
+    Remove(Removal),
+}
+
+/// What Remove all drops besides the tags, for video and audio.
+#[derive(Clone, Copy)]
+struct Removal {
+    chapters: bool,
+    cover: bool,
 }
 
 impl Backend {
     fn for_format(format: Format) -> Option<Self> {
         match format.family() {
             Family::Image if image::FORMATS.contains(&format) => Some(Backend::Image),
+            Family::Video | Family::Audio if media::supports(format) => Some(Backend::Media),
             _ => None,
         }
     }
 
     async fn view(
         self,
+        ctx: &JobContext,
         input: &FileInfo,
         format: Format,
     ) -> Result<Vec<(String, String)>, OpError> {
         match self {
             Backend::Image => Ok(image::view(&tokio::fs::read(&input.path).await?, format)),
+            Backend::Media => media::view(ctx, &input.path, format).await,
         }
     }
 
     async fn write(
         self,
+        ctx: &JobContext,
         input: &FileInfo,
         format: Format,
-        changes: Option<&Changes>,
-    ) -> Result<Vec<u8>, OpError> {
-        let data = tokio::fs::read(&input.path).await?;
-        match (self, changes) {
-            (Backend::Image, Some(changes)) => image::edit(&data, format, changes),
-            (Backend::Image, None) => image::remove(&data, format),
+        rewrite: Rewrite<'_>,
+        output: &Path,
+    ) -> Result<(), OpError> {
+        let path = &input.path;
+        match (self, rewrite) {
+            (Backend::Media, Rewrite::Edit(changes)) => {
+                media::edit(ctx, path, format, changes, output).await
+            }
+            (Backend::Media, Rewrite::Remove(removal)) => {
+                media::remove(ctx, path, format, removal, output).await
+            }
+            (Backend::Image, rewrite) => {
+                let data = tokio::fs::read(path).await?;
+                let bytes = match rewrite {
+                    Rewrite::Edit(changes) => image::edit(&data, format, changes)?,
+                    Rewrite::Remove(_) => image::remove(&data, format)?,
+                };
+                Ok(tokio::fs::write(output, bytes).await?)
+            }
         }
     }
 }
@@ -101,6 +138,14 @@ fn fields() -> Vec<OptionField> {
         Some(OptionValue::Bool(false)),
     );
     fields.push(shown_when(gps, ACTION, EDIT));
+    let removals = [
+        (REMOVE_CHAPTERS, "Remove chapters"),
+        (REMOVE_COVER, "Remove cover art"),
+    ];
+    fields.extend(removals.into_iter().map(|(key, label)| {
+        let on = Some(OptionValue::Bool(true));
+        shown_when(field(key, label, OptionKind::Toggle, on), ACTION, REMOVE)
+    }));
     fields
 }
 
@@ -131,16 +176,22 @@ impl Operation for Metadata {
         let changes = (action == EDIT)
             .then(|| Changes::new(options))
             .transpose()?;
+        let rewrite = match &changes {
+            Some(changes) => Rewrite::Edit(changes),
+            None => Rewrite::Remove(Removal {
+                chapters: options.flag(REMOVE_CHAPTERS) != Some(false),
+                cover: options.flag(REMOVE_COVER) != Some(false),
+            }),
+        };
         let mut output = JobOutput::default();
         for input in inputs {
             let format = input.format.ok_or(OpError::Unsupported)?;
             let backend = Backend::for_format(format).ok_or(OpError::Unsupported)?;
             if action == VIEW {
-                let rows = backend.view(input, format).await?;
+                let rows = backend.view(ctx, input, format).await?;
                 output.table.get_or_insert_default().extend(rows);
                 continue;
             }
-            let bytes = backend.write(input, format, changes.as_ref()).await?;
             let suffix = if changes.is_some() {
                 "tagged"
             } else {
@@ -149,7 +200,9 @@ impl Operation for Metadata {
             let planned = ctx
                 .planner()
                 .plan(&input.path, Naming::Suffixed { suffix, format })?;
-            tokio::fs::write(planned.path(), &bytes).await?;
+            backend
+                .write(ctx, input, format, rewrite, planned.path())
+                .await?;
             output.files.push(ctx.planner().commit(planned)?);
         }
         if output.table.as_ref().is_some_and(Vec::is_empty) {

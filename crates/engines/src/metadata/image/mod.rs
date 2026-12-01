@@ -3,6 +3,7 @@ mod tags;
 
 use super::changes::{Changes, Date};
 use super::failed;
+use super::group::table;
 use super::strip::{Strip, strip};
 use crate::image::exif;
 use little_exif::exif_tag::ExifTag;
@@ -20,17 +21,14 @@ pub fn view(data: &[u8], format: Format) -> Vec<(String, String)> {
         return Vec::new();
     };
     let endian = metadata.get_endian();
-    let mut rows: Vec<_> = metadata
+    let rows = metadata
         .get_ifds()
         .iter()
         .filter(|ifd| ifd.get_generic_ifd_nr() == 0)
         .flat_map(|ifd| ifd.get_tags().iter().map(|tag| (ifd.get_ifd_type(), tag)))
         .filter_map(|(ifd, tag)| tags::row(tag, ifd, &endian))
         .collect();
-    rows.sort_by_key(|row| row.0);
-    rows.into_iter()
-        .map(|(group, name, value)| (format!("{}: {name}", group.label()), value))
-        .collect()
+    table(rows)
 }
 
 /// `data` with the EXIF fields `changes` names set, keeping the pixels as they are.

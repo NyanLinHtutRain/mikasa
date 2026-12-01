@@ -8,8 +8,10 @@ pub mod preview;
 pub mod probe;
 mod progress;
 mod subtitles;
+pub mod tags;
 mod tools;
 
+pub(crate) use audio::COVER_OUTPUTS;
 use mikasa_core::catalog::ConversionTable;
 use mikasa_core::errors::OpError;
 use mikasa_core::sidecar::{Sidecars, Tool};
