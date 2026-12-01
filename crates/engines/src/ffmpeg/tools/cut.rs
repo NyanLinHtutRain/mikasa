@@ -23,6 +23,14 @@ pub fn field() -> OptionField {
     select(MODE, "Cut", &modes, EXACT)
 }
 
+/// The video's own format when it is a video output, otherwise MP4.
+pub fn kept_format(from: Format) -> Format {
+    match Container::of(from) {
+        Some(container) if container.video.is_some() => from,
+        _ => Format::Mp4,
+    }
+}
+
 /// Writes parts of one video in its own container, or as MP4 when no video output matches it.
 pub struct Cut {
     format: Format,
@@ -32,10 +40,7 @@ pub struct Cut {
 
 impl Cut {
     pub fn new(from: Format, options: &OptionValues) -> Result<Self, OpError> {
-        let format = match Container::of(from) {
-            Some(container) if container.video.is_some() => from,
-            _ => Format::Mp4,
-        };
+        let format = kept_format(from);
         // Exact cuts re-encode audio too: copied audio starts at the keyframe before the cut.
         let fast = options.text(MODE) == Some(FAST);
         Ok(Self {

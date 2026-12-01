@@ -27,7 +27,7 @@ export const commands = {
 	cancelJob: (id: JobId, options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_job", { id }, options),
 	listJobs: (options?: InvokeOptions) => __TAURI_INVOKE<Job_Serialize[]>("list_jobs", undefined, options),
 	answerPassword: (id: JobId, password: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("answer_password", { id, password }, options),
-	/**  Writes a downscaled upright copy of a selected image for the image editor. */
+	/**  Writes a downscaled upright copy of a selected image, or of a video's middle frame, for the image editor. */
 	previewImage: (path: string, options?: InvokeOptions) => typedError<ImagePreview, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_image", { path }, options)),
 	pdfPageCount: (path: string, options?: InvokeOptions) => typedError<number, ErrorInfo_Serialize>(__TAURI_INVOKE("pdf_page_count", { path }, options)),
 	/**  Renders a thumbnail of one PDF page into the cache folder; unchanged files reuse it. */
@@ -116,7 +116,9 @@ export type Cleaned_Serialize = {
 	text: string,
 };
 
-export type EditorKind = "image" | "media" | "pages";
+export type EditorKind = "image" | "media" | "pages" | 
+/**  The image editor's crop tab alone, on a video frame. */
+"crop";
 
 /**  External programs an operation can need; crate engines are always present. */
 export type EngineId = "ffmpeg" | "mupdf" | "ghostscript" | "pandoc" | "libreOffice";

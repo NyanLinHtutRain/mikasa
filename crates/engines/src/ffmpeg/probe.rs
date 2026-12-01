@@ -13,7 +13,7 @@ pub struct MediaInfo {
     pub streams: Vec<Stream>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Stream {
     /// ffmpeg's stream index, as used in `-map 0:<index>`.
     pub index: usize,
@@ -27,15 +27,34 @@ pub struct Stream {
     /// Audio samples per second, for example 44100.
     pub sample_rate: Option<u32>,
     pub channels: Option<u32>,
+    /// Degrees the display matrix turns the picture.
+    pub rotation: i32,
+    pub pixel_format: Option<String>,
+    /// Average frames per second as ffprobe writes it, such as `30000/1001`.
+    pub frame_rate: Option<String>,
+    /// A hash of the codec's setup data, such as H.264 parameter sets.
+    pub extradata: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+impl Stream {
+    /// Width and height as shown, after the display rotation.
+    pub fn display_size(&self) -> Option<(u32, u32)> {
+        let size = self.width.zip(self.height)?;
+        Some(match self.rotation.rem_euclid(180) {
+            90 => (size.1, size.0),
+            _ => size,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum StreamKind {
     Video,
     Audio,
     Subtitle,
     /// A still picture attached as cover art.
     Cover,
+    #[default]
     Other,
 }
 
@@ -69,6 +88,8 @@ pub async fn probe(
         "json".into(),
         "-show_format".into(),
         "-show_streams".into(),
+        "-show_data_hash".into(),
+        "CRC32".into(),
         input.into(),
     ];
     let mut json = String::new();
@@ -118,8 +139,18 @@ struct RawStream {
     bits_per_raw_sample: Option<String>,
     sample_rate: Option<String>,
     channels: Option<u32>,
+    pix_fmt: Option<String>,
+    avg_frame_rate: Option<String>,
+    extradata_hash: Option<String>,
+    #[serde(default)]
+    side_data_list: Vec<SideData>,
     #[serde(default)]
     disposition: Disposition,
+}
+
+#[derive(Deserialize)]
+struct SideData {
+    rotation: Option<f64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -146,6 +177,14 @@ impl From<RawStream> for Stream {
             bits: raw.bits_per_raw_sample.and_then(|text| text.parse().ok()),
             sample_rate: raw.sample_rate.and_then(|text| text.parse().ok()),
             channels: raw.channels,
+            rotation: raw
+                .side_data_list
+                .iter()
+                .find_map(|data| data.rotation)
+                .map_or(0, |degrees| degrees.round() as i32),
+            pixel_format: raw.pix_fmt,
+            frame_rate: raw.avg_frame_rate.filter(|rate| !rate.starts_with('0')),
+            extradata: raw.extradata_hash,
         }
     }
 }
@@ -176,6 +215,24 @@ mod tests {
         assert_eq!(info.streams[0].channels, Some(2));
         assert_eq!(info.video(), None);
         assert_eq!(info.cover().map(|stream| stream.index), Some(1));
+    }
+
+    #[test]
+    fn a_quarter_turn_swaps_the_shown_size() {
+        let json = r#"{
+            "streams": [
+                {"codec_type": "video", "codec_name": "h264", "width": 320, "height": 240,
+                 "pix_fmt": "yuv420p", "avg_frame_rate": "25/1", "extradata_hash": "CRC32:4848b3ed",
+                 "side_data_list": [{"side_data_type": "Display Matrix", "rotation": -90}]}
+            ],
+            "format": {}
+        }"#;
+        let video = parse(json).unwrap().video().unwrap().clone();
+        assert_eq!(video.rotation, -90);
+        assert_eq!(video.display_size(), Some((240, 320)));
+        assert_eq!(video.pixel_format.as_deref(), Some("yuv420p"));
+        assert_eq!(video.frame_rate.as_deref(), Some("25/1"));
+        assert_eq!(video.extradata.as_deref(), Some("CRC32:4848b3ed"));
     }
 
     #[test]
