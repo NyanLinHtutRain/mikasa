@@ -120,7 +120,12 @@
           "archive": "none",
           "path": "gs-x86_64-apple-darwin"
         },
-        "x86_64-pc-windows-msvc": "build",
+        "x86_64-pc-windows-msvc": {
+          "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-gs-10.08.0/gs-x86_64-pc-windows-msvc.exe",
+          "sha256": "da37f4eb13d84bf6632f3e4c8ed27d28c0bd4e5d860238b476572ca7cb288a6e",
+          "archive": "none",
+          "path": "gs-x86_64-pc-windows-msvc.exe"
+        },
         "x86_64-unknown-linux-gnu": {
           "url": "https://github.com/NyanLinHtutRain/mikasa/releases/download/sidecars-gs-10.08.0/gs-x86_64-unknown-linux-gnu",
           "sha256": "4d47affaf3e98c752d3dcdb7d66f1cebbb3f3992fe60c73e5d8f91fab7ab2457",
