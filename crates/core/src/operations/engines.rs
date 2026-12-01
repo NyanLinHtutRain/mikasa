@@ -12,15 +12,17 @@ pub enum EngineId {
     Ghostscript,
     Pandoc,
     LibreOffice,
+    Pages,
 }
 
 impl EngineId {
-    pub const ALL: [EngineId; 5] = [
+    pub const ALL: [EngineId; 6] = [
         EngineId::Ffmpeg,
         EngineId::Mupdf,
         EngineId::Ghostscript,
         EngineId::Pandoc,
         EngineId::LibreOffice,
+        EngineId::Pages,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -29,12 +31,18 @@ impl EngineId {
             EngineId::Ghostscript => "Ghostscript",
             EngineId::Pandoc => "pandoc",
             EngineId::LibreOffice => "LibreOffice",
+            EngineId::Pages => "Apple Pages",
         }
     }
 
     /// True for engines the user installs; Mikasa bundles all others.
     pub fn user_installed(self) -> bool {
-        matches!(self, EngineId::LibreOffice)
+        matches!(self, EngineId::LibreOffice | EngineId::Pages)
+    }
+    /// True when operations needing this engine are hidden while it is missing, instead of
+    /// shown with an install note. Pages output exists only where Pages is installed (PLAT-4).
+    pub fn hidden_when_missing(self) -> bool {
+        !self.user_installed() || self == EngineId::Pages
     }
 
     /// Where the user gets an engine Mikasa does not bundle.

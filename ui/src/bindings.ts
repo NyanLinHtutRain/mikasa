@@ -121,7 +121,7 @@ export type EditorKind = "image" | "media" | "pages" |
 "crop";
 
 /**  External programs an operation can need; crate engines are always present. */
-export type EngineId = "ffmpeg" | "mupdf" | "ghostscript" | "pandoc" | "libreOffice";
+export type EngineId = "ffmpeg" | "mupdf" | "ghostscript" | "pandoc" | "libreOffice" | "pages";
 
 export type EngineStatus = EngineStatus_Serialize | EngineStatus_Deserialize;
 
