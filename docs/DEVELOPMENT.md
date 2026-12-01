@@ -58,7 +58,7 @@ npm run dev             # starts the app with hot reload
 
 `scripts/fetch-sidecars.mjs` downloads, verifies checksums, and places binaries at `src-tauri/binaries/<name>-<rust-target-triple>[.exe]`, the layout Tauri's `externalBin` expects. It also writes the third-party notices file bundled with the app.
 
-Tools without official binaries for a target are built from source by `scripts/build-sidecar.sh <tool>`, which checks the source against `sourceSha256`, builds for the host and fails if the result links non-system libraries. The manually triggered `Sidecars` workflow (`.github/workflows/sidecars.yml`) runs it on each runner and publishes the binaries to the release `sidecars-<name>-<version>`; the matching `sidecars.json` targets point at those assets with `"archive": "none"`.
+Tools without official binaries for a target are built from source by `scripts/build-sidecar.sh <tool>`, which checks the source against `sourceSha256`, builds for the host (on Windows, from Git Bash with Visual Studio's MSVC) and fails if the result links non-system libraries. The manually triggered `Sidecars` workflow (`.github/workflows/sidecars.yml`) runs it on each runner and publishes the binaries to the release `sidecars-<name>-<version>`, adding only assets the release does not have yet; the matching `sidecars.json` targets point at those assets with `"archive": "none"`.
 
 To update a sidecar: change its version, URLs and checksums in `sidecars.json` (for built tools, also `sourceSha256`, then run the `Sidecars` workflow and take the new asset checksums from its log), run `npm run sidecars`, run `npm run test:engines`.
 

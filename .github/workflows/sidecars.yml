@@ -12,6 +12,13 @@ jobs:
       matrix:
         tool: [mutool, gs]
         runner: [macos-15, macos-15-intel, ubuntu-22.04]
+        include:
+          # VS 2026 (windows-2025) hits an internal compiler error on Ghostscript 10.08.
+          - tool: gs
+            runner: windows-2022
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - run: scripts/build-sidecar.sh ${{ matrix.tool }}
@@ -47,5 +54,9 @@ jobs:
             gh release create "$tag" --target "$GITHUB_SHA" --title "$TOOL $version" \
               --notes "Built by the Sidecars workflow with scripts/build-sidecar.sh from $source"
           fi
-          gh release upload "$tag" assets/* --clobber
+          # Published checksums are pinned in sidecars.json, so existing assets are never replaced.
+          published="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+          for asset in assets/*; do
+            if ! grep -qxF "$(basename "$asset")" <<< "$published"; then gh release upload "$tag" "$asset"; fi
+          done
           shasum -a 256 assets/*
