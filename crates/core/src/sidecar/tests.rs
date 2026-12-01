@@ -153,3 +153,15 @@ mod unix {
         assert_eq!(details, expected[expected.len() - STDERR_TAIL..]);
     }
 }
+#[tokio::test]
+async fn pages_is_available_only_once_found() {
+    let sidecars = Sidecars::new(PathBuf::new());
+    assert!(!sidecars.availability().is_available(EngineId::Pages));
+    let result = sidecars.run_pages(&[], &CancellationToken::new()).await;
+    assert!(matches!(
+        result,
+        Err(OpError::EngineMissing(EngineId::Pages))
+    ));
+    let sidecars = sidecars.with_pages(true);
+    assert!(sidecars.availability().is_available(EngineId::Pages));
+}

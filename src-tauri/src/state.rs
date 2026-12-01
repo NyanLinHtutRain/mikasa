@@ -10,6 +10,7 @@ use mikasa_core::sidecar::Sidecars;
 use tauri::{AppHandle, Manager};
 
 use crate::clipboard::SystemClipboard;
+use crate::commands::float::Floats;
 use crate::events::TauriJobEvents;
 use crate::paths::SessionPaths;
 use crate::platform::Native;
@@ -26,6 +27,7 @@ pub struct AppState {
     pub fonts: OnceLock<Vec<String>>,
     pub platform: Native,
     pub paste_guide_shown: AtomicBool,
+    pub floats: Floats,
     startup_files: Mutex<Vec<PathBuf>>,
 }
 
@@ -37,7 +39,10 @@ impl AppState {
         let bin_dir = exe.parent().ok_or("the app has no folder")?;
         let soffice =
             mikasa_engines::libreoffice::find_soffice(settings.libre_office_path.as_deref());
-        let sidecars = Arc::new(Sidecars::new(bin_dir.to_path_buf()).with_soffice(soffice));
+        let sidecars = Sidecars::new(bin_dir.to_path_buf())
+            .with_soffice(soffice)
+            .with_pages(mikasa_engines::pages_installed());
+        let sidecars = Arc::new(sidecars);
         let mut registry = Registry::default();
         mikasa_engines::register_all(&mut registry);
         let registry = Arc::new(registry);
@@ -59,6 +64,7 @@ impl AppState {
             fonts: OnceLock::new(),
             platform: Native,
             paste_guide_shown: AtomicBool::new(false),
+            floats: Floats::default(),
             startup_files: Mutex::default(),
         })
     }

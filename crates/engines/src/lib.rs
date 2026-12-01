@@ -21,6 +21,7 @@ use mikasa_core::operations::{Registry, convert};
 use std::sync::Arc;
 
 pub use image::{ImagePreview, preview as image_preview};
+pub use iwork::pages_installed;
 /// Adds every engine's conversions and tools to `registry`.
 pub fn register_all(registry: &mut Registry) {
     let mut table = ConversionTable::default();
@@ -32,6 +33,7 @@ pub fn register_all(registry: &mut Registry) {
     pandoc::add_conversions(&mut table);
     pptx::add_conversions(&mut table);
     libreoffice::add_conversions(&mut table);
+    iwork::add_exports(&mut table);
     ffmpeg::add_conversions(&mut table);
     convert::register(registry, Arc::new(table));
     image::register_tools(registry);

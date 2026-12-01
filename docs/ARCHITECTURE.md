@@ -8,7 +8,7 @@ Mikasa is a [Tauri 2](https://v2.tauri.app) desktop app.
 
 - **UI:** React and TypeScript, rendered in the system webview.
 - **Backend:** Rust. A thin Tauri shell over plain Rust library crates.
-- **Engines:** Rust crates compiled into the app, plus a few bundled command-line tools ("sidecars") run as child processes. LibreOffice is the only engine the user installs separately.
+- **Engines:** Rust crates compiled into the app, plus a few bundled command-line tools ("sidecars") run as child processes. LibreOffice is the only engine the user installs separately; on macOS, Apple Pages is also used when installed.
 
 ```
 ┌──────────────── UI (React, ui/) ────────────────┐
@@ -134,7 +134,7 @@ One `Settings` struct with serde defaults, stored as JSON in the OS app-config f
 
 ### Sidecars (`src/sidecar.rs`)
 
-`Sidecars` resolves each tool's path once at startup (bundled path from the app; for LibreOffice, the `soffice` that `libreoffice::find_soffice` finds from the settings override, standard install paths or `PATH`) and runs it with `tokio::process`:
+`Sidecars` resolves each tool's path once at startup (bundled path from the app; for LibreOffice, the `soffice` that `libreoffice::find_soffice` finds from the settings override, standard install paths or `PATH`; for Apple Pages, whether `iwork::pages_installed` finds it in an Applications folder, driven through `/usr/bin/osascript`) and runs it with `tokio::process`:
 
 - arguments as a list, never through a shell;
 - stdout and stderr streamed, with an optional line parser for progress;
@@ -187,6 +187,7 @@ One module per engine. A module contains the engine's adapter, its conversion su
 | Ghostscript `gs` | sidecar | PDF compression and PDF/A | AGPL-3.0 |
 | pandoc | sidecar | Document conversions, RTF clipboard fallback, DOCX/ODT tidy input and output, PDF to Markdown and EPUB (from MuPDF HTML) | GPL-2.0+ |
 | LibreOffice `soffice` | external, user-installed | DOCX, ODT, slides and spreadsheets to PDF; PPT and ODP to PPTX; PDF to DOCX and XLSX | MPL-2.0 |
+| Apple Pages (through `osascript`) | external, macOS only, user-installed | DOCX to Pages, the last step of every Pages output | Proprietary, not bundled |
 | `calamine` | crate | Read XLSX, XLS, ODS | MIT |
 | `rust_xlsxwriter` | crate | Write XLSX | MIT / Apache-2.0 |
 | `spreadsheet-ods` | crate | Write ODS | MIT / Apache-2.0 |
@@ -229,7 +230,7 @@ Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app
 
 ### Commands
 
-Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal).
+Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal).
 
 File actions are not operations: they run instantly and create no job. `actions.rs` describes them as `ActionDescriptor` lists filtered by platform, so the UI renders the Actions group the same generic way. All are exported with tauri-specta, which generates `ui/src/bindings.ts` in debug builds.
 
@@ -242,7 +243,7 @@ Commands return quickly. Anything slow is a job.
 ### Windows
 
 - `main`: the app.
-- `float-<n>`: Float windows (ACT-7). Always on top, small, no decorations. Drag-out uses `tauri-plugin-drag`.
+- `float-<n>`: Float windows (ACT-7), one per item, loading `ui/float.html`. Always on top, small, no decorations. `float_preview` returns the window's item with a thumbnail (an image, or a PDF's first page); other items show a file or folder icon and drag the app icon. Drag-out uses `tauri-plugin-drag` and copies the item.
 
 ### Platform layer
 
@@ -277,7 +278,8 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 
 ### Security
 
-- Capabilities grant each window only the commands it uses. Float windows get preview and drag only.
+- Capabilities grant each window only the commands it uses. Float windows get `float_preview`, drag, and moving and closing their own window only.
+- App commands are listed in the app manifest in `src-tauri/build.rs`, so the ACL checks them too. Each needs its `allow-<command>` permission in a file in `src-tauri/capabilities/`; a test fails when one is missing.
 - Strict CSP, no remote URLs, no `eval`.
 - The asset protocol is scoped to the cache folder. User files reach the UI only as preview copies, except media the webview plays as it is: `preview_media` adds that one selected file to the scope instead of copying it.
 - Paths from the UI are validated in commands: they must exist and be files or folders the user selected in this session.
