@@ -81,17 +81,31 @@ pub async fn probe(
     input: &Path,
     cancel: &CancellationToken,
 ) -> Result<MediaInfo, OpError> {
-    let args: Vec<OsString> = vec![
-        "-v".into(),
-        "error".into(),
-        "-print_format".into(),
-        "json".into(),
-        "-show_format".into(),
-        "-show_streams".into(),
-        "-show_data_hash".into(),
-        "CRC32".into(),
-        input.into(),
-    ];
+    let json = ffprobe(sidecars, input, &[], cancel).await?;
+    parse(&json).map_err(failed)
+}
+
+pub(super) async fn ffprobe(
+    sidecars: &Sidecars,
+    input: &Path,
+    extra: &[&str],
+    cancel: &CancellationToken,
+) -> Result<String, OpError> {
+    let mut args: Vec<OsString> = [
+        "-v",
+        "error",
+        "-print_format",
+        "json",
+        "-show_format",
+        "-show_streams",
+        "-show_data_hash",
+        "CRC32",
+    ]
+    .iter()
+    .chain(extra)
+    .map(OsString::from)
+    .collect();
+    args.push(input.into());
     let mut json = String::new();
     let mut collect = |line: &str| {
         json.push_str(line);
@@ -100,13 +114,17 @@ pub async fn probe(
     sidecars
         .run(Tool::Ffprobe, &args, cancel, Some(&mut collect))
         .await?;
-    parse(&json).map_err(|error| OpError::EngineFailed {
-        engine: Tool::Ffprobe.name().into(),
-        details: error.to_string(),
-    })
+    Ok(json)
 }
 
-fn parse(json: &str) -> serde_json::Result<MediaInfo> {
+pub(super) fn failed(error: serde_json::Error) -> OpError {
+    OpError::EngineFailed {
+        engine: Tool::Ffprobe.name().into(),
+        details: error.to_string(),
+    }
+}
+
+pub(super) fn parse(json: &str) -> serde_json::Result<MediaInfo> {
     let output: Output = serde_json::from_str(json)?;
     Ok(MediaInfo {
         duration: output.format.duration.and_then(|text| text.parse().ok()),

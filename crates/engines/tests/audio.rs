@@ -5,6 +5,8 @@ mod compress;
 mod jobs;
 #[path = "common/media.rs"]
 mod media;
+#[path = "audio/metadata.rs"]
+mod metadata;
 #[path = "audio/tools.rs"]
 mod tools;
 

@@ -1,4 +1,5 @@
 //! Names, groups and readable values for EXIF tags.
+use crate::metadata::group::Group;
 use little_exif::endian::Endian;
 use little_exif::exif_tag::ExifTag;
 use little_exif::exif_tag_format::ExifTagFormat;
@@ -17,30 +18,7 @@ const XP_NAMES: [(u16, &str); 5] = [
     (0x9c9f, "Subject"),
 ];
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Group {
-    Description,
-    Author,
-    Dates,
-    Camera,
-    Location,
-    Software,
-    Image,
-}
-
 impl Group {
-    pub fn label(self) -> &'static str {
-        match self {
-            Group::Description => "Description",
-            Group::Author => "Author",
-            Group::Dates => "Dates",
-            Group::Camera => "Camera",
-            Group::Location => "Location",
-            Group::Software => "Software",
-            Group::Image => "Image",
-        }
-    }
-
     fn of(hex: u16, ifd: ExifTagGroup) -> Self {
         match (ifd, hex) {
             (ExifTagGroup::GPS, _) => Group::Location,
