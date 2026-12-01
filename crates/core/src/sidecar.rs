@@ -14,6 +14,7 @@ use crate::operations::{EngineAvailability, EngineId};
 mod tests;
 
 const STDERR_TAIL: usize = 4096;
+const OSASCRIPT: &str = "/usr/bin/osascript";
 
 /// A bundled command-line tool; keep in the order of `scripts/sidecars.json` and `externalBin`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,11 +59,12 @@ impl Tool {
     }
 }
 
-/// Finds and runs the bundled tools in one folder, and the user's LibreOffice.
+/// Finds and runs the bundled tools in one folder, and the user's LibreOffice and Apple Pages.
 #[derive(Debug, Clone)]
 pub struct Sidecars {
     bin_dir: PathBuf,
     soffice: Option<PathBuf>,
+    pages: bool,
 }
 
 impl Sidecars {
@@ -70,12 +72,18 @@ impl Sidecars {
         Self {
             bin_dir,
             soffice: None,
+            pages: false,
         }
     }
 
     /// Sets the installed LibreOffice `soffice`, found once at startup.
     pub fn with_soffice(mut self, soffice: Option<PathBuf>) -> Self {
         self.soffice = soffice;
+        self
+    }
+    /// Records whether Apple Pages is installed, found once at startup.
+    pub fn with_pages(mut self, installed: bool) -> Self {
+        self.pages = installed;
         self
     }
 
@@ -100,6 +108,7 @@ impl Sidecars {
             engines.set(engine, available);
         }
         engines.set(EngineId::LibreOffice, self.soffice.is_some());
+        engines.set(EngineId::Pages, self.pages);
         engines
     }
 
@@ -140,6 +149,20 @@ impl Sidecars {
             return Err(OpError::EngineMissing(EngineId::LibreOffice));
         };
         run_program(EngineId::LibreOffice.label(), soffice, args, cancel, None)
+            .await
+            .map(drop)
+    }
+    /// Runs macOS `osascript` with `args` to drive the installed Apple Pages; cancelling kills it.
+    pub async fn run_pages(
+        &self,
+        args: &[OsString],
+        cancel: &CancellationToken,
+    ) -> Result<(), OpError> {
+        if !self.pages {
+            return Err(OpError::EngineMissing(EngineId::Pages));
+        }
+        let program = Path::new(OSASCRIPT);
+        run_program(EngineId::Pages.label(), program, args, cancel, None)
             .await
             .map(drop)
     }

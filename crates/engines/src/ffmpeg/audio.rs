@@ -173,6 +173,7 @@ mod tests {
             bits,
             sample_rate: None,
             channels: None,
+            ..Stream::default()
         }
     }
 

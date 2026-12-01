@@ -70,6 +70,7 @@ mod tests {
                 bits: None,
                 sample_rate: Some(44_100),
                 channels: Some(channels),
+                ..Stream::default()
             }],
         };
         let mut options = OptionValues::default();

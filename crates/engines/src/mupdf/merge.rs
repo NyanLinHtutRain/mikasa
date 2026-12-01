@@ -7,8 +7,7 @@ use mikasa_core::detect::FileInfo;
 use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
 use mikasa_core::operations::{
-    Grouping, JobOutput, Operation, OperationDescriptor, OperationGroup, OptionKind, OptionValue,
-    OptionValues,
+    Grouping, JobOutput, Operation, OperationDescriptor, OperationGroup, OptionKind, OptionValues,
 };
 use mikasa_core::output::Naming;
 use mikasa_core::sidecar::Tool;
@@ -52,7 +51,7 @@ impl Operation for Merge {
         inputs: &[FileInfo],
         options: &OptionValues,
     ) -> Result<JobOutput, OpError> {
-        let order = order(options.get(ORDER), inputs.len())?;
+        let order = options.order(ORDER, inputs.len())?;
         let script = script::write(SCRIPT, ".js")?;
         let first = &inputs[order[0]].path;
         let naming = Naming::Combined {
@@ -77,35 +76,5 @@ impl Operation for Merge {
             files: vec![ctx.planner().commit(planned)?],
             ..JobOutput::default()
         })
-    }
-}
-/// The input indexes in merge order; `value` must list each of the `count` inputs once.
-fn order(value: Option<&OptionValue>, count: usize) -> Result<Vec<usize>, OpError> {
-    let Some(OptionValue::Order(indexes)) = value else {
-        return Err(invalid_order());
-    };
-    let order: Vec<usize> = indexes.iter().map(|&index| index as usize).collect();
-    let mut sorted = order.clone();
-    sorted.sort_unstable();
-    if count == 0 || !sorted.into_iter().eq(0..count) {
-        return Err(invalid_order());
-    }
-    Ok(order)
-}
-fn invalid_order() -> OpError {
-    OpError::InvalidOptions("Order must list each file once. Choose the files again.".into())
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn order_lists_every_input_once() {
-        let value = OptionValue::Order(vec![2, 0, 1]);
-        assert_eq!(order(Some(&value), 3).unwrap(), [2, 0, 1]);
-        for wrong in [vec![0, 1], vec![0, 1, 3], vec![]] {
-            let value = OptionValue::Order(wrong);
-            assert!(order(Some(&value), 3).is_err());
-        }
-        assert!(order(None, 2).is_err());
     }
 }

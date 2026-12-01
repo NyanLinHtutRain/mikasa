@@ -84,7 +84,7 @@ Markdown and EPUB are made from MuPDF's HTML of the PDF through pandoc. Headings
 
 - PDF output needs LibreOffice.
 - Pages input: the preview PDF embedded in the file is extracted. If the file has no preview, the job explains how to export from Pages.
-- Pages output goes through DOCX, then Apple Pages converts it.
+- Pages output goes through DOCX, then Apple Pages converts it. It is hidden when Pages is not installed. The first Pages job asks to allow Mikasa to control Pages (System Settings > Privacy & Security > Automation).
 - Option for Markdown output: flavor (GitHub, CommonMark; default GitHub).
 - Images in a document are kept. Markdown output embeds them as data URIs, so it stays one file. Images linked from the web stay links and are never downloaded.
 - TXT input: blank lines separate paragraphs and line breaks are kept.
@@ -215,6 +215,11 @@ The image editor combines crop, adjust, annotate and redact in one view with tab
 - Trim, Split and Snapshot open the media editor on one video. Trim keeps the one marked range: `clip-trimmed.mp4`. Split cuts at the marked points, every N seconds (default 60) or into N equal parts (2 to 1000): `clip-part1.mp4`, `clip-part2.mp4` and so on.
 - Trim and Split keep the video's format (M4V, FLV, MPEG and 3GP become MP4) with its main video and first audio track. Exact mode (the default) re-encodes at high quality and cuts within one frame. Fast mode copies the streams, so a cut can start up to one keyframe interval early.
 - Snapshot saves the frame at each marked point, or at the playhead when no point is marked, as PNG (default) or JPG: `clip-snapshot.png`, or `clip-snapshot1.png`, `clip-snapshot2.png` for several.
+- Join, Change speed, Crop, Mute and Rotate keep the format the same way (Join takes the first video's), with the main video and first audio track. Re-encoded video uses high quality; Crop, Mute and Rotate copy the audio.
+- Join takes two or more videos and makes one job in the order of the Order list, named after the first: `clip-joined.mp4`. Videos with the same format, codecs, size and encoder settings are copied without re-encoding. Otherwise each picture is fitted inside the first video's size with bars, and videos without sound get silence.
+- Change speed defaults to 1.5× and keeps the frame rate and the audio's pitch: `clip-speed.mp4`.
+- Crop opens the image editor's crop tab, with the same ratios, on the frame halfway through one video: `clip-cropped.mp4`.
+- Mute copies the video without its audio: `clip-muted.mp4`. Rotate: `clip-rotated.mp4`.
 
 ### Audio tools
 

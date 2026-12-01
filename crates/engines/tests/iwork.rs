@@ -3,9 +3,11 @@ mod common;
 mod jobs;
 
 use mikasa_core::catalog::Format;
-use mikasa_core::detect::inspect;
+use mikasa_core::detect::{FileInfo, inspect};
 use mikasa_core::jobs::{Job, JobStatus};
-use mikasa_core::operations::{OptionValue, OptionValues};
+use mikasa_core::operations::{
+    EngineAvailability, EngineId, OptionValue, OptionValues, Platform, Registry,
+};
 use mikasa_core::settings::Settings;
 use mikasa_core::sidecar::Tool;
 use std::fs::{self, File};
@@ -42,6 +44,41 @@ fn files(job: Job) -> Vec<PathBuf> {
     job.output.unwrap().files
 }
 
+fn listed(format: Format) -> FileInfo {
+    FileInfo {
+        path: PathBuf::from(format!("file.{}", format.extensions()[0])),
+        name: "file".into(),
+        size: 1,
+        format: Some(format),
+        family: Some(format.family()),
+        is_dir: false,
+        reason: None,
+    }
+}
+#[test]
+fn pages_output_shows_only_on_macos_with_pages() {
+    let mut registry = Registry::default();
+    mikasa_engines::register_all(&mut registry);
+    let mut engines = EngineAvailability::default();
+    for engine in [EngineId::Pandoc, EngineId::Mupdf, EngineId::LibreOffice] {
+        engines.set(engine, true);
+    }
+    let offered = |format: Format, engines: &EngineAvailability| {
+        let listed = registry.for_files(&[listed(format)], Platform::current(), engines);
+        listed.iter().any(|op| op.descriptor.id == "convert.pages")
+    };
+    let inputs = [Format::Docx, Format::Markdown, Format::Html, Format::Pdf];
+    assert!(inputs.iter().all(|format| !offered(*format, &engines)));
+    engines.set(EngineId::Pages, true);
+    let on_mac = cfg!(target_os = "macos");
+    assert!(
+        inputs
+            .iter()
+            .all(|format| offered(*format, &engines) == on_mac)
+    );
+    assert!(!offered(Format::Pages, &engines));
+    assert!(!offered(Format::Png, &engines));
+}
 #[tokio::test]
 async fn pages_to_pdf_extracts_the_preview() {
     let dir = tempfile::tempdir().unwrap();

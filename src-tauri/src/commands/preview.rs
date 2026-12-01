@@ -2,7 +2,7 @@ use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
-use mikasa_core::catalog::Format;
+use mikasa_core::catalog::{Family, Format};
 use mikasa_core::detect::inspect;
 use mikasa_core::errors::{ErrorInfo, OpError};
 use mikasa_core::operations::Platform;
@@ -31,7 +31,7 @@ pub struct ImagePreview {
     pub height: u32,
 }
 
-/// Writes a downscaled upright copy of a selected image for the image editor.
+/// Writes a downscaled upright copy of a selected image, or of a video's middle frame, for the image editor.
 #[tauri::command]
 #[specta::specta]
 pub async fn preview_image(
@@ -39,13 +39,19 @@ pub async fn preview_image(
     state: State<'_, AppState>,
     path: PathBuf,
 ) -> Result<ImagePreview, ErrorInfo> {
-    let session_paths = state.session_paths.clone();
+    if !state.session_paths.is_selected(&path) {
+        return Err(path_not_allowed());
+    }
     let dir = preview_dir(&app).map_err(|error| ErrorInfo::from(&error))?;
+    let image = if inspect(&path).family == Some(Family::Video) {
+        frame(&app, &state, &path)
+            .await
+            .map_err(|error| ErrorInfo::from(&error))?
+    } else {
+        path
+    };
     blocking(move || {
-        if !session_paths.is_selected(&path) {
-            return Err(path_not_allowed());
-        }
-        write_image_preview(&path, &dir, EDITOR_SIZE).map_err(|error| ErrorInfo::from(&error))
+        write_image_preview(&image, &dir, EDITOR_SIZE).map_err(|error| ErrorInfo::from(&error))
     })
     .await
 }
@@ -152,6 +158,15 @@ pub(super) async fn thumbnail(
     cached(app, &name, async |temp| {
         let cancel = CancellationToken::new();
         mupdf::thumbnail(&state.sidecars, pdf, page, THUMBNAIL_SIZE, temp, &cancel).await
+    })
+    .await
+}
+
+async fn frame(app: &AppHandle, state: &AppState, video: &Path) -> Result<PathBuf, OpError> {
+    let name = format!("frame-{:016x}.png", file_key(video)?);
+    cached(app, &name, async |temp| {
+        let cancel = CancellationToken::new();
+        preview::write_frame(&state.sidecars, video, temp, &cancel).await
     })
     .await
 }

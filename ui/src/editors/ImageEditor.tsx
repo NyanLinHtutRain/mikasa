@@ -24,10 +24,14 @@ import MarkLayer from "./image/MarkLayer";
 import { centerBox, centerShape, defaultPen, type Pen } from "./image/marks";
 import RedactPanel from "./image/RedactPanel";
 
-const tabs = ["crop", "adjust", "annotate", "redact"] as const;
-type Tab = (typeof tabs)[number];
+const allTabs = ["crop", "adjust", "annotate", "redact"] as const;
+type Tab = (typeof allTabs)[number];
 
-type Props = { descriptor: OperationDescriptor_Serialize };
+type Props = {
+  descriptor: OperationDescriptor_Serialize;
+  /** The video crop tool offers only the crop tab. */
+  tabs?: readonly Tab[];
+};
 
 /** Removes the last mark, or `null` when there is none. */
 function undo<T>(list: T[], set: (list: T[]) => void) {
@@ -35,7 +39,7 @@ function undo<T>(list: T[], set: (list: T[]) => void) {
 }
 
 /** Edits one image on a preview copy; the backend applies the result at full size. */
-export default function ImageEditor({ descriptor }: Props) {
+export default function ImageEditor({ descriptor, tabs = allTabs }: Props) {
   const file = useStore((state) => state.files[0]);
   const navigate = useStore((state) => state.navigate);
   const startOperation = useStore((state) => state.startOperation);

@@ -9,12 +9,12 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 /// The test clips run at 10 frames per second with a keyframe every second.
-const FRAME: f64 = 0.1;
+pub(super) const FRAME: f64 = 0.1;
 const GOP: f64 = 1.0;
-const LENGTH: f64 = 6.0;
+pub(super) const LENGTH: f64 = 6.0;
 
 /// Writes a six-second 320x240 H.264 clip with a tone, as MP4 with AAC or MKV with Opus.
-async fn clip(sidecars: &Sidecars, dir: &Path, extension: &str) -> PathBuf {
+pub(super) async fn clip(sidecars: &Sidecars, dir: &Path, extension: &str) -> PathBuf {
     let (audio, muxer) = match extension {
         "mp4" => ("aac", "mp4"),
         _ => ("libopus", "matroska"),
@@ -31,7 +31,7 @@ async fn clip(sidecars: &Sidecars, dir: &Path, extension: &str) -> PathBuf {
     path
 }
 
-async fn run(
+pub(super) async fn run(
     sidecars: &Sidecars,
     operation: &str,
     input: &Path,
@@ -51,16 +51,16 @@ async fn run(
 }
 
 /// The files a finished job wrote, by name.
-fn outputs(job: Job) -> Vec<PathBuf> {
+pub(super) fn outputs(job: Job) -> Vec<PathBuf> {
     assert_eq!(job.status, JobStatus::Done, "{:?}", job.error);
     job.output.unwrap().files
 }
 
-fn name(path: &Path) -> &str {
+pub(super) fn name(path: &Path) -> &str {
     path.file_name().unwrap().to_str().unwrap()
 }
 
-fn text(pairs: &[(&str, &str)]) -> OptionValues {
+pub(super) fn text(pairs: &[(&str, &str)]) -> OptionValues {
     let mut options = OptionValues::default();
     for (key, value) in pairs {
         options.insert(*key, OptionValue::Text((*value).into()));
@@ -68,7 +68,7 @@ fn text(pairs: &[(&str, &str)]) -> OptionValues {
     options
 }
 
-async fn duration(sidecars: &Sidecars, path: &Path) -> f64 {
+pub(super) async fn duration(sidecars: &Sidecars, path: &Path) -> f64 {
     probe(sidecars, path).await.duration.unwrap()
 }
 

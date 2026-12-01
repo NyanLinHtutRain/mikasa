@@ -12,8 +12,9 @@ use mikasa_core::errors::OpError;
 use mikasa_core::jobs::JobContext;
 use mikasa_core::operations::{Grouping, JobOutput, Operation, OperationDescriptor, OptionValues};
 use mikasa_core::output::Naming;
-use mikasa_core::sidecar::Tool;
+use mikasa_core::sidecar::{Sidecars, Tool};
 use std::path::Path;
+use tokio_util::sync::CancellationToken;
 
 const FORMAT: &str = "imageFormat";
 
@@ -84,8 +85,13 @@ impl Operation for Snapshot {
             };
             let at = time.to_string();
             // Past the last frame ffmpeg writes nothing; then keep the last frame of the final second.
-            let written = still.write(ctx, &["-ss", &at], &["-frames:v", "1"]).await?
-                || still.write(ctx, &["-sseof", "-1"], &[]).await?;
+            let (sidecars, cancel) = (ctx.sidecars(), ctx.cancel_token());
+            let written = still
+                .write(sidecars, cancel, &["-ss", &at], &["-frames:v", "1"])
+                .await?
+                || still
+                    .write(sidecars, cancel, &["-sseof", "-1"], &[])
+                    .await?;
             if !written {
                 return Err(OpError::EngineFailed {
                     engine: Tool::Ffmpeg.name().into(),
@@ -118,18 +124,19 @@ fn times(marks: &MediaRanges) -> Vec<f64> {
 }
 
 /// One frame of `video` saved to `output`.
-struct Still<'a> {
-    input: &'a Path,
-    video: &'a Stream,
-    format: Format,
-    output: &'a Path,
+pub(in crate::ffmpeg) struct Still<'a> {
+    pub input: &'a Path,
+    pub video: &'a Stream,
+    pub format: Format,
+    pub output: &'a Path,
 }
 
 impl Still<'_> {
     /// Seeks with `seek`, writes frames up to `limit` over each other, and tells whether one was written.
-    async fn write(
+    pub async fn write(
         &self,
-        ctx: &JobContext,
+        sidecars: &Sidecars,
+        cancel: &CancellationToken,
         seek: &[&str],
         limit: &[&str],
     ) -> Result<bool, OpError> {
@@ -141,7 +148,7 @@ impl Still<'_> {
         args.extend(still_args(self.format));
         args.extend(os_args(&["-update", "1", "-f", "image2"]));
         args.push(self.output.into());
-        crate::ffmpeg::run(ctx.sidecars(), &args, None, ctx.cancel_token(), |_| {}).await?;
+        crate::ffmpeg::run(sidecars, &args, None, cancel, |_| {}).await?;
         Ok(std::fs::metadata(self.output)?.len() > 0)
     }
 }

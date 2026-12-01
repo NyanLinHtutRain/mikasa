@@ -59,7 +59,7 @@ impl Registry {
                     .collect();
                 if missing_engines
                     .iter()
-                    .any(|engine| !engine.user_installed())
+                    .any(|engine| engine.hidden_when_missing())
                 {
                     return None;
                 }
