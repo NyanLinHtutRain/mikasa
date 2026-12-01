@@ -7,10 +7,10 @@ use mikasa_core::catalog::Format;
 use mikasa_core::detect::{FileInfo, inspect};
 use mikasa_core::jobs::JobStatus;
 use mikasa_core::operations::{
-    EngineAvailability, EngineId, JobOutput, OptionValues, Platform, Registry,
+    EngineAvailability, EngineId, JobOutput, OptionValue, OptionValues, Platform, Registry,
 };
 use mikasa_core::settings::Settings;
-use mikasa_core::sidecar::Sidecars;
+use mikasa_core::sidecar::{Sidecars, Tool};
 use mikasa_engines::libreoffice::{convert, find_soffice};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
@@ -21,6 +21,7 @@ const DECK: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <office:body><office:presentation>
 <draw:page draw:name="One"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>First slide</text:p></draw:text-box></draw:frame></draw:page>
 <draw:page draw:name="Two"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Second slide</text:p></draw:text-box></draw:frame></draw:page>
+<draw:page draw:name="Three"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Third slide</text:p></draw:text-box></draw:frame></draw:page>
 </office:presentation></office:body></office:document>
 "#;
 /// The installed LibreOffice, or `None` so the test can return early on machines without it.
@@ -122,6 +123,10 @@ fn office_conversions_show_the_libreoffice_note_when_it_is_missing() {
         missing(Format::Odp, "convert.pptx"),
         [EngineId::LibreOffice]
     );
+    assert_eq!(
+        missing(Format::Pptx, "convert.png"),
+        [EngineId::LibreOffice]
+    );
     for operation in ["convert.docx", "convert.xlsx"] {
         assert_eq!(missing(Format::Pdf, operation), [EngineId::LibreOffice]);
     }
@@ -158,6 +163,36 @@ async fn slides_convert_to_pdf() {
     ] {
         let input = saved_as(&sidecars, &source, format, filter).await;
         assert_pdf(&sidecars, &input).await;
+    }
+}
+#[tokio::test]
+#[ignore = "needs LibreOffice"]
+async fn slides_convert_to_one_image_per_slide() {
+    if libreoffice().is_none() {
+        return;
+    }
+    let (_bin, mutool) = common::sidecars(&[Tool::Mutool]);
+    let sidecars = mutool.with_soffice(find_soffice(None));
+    let dir = tempfile::tempdir().unwrap();
+    let input = saved_as(
+        &sidecars,
+        &deck(dir.path()),
+        Format::Pptx,
+        "pptx:Impress MS PowerPoint 2007 XML",
+    )
+    .await;
+    for to in [Format::Png, Format::Jpg] {
+        let mut options = OptionValues::default();
+        options.insert("dpi", OptionValue::Text("72".into()));
+        let operation = format!("convert.{}", to.id());
+        let settings = Settings::default();
+        let mut jobs = jobs::run(sidecars.clone(), &operation, &[&input], options, settings).await;
+        let job = jobs.remove(0);
+        assert_eq!(job.status, JobStatus::Done, "{to:?}: {:?}", job.error);
+        let extension = to.extensions()[0];
+        let expected =
+            (1..=3).map(|page| input.with_file_name(format!("deck-page{page}.{extension}")));
+        assert_eq!(job.output.unwrap().files, expected.collect::<Vec<_>>());
     }
 }
 #[tokio::test]
