@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use mikasa_core::catalog::{Family, FamilyInfo};
+use mikasa_core::catalog::{Category, CategoryInfo};
 use mikasa_core::detect::{FileInfo, inspect};
 use mikasa_core::errors::ErrorInfo;
 use mikasa_core::operations::{ListedOperation, Platform};
@@ -44,8 +44,8 @@ pub fn list_operations(state: State<'_, AppState>, files: Vec<FileInfo>) -> Vec<
 
 #[tauri::command]
 #[specta::specta]
-pub fn list_families() -> Vec<FamilyInfo> {
-    Family::ALL.into_iter().map(Family::info).collect()
+pub fn list_families() -> Vec<CategoryInfo> {
+    Category::ALL.into_iter().map(Category::info).collect()
 }
 
 /// Returns the files passed on the command line at launch, once.

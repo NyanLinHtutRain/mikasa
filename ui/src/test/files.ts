@@ -1,13 +1,27 @@
-import type { FamilyInfo, FileInfo_Serialize } from "../bindings";
+import type { CategoryInfo, FileInfo_Serialize } from "../bindings";
 
-export const families: FamilyInfo[] = [
+export const families: CategoryInfo[] = [
   {
-    family: "image",
+    id: "image",
     label: "Images",
     icon: "Image",
+    description: "Convert, resize and tidy pictures",
     extensions: ["png", "jpg"],
   },
-  { family: "audio", label: "Audio", icon: "AudioLines", extensions: ["mp3"] },
+  {
+    id: "audio",
+    label: "Audio",
+    icon: "AudioLines",
+    description: "Convert, trim and change speed",
+    extensions: ["mp3"],
+  },
+  {
+    id: "office",
+    label: "Office files",
+    icon: "FileStack",
+    description: "Word, PowerPoint and Excel to PDF and more",
+    extensions: ["docx", "pptx", "xlsx"],
+  },
 ];
 
 export function fileInfo(path: string, isDir = false): FileInfo_Serialize {

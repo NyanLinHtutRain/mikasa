@@ -1,54 +1,55 @@
 import { useEffect, useState } from "react";
-import { commands, type FamilyInfo } from "../bindings";
+import { type CategoryInfo, commands } from "../bindings";
+import CategoryCard from "../components/CategoryCard";
 import Grid from "../components/Grid";
-import Tile from "../components/Tile";
+import Icon from "../components/Icon";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
-
-type HomeTile = {
-  id: string;
-  label: string;
-  icon: string;
-  activate: () => void;
-};
+import styles from "./Home.module.css";
 
 export default function Home() {
-  const [families, setFamilies] = useState<FamilyInfo[]>([]);
+  const [categories, setCategories] = useState<CategoryInfo[]>([]);
   const pickFiles = useStore((state) => state.pickFiles);
   const navigate = useStore((state) => state.navigate);
 
   useEffect(() => {
-    void commands.listFamilies().then(setFamilies);
+    void commands.listFamilies().then(setCategories);
   }, []);
 
-  const tiles: HomeTile[] = [
-    ...families.map(({ family, label, icon, extensions }) => ({
-      id: family,
-      label,
-      icon,
-      activate: () => void pickFiles({ name: label, extensions }),
-    })),
-    {
-      id: "cleanPaste",
-      label: strings.cleanPaste,
-      icon: "ClipboardPaste",
-      activate: () => navigate("cleanPaste"),
-    },
-  ];
-
   return (
-    <Grid
-      label={strings.categories}
-      items={tiles}
-      itemKey={(tile) => tile.id}
-      renderItem={(tile, focus) => (
-        <Tile
-          icon={tile.icon}
-          label={tile.label}
-          onClick={tile.activate}
-          focus={focus}
-        />
-      )}
-    />
+    <div className={styles.home}>
+      <button
+        type="button"
+        className={styles.dropArea}
+        onClick={() => void pickFiles()}
+      >
+        <span className={styles.dropChip}>
+          <Icon name="Upload" size={26} />
+        </span>
+        <span className={styles.dropTitle}>{strings.dropArea}</span>
+        <span className={styles.dropHint}>{strings.dropAreaHint}</span>
+      </button>
+      <CategoryCard
+        featured
+        icon="ClipboardPaste"
+        label={strings.cleanPaste}
+        description={strings.cleanPasteSummary}
+        onClick={() => navigate("cleanPaste")}
+      />
+      <Grid
+        label={strings.categories}
+        items={categories}
+        itemKey={(category) => category.id}
+        renderItem={({ label, icon, description, extensions }, focus) => (
+          <CategoryCard
+            icon={icon}
+            label={label}
+            description={description}
+            onClick={() => void pickFiles({ name: label, extensions })}
+            focus={focus}
+          />
+        )}
+      />
+    </div>
   );
 }
