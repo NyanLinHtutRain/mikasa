@@ -16,7 +16,7 @@ Three parts, top to bottom:
 
 | Category | Description |
 |---|---|
-| Images | Convert, resize and tidy pictures |
+| Images | Convert, resize, crop and tidy pictures |
 | Video | Convert, trim, join and compress videos |
 | Audio | Convert, trim, normalize and change speed |
 | PDF | Merge, split, protect and compress PDFs |
