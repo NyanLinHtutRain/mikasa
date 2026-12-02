@@ -36,7 +36,7 @@
   background: var(--color-bg);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-family: var(--font-family);
+  font-family: var(--font-sans);
   font-size: var(--font-size-md);
   color: var(--color-text);
   resize: vertical;

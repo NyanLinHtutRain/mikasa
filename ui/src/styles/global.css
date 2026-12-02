@@ -1,3 +1,5 @@
+@import "@fontsource-variable/fraunces/index.css";
+@import "@fontsource-variable/figtree/index.css";
 @import "./tokens.css";
 
 *,
@@ -11,7 +13,12 @@ body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-family);
+  font-family: var(--font-sans);
   font-size: var(--font-size-md);
   color-scheme: light dark;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
 }

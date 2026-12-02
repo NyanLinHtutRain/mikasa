@@ -146,6 +146,7 @@ function writeNotices() {
       "",
       `- License: ${library.license}`,
       `- Homepage: ${library.homepage}`,
+      ...(library.copyright ? [`- Copyright: ${library.copyright}`] : []),
     ].join("\n"),
   );
   const intro =

@@ -35,10 +35,19 @@ test.each(Object.entries(themes))(
     const pairs = ["text", "text-muted", "accent", "danger"].flatMap((fg) =>
       ["bg", "surface"].map((bg) => [fg, bg]),
     );
-    pairs.push(["bg", "accent"]);
+    pairs.push(
+      ["bg", "accent"],
+      ["text", "surface-tint"],
+      ["accent", "accent-soft"],
+      ["on-accent", "accent"],
+    );
     for (const [fg, bg] of pairs) {
       const ratio = contrast(colors[fg], colors[bg]);
       expect(ratio, `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
   },
 );
+test("the brand colors are exactly mahogany and rose", () => {
+  expect(light.mahogany).toBe("#8e1523");
+  expect(light.rose).toBe("#f3b6b6");
+});

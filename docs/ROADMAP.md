@@ -134,3 +134,12 @@ Installers, updates, package managers, final quality pass.
 | #66 | Opt-in update check | #14, #65 |
 | #67 | Homebrew tap and winget manifests | #65 |
 | #68 | Accessibility and performance pass | All issues in M1 to M8 |
+## M10 Redesign
+Mahogany theme, new Home and file screens, a Clean Paste paste box with table repair and Word export.
+| Issue | Task | Depends on |
+|---|---|---|
+| #142 | Mahogany theme tokens, bundled fonts and new logo | None |
+| #143 | Home layout, Office files category and card descriptions | #142 |
+| #144 | File screen with format pills, tool cards and compact actions | #142, #143 |
+| #145 | Clean Paste screen with paste box and live result | #142 |
+| #146 | Clean Paste table repair and Word export | #145 |
