@@ -290,7 +290,7 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 - **Screens:** Home (category grid), Files (selected files plus the Convert, Tools and Actions grids), Settings, About, CleanPaste.
 - **Generic rendering:** `Grid` and `Tile` render any descriptor list. `OptionsPanel` renders any `OptionField` list. Adding an operation in Rust makes it appear in the UI with no UI change, unless it needs a new editor.
 - **Editors:** `ImageEditor` (canvas; its crop tab alone on a video frame for video crop), `MediaEditor` (player, timeline, waveform), `PageOrganizer` (thumbnail grid). Each outputs one `EditSpec`.
-- **Styling:** CSS Modules, tokens in `styles/tokens.css` (spacing, radius, colors for light and dark). Tiles are plain bordered squares with an icon (`lucide-react`) and a label.
+- **Styling:** CSS Modules, tokens in `styles/tokens.css` (spacing, radius, shadows, fonts, and a mahogany palette built from `#8E1523` and `#F3B6B6` for light and dark). Fraunces (`--font-serif`, headings) and Figtree (`--font-sans`, everything else) are bundled from fontsource packages (D-14). The logo is `ui/src/assets/logo.svg`, and the app icons are generated from it with `tauri icon`. Tiles are plain bordered squares with an icon (`lucide-react`) and a label.
 - **Keyboard:** grids use roving focus with arrow keys; Enter activates; Escape closes the top panel.
 
 ## Data flow example: HEIC to JPG

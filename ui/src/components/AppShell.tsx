@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import logo from "../assets/logo.svg";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
 import styles from "./AppShell.module.css";
@@ -23,6 +24,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             {strings.home}
           </button>
         )}
+        <img className={styles.logo} src={logo} alt="" />
         <h1 className={styles.title}>{strings.appName}</h1>
         {screen !== "settings" && (
           <button

@@ -203,6 +203,18 @@
       "name": "libwebp",
       "license": "BSD-3-Clause",
       "homepage": "https://chromium.googlesource.com/webm/libwebp"
+    },
+    {
+      "name": "Fraunces (font)",
+      "license": "OFL-1.1",
+      "homepage": "https://github.com/undercasetype/Fraunces",
+      "copyright": "Copyright 2020 The Fraunces Project Authors"
+    },
+    {
+      "name": "Figtree (font)",
+      "license": "OFL-1.1",
+      "homepage": "https://github.com/erikdkennedy/figtree",
+      "copyright": "Copyright 2022 The Figtree Project Authors"
     }
   ]
 }

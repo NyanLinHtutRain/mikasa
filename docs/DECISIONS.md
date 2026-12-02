@@ -72,3 +72,8 @@ Short records of choices that shape the project. Add a new entry instead of edit
 **Decision:** `scripts/build-libarchive.sh` builds a static libarchive with only zlib, bzip2, liblzma (built static too), iconv and the platform crypto into `.deps/heif`, and moves its private libraries into `Libs` so the non-static probe links them.
 **Why:** no runtime libarchive dependency, same approach as D-12, and sharing the libheif prefix keeps one `PKG_CONFIG_PATH` without rebuilding libheif.
 **Trade-off:** libarchive cannot decrypt RAR or 7Z, so only password-protected ZIP files open.
+## D-14 Fonts through fontsource packages
+**Context:** The redesign needs Fraunces (titles) and Figtree (body and controls) inside the offline app. Both are SIL OFL 1.1.
+**Decision:** Install `@fontsource-variable/fraunces` and `@fontsource-variable/figtree` as dev dependencies and import their default-axis CSS in `global.css`. Vite copies the woff2 files into the app bundle. Both fonts are listed in `scripts/sidecars.json` `libraries`, so the About screen shows their OFL notices.
+**Why:** versions are pinned in `package-lock.json`, no font binaries live in git, and the woff2 files keep the OFL notice in their name tables. The wrappers are MIT, which is compatible with GPL-3.0.
+**Trade-off:** the latin, latin-ext and vietnamese subsets of each font are bundled (about 100 KB of woff2 in total), and only the weight axis is used, with no italics.

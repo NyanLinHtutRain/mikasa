@@ -10,7 +10,21 @@ import About from "./About";
 vi.mock("@tauri-apps/plugin-opener", () => ({
   openUrl: vi.fn(async () => {}),
 }));
-const notices = "# Third-party software\n\n## tool 1.0\n- License: MIT\n";
+const notices = [
+  "# Third-party software",
+  "",
+  "## tool 1.0",
+  "- License: MIT",
+  "",
+  "## Fraunces (font)",
+  "- License: OFL-1.1",
+  "- Copyright: Copyright 2020 The Fraunces Project Authors",
+  "",
+  "## Figtree (font)",
+  "- License: OFL-1.1",
+  "- Copyright: Copyright 2022 The Figtree Project Authors",
+  "",
+].join("\n");
 const repository = "https://github.com/NyanLinHtutRain/mikasa";
 
 function renderAbout() {
@@ -28,6 +42,8 @@ test("shows the version and the generated notices unchanged", async () => {
     name: strings.thirdPartyNotices,
   });
   expect(region.querySelector("pre")?.textContent).toBe(notices);
+  expect(region).toHaveTextContent("Fraunces (font)");
+  expect(region).toHaveTextContent("Figtree (font)");
 });
 
 test("the license and project links open in the browser", async () => {
