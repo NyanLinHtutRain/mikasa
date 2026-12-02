@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Grid from "./Grid";
-import Tile from "./Tile";
 
 const letters = ["a", "b", "c", "d", "e"];
 
@@ -30,12 +29,9 @@ function renderGrid(onActivate: (letter: string) => void = () => {}) {
       items={letters}
       itemKey={(letter) => letter}
       renderItem={(letter, focus) => (
-        <Tile
-          icon="File"
-          label={letter}
-          onClick={() => onActivate(letter)}
-          focus={focus}
-        />
+        <button type="button" onClick={() => onActivate(letter)} {...focus}>
+          {letter}
+        </button>
       )}
     />,
   );

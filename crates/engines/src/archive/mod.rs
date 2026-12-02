@@ -45,6 +45,7 @@ impl CreateArchive {
                 group: OperationGroup::Convert,
                 label: format.label().into(),
                 icon: Family::Archive.icon().into(),
+                description: String::new(),
                 options: Vec::new(),
                 editor: None,
                 requires: Vec::new(),

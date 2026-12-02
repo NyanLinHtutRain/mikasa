@@ -125,6 +125,17 @@ test("an operation missing an engine shows the install note", async () => {
   ).toBeVisible();
   expect(startJob).not.toHaveBeenCalled();
 });
+test("a pill missing an engine still opens the panel with the install note", async () => {
+  const { startJob } = mockBackend([
+    listed(operations.toOffice, ["libreOffice"]),
+  ]);
+  render(<Files />);
+  await userEvent.click(await screen.findByRole("button", { name: "Docx" }));
+  expect(
+    await screen.findByText(strings.installEngine("LibreOffice")),
+  ).toBeVisible();
+  expect(startJob).not.toHaveBeenCalled();
+});
 test("an editor operation opens the editor stub and Escape returns", async () => {
   mockBackend([listed(operations.crop)]);
   render(<Files />);

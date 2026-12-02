@@ -76,6 +76,7 @@ impl ConvertOperation {
             group: OperationGroup::Convert,
             label: output.label().into(),
             icon: output.family().icon().into(),
+            description: String::new(),
             options,
             editor: None,
             requires: Vec::new(),

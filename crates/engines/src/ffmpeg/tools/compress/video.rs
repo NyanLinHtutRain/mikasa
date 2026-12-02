@@ -33,7 +33,8 @@ pub(super) struct VideoCompress {
 impl VideoCompress {
     pub(super) fn new() -> Self {
         Self {
-            descriptor: plain("video.compress", "Compress", "Shrink", fields()),
+            descriptor: plain("video.compress", "Compress", "Shrink", fields())
+                .described("Make videos smaller by quality or target size."),
         }
     }
 }

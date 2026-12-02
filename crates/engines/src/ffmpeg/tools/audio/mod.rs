@@ -64,26 +64,31 @@ struct AudioTool {
 impl AudioTool {
     fn new(tool: Tool) -> Self {
         let descriptor = match tool {
-            Tool::Trim => descriptor("audio.trim", "Trim", "Scissors", trim::fields()),
+            Tool::Trim => descriptor("audio.trim", "Trim", "Scissors", trim::fields())
+                .described("Keep only the part of a recording you choose."),
             Tool::Normalize => plain(
                 "audio.normalize",
                 "Normalize",
                 "AudioWaveform",
                 normalize::fields(),
-            ),
-            Tool::Bleep => descriptor("audio.bleep", "Bleep", "MicOff", bleep::fields()),
+            )
+            .described("Even out the loudness of a recording."),
+            Tool::Bleep => descriptor("audio.bleep", "Bleep", "MicOff", bleep::fields())
+                .described("Cover parts of a recording with a beep."),
             Tool::Channels => plain(
                 "audio.channels",
                 "Channels",
                 "Headphones",
                 channels::fields(),
-            ),
+            )
+            .described("Switch between stereo and mono."),
             Tool::Speed => plain(
                 "audio.speed",
                 "Change speed",
                 "FastForward",
                 speed::fields(),
-            ),
+            )
+            .described("Play audio faster or slower."),
         };
         Self { tool, descriptor }
     }

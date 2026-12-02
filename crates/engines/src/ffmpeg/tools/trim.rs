@@ -16,7 +16,8 @@ pub(super) struct Trim {
 impl Trim {
     pub(super) fn new() -> Self {
         Self {
-            descriptor: descriptor("video.trim", "Trim", "Scissors", vec![cut::field()]),
+            descriptor: descriptor("video.trim", "Trim", "Scissors", vec![cut::field()])
+                .described("Keep only the part of a video you choose."),
         }
     }
 }

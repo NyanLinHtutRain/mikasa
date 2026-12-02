@@ -129,11 +129,13 @@ impl Metadata {
                 group: OperationGroup::Tools,
                 label: "Metadata".into(),
                 icon: "Tags".into(),
+                description: String::new(),
                 options: fields(),
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("View, edit or remove hidden file details."),
         }
     }
 }

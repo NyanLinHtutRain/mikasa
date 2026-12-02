@@ -30,7 +30,7 @@ Clean Paste opens its settings, a short "how to use" card and a "Try it" box tha
 
 ## Conversions
 
-Conversions show in the **Convert to** group. One tile per output format. Combined-file behavior is noted where it applies.
+Conversions show in the **Convert to** group. One pill per output format; a pill that needs an engine you have not installed says so and still opens the install note. Tools show as cards with a one-line description, and Actions as one compact row. Combined-file behavior is noted where it applies.
 
 ### CONV-IMG Images
 

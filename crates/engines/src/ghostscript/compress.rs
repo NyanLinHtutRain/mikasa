@@ -31,11 +31,13 @@ impl Compress {
                 group: OperationGroup::Tools,
                 label: "Compress".into(),
                 icon: "Shrink".into(),
+                description: String::new(),
                 options: compress::fields(),
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Make PDFs smaller."),
         }
     }
 }

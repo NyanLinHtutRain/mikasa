@@ -19,6 +19,7 @@ type Props<T> = {
   items: readonly T[];
   itemKey: (item: T) => string;
   renderItem: (item: T, focus: TileFocus) => ReactNode;
+  layout?: "grid" | "row";
 };
 
 function columnCount(grid: HTMLElement | null): number {
@@ -51,6 +52,7 @@ export default function Grid<T>({
   items,
   itemKey,
   renderItem,
+  layout = "grid",
 }: Props<T>) {
   const gridRef = useRef<HTMLFieldSetElement>(null);
   const tiles = useRef<(HTMLButtonElement | null)[]>([]);
@@ -67,7 +69,7 @@ export default function Grid<T>({
   }
 
   return (
-    <fieldset ref={gridRef} aria-label={label} className={styles.grid}>
+    <fieldset ref={gridRef} aria-label={label} className={styles[layout]}>
       {items.map((item, index) => (
         <Fragment key={itemKey(item)}>
           {renderItem(item, {

@@ -40,11 +40,13 @@ impl Collage {
                 group: OperationGroup::Tools,
                 label: "Collage".into(),
                 icon: "LayoutGrid".into(),
+                description: String::new(),
                 options: fields(),
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Place several pictures on one sheet."),
         }
     }
 }

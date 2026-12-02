@@ -35,6 +35,9 @@ impl Registry {
             .cloned()
     }
 
+    pub fn descriptors(&self) -> impl Iterator<Item = &OperationDescriptor> {
+        self.operations.iter().map(|op| op.descriptor())
+    }
     pub fn for_files(
         &self,
         files: &[FileInfo],

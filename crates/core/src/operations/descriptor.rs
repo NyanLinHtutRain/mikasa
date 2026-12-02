@@ -10,8 +10,10 @@ pub struct OperationDescriptor {
     pub id: String,
     pub group: OperationGroup,
     pub label: String,
-    /// Name of the lucide-react icon shown on the tile.
+    /// Name of the lucide-react icon shown with the operation.
     pub icon: String,
+    /// One line shown under the label on tool cards; empty for conversions.
+    pub description: String,
     pub options: Vec<OptionField>,
     pub editor: Option<EditorKind>,
     pub requires: Vec<EngineId>,
@@ -52,6 +54,15 @@ impl Platform {
             Platform::Windows
         } else {
             Platform::Linux
+        }
+    }
+}
+
+impl OperationDescriptor {
+    pub fn described(self, description: &str) -> Self {
+        Self {
+            description: description.into(),
+            ..self
         }
     }
 }

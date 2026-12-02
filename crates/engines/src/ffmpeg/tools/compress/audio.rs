@@ -23,7 +23,8 @@ pub(super) struct AudioCompress {
 impl AudioCompress {
     pub(super) fn new() -> Self {
         Self {
-            descriptor: plain("audio.compress", "Compress", "Shrink", compress::fields()),
+            descriptor: plain("audio.compress", "Compress", "Shrink", compress::fields())
+                .described("Make audio files smaller."),
         }
     }
 }

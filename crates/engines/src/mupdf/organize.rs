@@ -38,11 +38,13 @@ impl Organize {
                 group: OperationGroup::Tools,
                 label: "Organize pages".into(),
                 icon: "LayoutGrid".into(),
+                description: String::new(),
                 options: vec![edit],
                 editor: Some(EditorKind::Pages),
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Reorder, delete and rotate PDF pages."),
         }
     }
 }

@@ -367,8 +367,10 @@ export type OperationDescriptor_Deserialize = {
 	id: string,
 	group: OperationGroup,
 	label: string,
-	/**  Name of the lucide-react icon shown on the tile. */
+	/**  Name of the lucide-react icon shown with the operation. */
 	icon: string,
+	/**  One line shown under the label on tool cards; empty for conversions. */
+	description: string,
 	options: OptionField_Deserialize[],
 	editor?: EditorKind | null,
 	requires: EngineId[],
@@ -380,8 +382,10 @@ export type OperationDescriptor_Serialize = {
 	id: string,
 	group: OperationGroup,
 	label: string,
-	/**  Name of the lucide-react icon shown on the tile. */
+	/**  Name of the lucide-react icon shown with the operation. */
 	icon: string,
+	/**  One line shown under the label on tool cards; empty for conversions. */
+	description: string,
 	options: OptionField_Serialize[],
 	editor: EditorKind | null,
 	requires: EngineId[],

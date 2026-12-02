@@ -65,15 +65,19 @@ impl VideoTool {
                 "Change speed",
                 "FastForward",
                 vec![speed::field_for(VIDEO)],
-            ),
-            Tool::Crop => edited("video.crop", "Crop", "Crop", EditorKind::Crop, Vec::new()),
-            Tool::Mute => plain("video.mute", "Mute", "VolumeX", Vec::new()),
+            )
+            .described("Play a video faster or slower."),
+            Tool::Crop => edited("video.crop", "Crop", "Crop", EditorKind::Crop, Vec::new())
+                .described("Cut the picture down to the area you choose."),
+            Tool::Mute => plain("video.mute", "Mute", "VolumeX", Vec::new())
+                .described("Remove the sound from a video."),
             Tool::Rotate => plain(
                 "video.rotate",
                 "Rotate",
                 "RotateCw",
                 vec![select(TURN, "Rotate", &turns, "right")],
-            ),
+            )
+            .described("Turn a video 90 or 180 degrees."),
         };
         Self { tool, descriptor }
     }

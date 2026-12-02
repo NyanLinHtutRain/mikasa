@@ -48,6 +48,7 @@ fn fake(id: &str, family: Family, requires: &[EngineId], platforms: &[Platform])
             group: OperationGroup::Tools,
             label: id.into(),
             icon: "Wrench".into(),
+            description: String::new(),
             options: Vec::new(),
             editor: None,
             requires: requires.to_vec(),

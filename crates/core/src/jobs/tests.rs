@@ -145,6 +145,7 @@ impl Setup {
                 group: OperationGroup::Tools,
                 label: "Fake".into(),
                 icon: "Wrench".into(),
+                description: String::new(),
                 options: Vec::new(),
                 editor: None,
                 requires: Vec::new(),

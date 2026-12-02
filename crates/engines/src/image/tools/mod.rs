@@ -52,30 +52,63 @@ enum Tool {
 
 impl Tool {
     fn descriptor(self) -> OperationDescriptor {
-        let (id, label, icon, options): (_, _, _, Vec<OptionField>) = match self {
-            Tool::Resize => ("image.resize", "Resize", "Scaling", resize::fields()),
+        let (id, label, icon, description, options): (_, _, _, _, Vec<OptionField>) = match self {
+            Tool::Resize => (
+                "image.resize",
+                "Resize",
+                "Scaling",
+                "Change the size of a picture.",
+                resize::fields(),
+            ),
             Tool::Rotate => (
                 "image.rotate",
                 "Rotate and flip",
                 "RotateCw",
+                "Turn or mirror a picture.",
                 rotate::fields(),
             ),
-            Tool::Compress => ("image.compress", "Compress", "Shrink", compress::fields()),
-            Tool::Crop => ("image.crop", "Crop", "Crop", edit::fields()),
+            Tool::Compress => (
+                "image.compress",
+                "Compress",
+                "Shrink",
+                "Make pictures smaller by quality or target size.",
+                compress::fields(),
+            ),
+            Tool::Crop => (
+                "image.crop",
+                "Crop",
+                "Crop",
+                "Cut a picture down to the area you choose.",
+                edit::fields(),
+            ),
             Tool::Adjust => (
                 "image.adjust",
                 "Adjust",
                 "SlidersHorizontal",
+                "Change brightness, contrast and color.",
                 edit::fields(),
             ),
-            Tool::Annotate => ("image.annotate", "Annotate", "PenLine", edit::fields()),
-            Tool::Redact => ("image.redact", "Redact", "EyeOff", edit::fields()),
+            Tool::Annotate => (
+                "image.annotate",
+                "Annotate",
+                "PenLine",
+                "Draw, highlight and add text on a picture.",
+                edit::fields(),
+            ),
+            Tool::Redact => (
+                "image.redact",
+                "Redact",
+                "EyeOff",
+                "Hide private parts of a picture.",
+                edit::fields(),
+            ),
         };
         OperationDescriptor {
             id: id.into(),
             group: OperationGroup::Tools,
             label: label.into(),
             icon: icon.into(),
+            description: description.into(),
             options,
             editor: self.is_editor().then_some(EditorKind::Image),
             requires: Vec::new(),

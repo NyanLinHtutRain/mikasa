@@ -40,6 +40,7 @@ impl Extract {
                 group: OperationGroup::Convert,
                 label: "Extract".into(),
                 icon: "FolderOpen".into(),
+                description: String::new(),
                 options: Vec::new(),
                 editor: None,
                 requires: Vec::new(),

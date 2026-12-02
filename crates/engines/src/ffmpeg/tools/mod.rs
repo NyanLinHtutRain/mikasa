@@ -40,6 +40,7 @@ fn plain(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> Operat
         group: OperationGroup::Tools,
         label: label.into(),
         icon: icon.into(),
+        description: String::new(),
         options,
         editor: None,
         requires: Vec::new(),
