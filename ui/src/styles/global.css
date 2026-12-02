@@ -17,6 +17,12 @@ body {
   font-size: var(--font-size-md);
   color-scheme: light dark;
 }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 h1,
 h2,
 h3 {
