@@ -77,3 +77,8 @@ Short records of choices that shape the project. Add a new entry instead of edit
 **Decision:** Install `@fontsource-variable/fraunces` and `@fontsource-variable/figtree` as dev dependencies and import their default-axis CSS in `global.css`. Vite copies the woff2 files into the app bundle. Both fonts are listed in `scripts/sidecars.json` `libraries`, so the About screen shows their OFL notices.
 **Why:** versions are pinned in `package-lock.json`, no font binaries live in git, and the woff2 files keep the OFL notice in their name tables. The wrappers are MIT, which is compatible with GPL-3.0.
 **Trade-off:** the latin, latin-ext and vietnamese subsets of each font are bundled (about 100 KB of woff2 in total), and only the weight axis is used, with no italics.
+## D-15 Clean Paste screen: editable area and inline style attributes
+**Context:** The screen must keep the clipboard's HTML, which a plain textarea does not show or edit, and the result must show the font the cleaner sets as an inline `style`.
+**Decision:** The paste box is a `contenteditable` element. On a paste into an empty or fully selected box, the clipboard's `text/html` and `text/plain` are sent as they are. After any edit, the box's own HTML is sent if rich content was pasted, otherwise its text. The result is shown in a `sandbox=""` iframe. The CSP gets `style-src-attr 'unsafe-inline'`.
+**Why:** the HTML survives edits and every cleaning step stays in `mikasa-clean`. Without the directive the browser drops the font style in the iframe, which a headless run confirmed.
+**Trade-off:** inline `style` attributes are allowed everywhere in the app. Scripts and `<style>` elements stay blocked.

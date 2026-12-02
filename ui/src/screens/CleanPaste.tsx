@@ -1,93 +1,147 @@
-import { useEffect, useState } from "react";
-import { type Cleaned_Serialize as Cleaned, commands } from "../bindings";
+import { useEffect, useId, useMemo, useState } from "react";
+import {
+  type CleanRequest_Deserialize as CleanRequest,
+  type CleanStyle,
+  commands,
+} from "../bindings";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
 import styles from "./CleanPaste.module.css";
-import settingsStyles from "./Settings.module.css";
-import { cleanPasteFields } from "./settings/fields";
-import SettingField from "./settings/SettingField";
+import PasteBox from "./cleanpaste/PasteBox";
+import ResultPane from "./cleanpaste/ResultPane";
+import { emptySource, type Source } from "./cleanpaste/source";
+import { useCleaned } from "./cleanpaste/useCleaned";
+import { FontSelect, NumberInput } from "./settings/SettingField";
 
-// Lets the sandboxed preview follow the system light or dark theme without styles.
-const colorScheme = '<meta name="color-scheme" content="light dark">';
+const cleanStyles = Object.keys(strings.cleanStyles) as CleanStyle[];
 
 export default function CleanPaste() {
   const settings = useStore((state) => state.settings);
   const loadSettings = useStore((state) => state.loadSettings);
-  const updateSetting = useStore((state) => state.updateSetting);
+  const navigate = useStore((state) => state.navigate);
+  const [source, setSource] = useState<Source>(emptySource);
+  const [style, setStyle] = useState<CleanStyle | null>(null);
+  const [font, setFont] = useState<string | null | undefined>(undefined);
+  const [fontSize, setFontSize] = useState<number | null | undefined>(
+    undefined,
+  );
+  const [announcement, setAnnouncement] = useState("");
+  const ids = { style: useId(), font: useId(), size: useId() };
+
   useEffect(() => {
     void loadSettings();
   }, [loadSettings]);
-  return (
-    <section className={settingsStyles.settings}>
-      <h2>{strings.cleanPaste}</h2>
-      {settings && (
-        <>
-          <HowTo hotkey={settings.cleanHotkey} />
-          <section className={settingsStyles.group}>
-            <h3>{strings.settings}</h3>
-            {cleanPasteFields.map((field) => (
-              <SettingField
-                key={field.key}
-                field={field}
-                settings={settings}
-                onChange={updateSetting}
-              />
-            ))}
-          </section>
-          <TryIt />
-        </>
-      )}
-    </section>
-  );
-}
 
-function HowTo({ hotkey }: { hotkey: string | null }) {
-  return (
-    <section className={styles.card}>
-      <h3>{strings.howToUse}</h3>
-      <ol className={styles.steps}>
-        <li>{strings.howToCopy}</li>
-        <li>{hotkey ? strings.howToHotkey(hotkey) : strings.howToNoHotkey}</li>
-        <li>{strings.howToTray}</li>
-      </ol>
-    </section>
+  const request = useMemo<CleanRequest>(
+    () => ({
+      html: source.html,
+      text: source.text,
+      style: style ?? settings?.cleanStyle ?? "richText",
+      font: font === undefined ? (settings?.cleanFont ?? null) : font,
+      fontSize:
+        fontSize === undefined ? (settings?.cleanFontSize ?? null) : fontSize,
+    }),
+    [source, style, font, fontSize, settings],
   );
-}
+  const cleaned = useCleaned(request, source.text.trim() !== "");
 
-function TryIt() {
-  const showError = useStore((state) => state.showError);
-  const [preview, setPreview] = useState<Cleaned | null>();
-  async function previewClipboard() {
-    const result = await commands.previewClean();
-    if (result.status === "ok") setPreview(result.data);
-    else showError(result.error.message);
+  async function copy(plainOnly: boolean) {
+    const result = await commands.copyCleaned(request, plainOnly);
+    if (result.status === "error") setAnnouncement(result.error.message);
+    else if (!result.data) setAnnouncement(strings.nothingToCopy);
+    else setAnnouncement(strings.copied);
   }
+
+  if (!settings) return null;
   return (
-    <section className={settingsStyles.group}>
-      <h3>{strings.tryIt}</h3>
-      <p className={styles.hint}>{strings.tryItHint}</p>
-      <div>
-        <button type="button" onClick={() => void previewClipboard()}>
-          {strings.previewClipboard}
-        </button>
+    <section className={styles.screen}>
+      <h2>{strings.cleanPaste}</h2>
+      <p className={styles.hint}>{strings.cleanPasteHint}</p>
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          <h3>{strings.pasteHere}</h3>
+          <PasteBox onChange={setSource} />
+        </div>
+        <div className={styles.column}>
+          <h3>{strings.cleanedResult}</h3>
+          <div className={styles.controls}>
+            <div className={styles.field}>
+              <label htmlFor={ids.font}>
+                {strings.settingLabels.cleanFont}
+              </label>
+              <FontSelect
+                id={ids.font}
+                value={request.font ?? null}
+                onChange={setFont}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={ids.size}>
+                {strings.settingLabels.cleanFontSize}
+              </label>
+              <NumberInput
+                id={ids.size}
+                value={request.fontSize ?? null}
+                min={1}
+                placeholder={strings.keepTargetSize}
+                onChange={setFontSize}
+              />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor={ids.style}>
+                {strings.settingLabels.cleanStyle}
+              </label>
+              <select
+                id={ids.style}
+                value={request.style}
+                onChange={(event) => {
+                  const next = cleanStyles.find(
+                    (s) => s === event.target.value,
+                  );
+                  if (next) setStyle(next);
+                }}
+              >
+                {cleanStyles.map((option) => (
+                  <option key={option} value={option}>
+                    {strings.cleanStyles[option]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <ResultPane cleaned={cleaned} />
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={!cleaned}
+              onClick={() => void copy(false)}
+            >
+              {strings.copyCleaned}
+            </button>
+            <button
+              type="button"
+              disabled={!cleaned}
+              onClick={() => void copy(true)}
+            >
+              {strings.copyPlain}
+            </button>
+            <span role="status" className={styles.status}>
+              {announcement}
+            </span>
+          </div>
+        </div>
       </div>
-      {preview === null && <p role="status">{strings.nothingToPreview}</p>}
-      {preview?.html != null && (
-        <iframe
-          className={styles.preview}
-          title={strings.cleanedPreview}
-          sandbox=""
-          srcDoc={colorScheme + preview.html}
-        />
-      )}
-      {preview && preview.html == null && (
-        <textarea
-          className={styles.preview}
-          aria-label={strings.cleanedPreview}
-          readOnly
-          value={preview.text}
-        />
-      )}
+      <p className={styles.hint}>
+        {strings.advancedNote(settings.cleanHotkey)}{" "}
+        <button
+          type="button"
+          className={styles.link}
+          onClick={() => navigate("settings")}
+        >
+          {strings.openSettings}
+        </button>
+      </p>
     </section>
   );
 }

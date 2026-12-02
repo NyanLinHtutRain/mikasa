@@ -1,21 +1,79 @@
-.card {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 1100px;
 }
 
-.card h3 {
+.screen h2,
+.column h3 {
   margin: 0;
-  font-size: var(--font-size-md);
 }
 
-.steps {
-  margin: var(--space-2) 0 0;
-  padding-left: var(--space-5);
+.column h3 {
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.field {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.field input {
+  width: 8em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions button:not(.primary) {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.actions .primary {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+}
+
+.status {
+  color: var(--color-text-muted);
 }
 
 .hint {
@@ -23,21 +81,17 @@
   color: var(--color-text-muted);
 }
 
-.preview {
-  width: 100%;
-  min-height: 160px;
-  max-height: 320px;
-  margin: 0;
-  padding: var(--space-3);
-  box-sizing: border-box;
-  overflow: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: var(--font-sans);
-  font-size: var(--font-size-md);
-  color: var(--color-text);
-  resize: vertical;
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
 }

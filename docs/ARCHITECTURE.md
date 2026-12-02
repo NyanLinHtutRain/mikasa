@@ -231,7 +231,7 @@ Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app
 
 ### Commands
 
-Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste), `system` (engine availability, installed fonts, open, reveal), `update` (pending update, install and restart; also the background update check).
+Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste: `clean_clipboard`, `paste_support`, and for the screen `clean_input` and `copy_cleaned`), `system` (engine availability, installed fonts, open, reveal), `update` (pending update, install and restart; also the background update check).
 
 File actions are not operations: they run instantly and create no job. `actions.rs` describes them as `ActionDescriptor` lists filtered by platform, so the UI renders the Actions group the same generic way. All are exported with tauri-specta, which generates `ui/src/bindings.ts` in debug builds.
 
@@ -273,6 +273,8 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 5. For the hotkey, `platform.paste()` sends the paste keystroke after releasing the hotkey's modifiers. When `can_paste()` is not ready (macOS without Accessibility permission, Linux on Wayland), the clipboard is still cleaned and the notice asks the user to paste. On macOS the first refusal in a session shows the system permission prompt.
 6. `clean:done` carries the notice. For the tray item and `--clean-clipboard`, the notice is also shown as a system notification (`tauri-plugin-notification`), since the window may be hidden. The hotkey shows a notification only when it did not paste.
 
+From the screen: the UI sends what the paste box holds (`html` from the clipboard event when present, plus `text`) and the chosen style, font and size to `clean_input`, which runs `mikasa_clean::clean` off the command thread. It cleans the HTML, and falls back to the text (which detects Markdown) when the HTML has no text. The UI renders the result unchanged. `copy_cleaned` repeats the same cleaning and writes through the same `SystemClipboard` write path as the hotkey, with `plain_only` dropping the HTML. The UI does no cleaning.
+
 ### Plugins
 
 `dialog`, `opener` (open, reveal), `notification` (Clean Paste notices), `global-shortcut`, `single-instance` (pass CLI files to the running app), `autostart`, `updater`, `log`, `drag`.
@@ -281,7 +283,7 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 
 - Capabilities grant each window only the commands it uses. Float windows get `float_preview`, drag, and moving and closing their own window only.
 - App commands are listed in the app manifest in `src-tauri/build.rs`, so the ACL checks them too. Each needs its `allow-<command>` permission in a file in `src-tauri/capabilities/`; a test fails when one is missing.
-- Strict CSP, no remote URLs, no `eval`.
+- Strict CSP, no remote URLs, no `eval`. `style-src-attr 'unsafe-inline'` allows inline `style` attributes only, so the sandboxed Clean Paste result (an iframe that inherits the CSP) can show the font the cleaner sets. Scripts and `<style>` elements stay blocked.
 - The asset protocol is scoped to the cache folder. User files reach the UI only as preview copies, except media the webview plays as it is: `preview_media` adds that one selected file to the scope instead of copying it.
 - Paths from the UI are validated in commands: they must exist and be files or folders the user selected in this session.
 

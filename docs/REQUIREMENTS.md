@@ -81,6 +81,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 | FR-44 | Output style is a setting: **Clean rich text** (default, in the font chosen in Settings), **Plain text** or **Markdown**. Rich output always also writes a plain-text version to the clipboard. |
 | FR-45 | The hotkey can be changed or disabled in Settings. |
 | FR-46 | If the clipboard holds no text, nothing changes and a short notice is shown. |
+| FR-47 | The Clean Paste screen cleans pasted content live with the same cleaner as the hotkey and writes the clipboard only when a copy button is pressed. |
 
 ### App shell
 

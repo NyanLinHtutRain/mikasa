@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type {
   Cleaned_Serialize,
-  PasteSupport,
+  CleanRequest_Deserialize,
   Settings_Serialize,
 } from "../bindings";
 import { useStore } from "../state/store";
@@ -12,143 +12,274 @@ import { defaultSettings } from "../test/settings";
 import { mockCommands } from "../test/tauri";
 import CleanPaste from "./CleanPaste";
 
-const labels = strings.settingLabels;
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, "innerText", {
+    configurable: true,
+    get() {
+      return this.textContent;
+    },
+  });
+});
 
 beforeEach(() => {
-  useStore.setState({ settings: null, error: null });
+  useStore.setState({ settings: null, error: null, screen: "cleanPaste" });
 });
 
 type Setup = {
   stored?: Partial<Settings_Serialize>;
-  support?: PasteSupport;
-  preview?: () => Cleaned_Serialize | null;
+  result?: Cleaned_Serialize | null;
+  copy?: () => boolean;
 };
 
 async function renderCleanPaste({
   stored = {},
-  support = "ready",
-  preview = () => null,
+  result = { html: "<p><strong>Hi</strong></p>", text: "Hi" },
+  copy = () => true,
 }: Setup = {}) {
-  const current = { ...defaultSettings, ...stored };
+  const cleanInput = vi.fn(
+    (_args: { request: CleanRequest_Deserialize }) => result,
+  );
+  const copyCleaned = vi.fn(copy);
   const setSettings = vi.fn(() => null);
-  const cleanClipboard = vi.fn();
   mockCommands({
-    getSettings: () => current,
+    getSettings: () => ({ ...defaultSettings, ...stored }),
     setSettings,
     listFonts: () => ["Georgia"],
-    pasteSupport: () => support,
-    previewClean: preview,
-    cleanClipboard,
+    cleanInput,
+    copyCleaned,
   });
   render(<CleanPaste />);
-  await screen.findByRole("heading", { name: strings.howToUse });
-  return { cleanClipboard, current, setSettings, user: userEvent.setup() };
+  const box = await screen.findByRole("textbox", {
+    name: strings.pasteBoxLabel,
+  });
+  return {
+    box,
+    cleanInput,
+    copyCleaned,
+    setSettings,
+    user: userEvent.setup(),
+  };
 }
 
-test("the guide names the current hotkey and the tray item", async () => {
-  await renderCleanPaste();
-  expect(
-    screen.getByText(strings.howToHotkey("CommandOrControl+Shift+V")),
-  ).toBeVisible();
-  expect(screen.getByText(strings.howToTray)).toBeVisible();
+function paste(box: HTMLElement, html: string, text: string) {
+  const data: Record<string, string> = {
+    "text/html": html,
+    "text/plain": text,
+  };
+  fireEvent.paste(box, {
+    clipboardData: { getData: (type: string) => data[type] ?? "" },
+  });
+  box.innerHTML = html;
+  fireEvent.input(box);
+}
+
+function type(box: HTMLElement, text: string) {
+  box.textContent = text;
+  fireEvent.input(box);
+}
+
+const lastRequest = (cleanInput: ReturnType<typeof vi.fn>) =>
+  cleanInput.mock.lastCall?.[0].request as CleanRequest_Deserialize;
+
+test("pasting rich content sends its HTML and text and shows the result unchanged", async () => {
+  const { box, cleanInput } = await renderCleanPaste();
+  paste(box, "<p><b>Hi</b></p>", "Hi");
+  const frame = await screen.findByTitle(strings.resultLabel);
+  expect(frame.tagName).toBe("IFRAME");
+  expect(frame).toHaveAttribute("sandbox", "");
+  expect(frame.getAttribute("srcdoc")).toContain("<p><strong>Hi</strong></p>");
+  expect(lastRequest(cleanInput)).toEqual({
+    html: "<p><b>Hi</b></p>",
+    text: "Hi",
+    style: "richText",
+    font: null,
+    fontSize: null,
+  });
 });
 
-test("the guide asks for a hotkey when it is off", async () => {
-  await renderCleanPaste({ stored: { cleanHotkey: null } });
-  expect(screen.getByText(strings.howToNoHotkey)).toBeVisible();
+test("typed Markdown is sent as text only", async () => {
+  const { box, cleanInput } = await renderCleanPaste();
+  type(box, "# Title");
+  await waitFor(() => expect(cleanInput).toHaveBeenCalled());
+  expect(lastRequest(cleanInput)).toMatchObject({
+    html: null,
+    text: "# Title",
+  });
 });
 
-test("shows the Clean Paste settings fields and saves changes", async () => {
-  const { current, setSettings, user } = await renderCleanPaste();
-  for (const label of [labels.cleanStyle, labels.cleanFont]) {
-    expect(screen.getByRole("combobox", { name: label })).toBeVisible();
-  }
+test("a plain text paste sends no HTML", async () => {
+  const { box, cleanInput } = await renderCleanPaste();
+  paste(box, "", "- one\n- two");
+  await waitFor(() => expect(cleanInput).toHaveBeenCalled());
+  expect(lastRequest(cleanInput)).toMatchObject({
+    html: null,
+    text: "- one\n- two",
+  });
+});
+
+test("editing pasted content sends what the box holds now, not the old HTML", async () => {
+  const { box, cleanInput } = await renderCleanPaste();
+  paste(box, "<p><b>Hi</b></p>", "Hi");
+  await waitFor(() => expect(cleanInput).toHaveBeenCalledTimes(1));
+  box.innerHTML = "<p><b>Hello</b></p>";
+  fireEvent.input(box);
+  await waitFor(() => expect(cleanInput).toHaveBeenCalledTimes(2));
+  expect(lastRequest(cleanInput)).toMatchObject({
+    html: "<p><b>Hello</b></p>",
+    text: "Hello",
+  });
+});
+
+test("emptying the box clears the result and disables the copy buttons", async () => {
+  const { box } = await renderCleanPaste();
+  type(box, "Hi");
+  await screen.findByTitle(strings.resultLabel);
+  type(box, "");
+  expect(await screen.findByLabelText(strings.resultLabel)).toHaveValue("");
   expect(
-    screen.getByRole("spinbutton", { name: labels.cleanFontSize }),
-  ).toBeVisible();
-  expect(screen.getByRole("button", { name: /^Hotkey/ })).toHaveTextContent(
-    "CommandOrControl+Shift+V",
+    screen.getByRole("button", { name: strings.copyCleaned }),
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: strings.copyPlain }),
+  ).toBeDisabled();
+});
+
+test("plain text and Markdown results show as text", async () => {
+  const { box } = await renderCleanPaste({
+    result: { html: null, text: "# Hi" },
+  });
+  type(box, "Hi");
+  await waitFor(() =>
+    expect(screen.getByLabelText(strings.resultLabel)).toHaveValue("# Hi"),
   );
+});
+
+test("the controls start from the settings and do not change them", async () => {
+  const { box, cleanInput, setSettings, user } = await renderCleanPaste({
+    stored: { cleanStyle: "markdown", cleanFont: "Georgia", cleanFontSize: 12 },
+  });
   expect(
-    screen.queryByRole("switch", { name: labels.launchAtLogin }),
-  ).not.toBeInTheDocument();
+    screen.getByRole("combobox", { name: strings.settingLabels.cleanStyle }),
+  ).toHaveValue("markdown");
+  expect(
+    screen.getByRole("combobox", { name: strings.settingLabels.cleanFont }),
+  ).toHaveValue("Georgia");
+  expect(
+    screen.getByRole("spinbutton", {
+      name: strings.settingLabels.cleanFontSize,
+    }),
+  ).toHaveValue(12);
+  type(box, "Hi");
+  await waitFor(() => expect(cleanInput).toHaveBeenCalled());
+  expect(lastRequest(cleanInput)).toMatchObject({
+    style: "markdown",
+    font: "Georgia",
+    fontSize: 12,
+  });
   await user.selectOptions(
-    screen.getByRole("combobox", { name: labels.cleanStyle }),
+    screen.getByRole("combobox", { name: strings.settingLabels.cleanStyle }),
+    strings.cleanStyles.plainText,
+  );
+  expect(setSettings).not.toHaveBeenCalled();
+});
+
+test("changing font, size and style changes the request", async () => {
+  const { box, cleanInput, user } = await renderCleanPaste();
+  type(box, "Hi");
+  await waitFor(() => expect(cleanInput).toHaveBeenCalled());
+  await screen.findByRole("option", { name: "Georgia" });
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: strings.settingLabels.cleanFont }),
+    "Georgia",
+  );
+  await user.type(
+    screen.getByRole("spinbutton", {
+      name: strings.settingLabels.cleanFontSize,
+    }),
+    "14",
+  );
+  await user.selectOptions(
+    screen.getByRole("combobox", { name: strings.settingLabels.cleanStyle }),
     strings.cleanStyles.plainText,
   );
   await waitFor(() =>
-    expect(setSettings).toHaveBeenLastCalledWith({
-      settings: { ...current, cleanStyle: "plainText" },
+    expect(lastRequest(cleanInput)).toMatchObject({
+      style: "plainText",
+      font: "Georgia",
+      fontSize: 14,
     }),
   );
 });
 
-test.each([
-  ["needsPermission", strings.accessibilityNeeded],
-  ["unavailable", strings.cleanClipboardCommand],
-] as const)("shows the %s notice", async (support, text) => {
-  await renderCleanPaste({ support });
-  expect(await screen.findByText(text)).toBeVisible();
-});
-
-test("shows no paste notice when the hotkey can paste", async () => {
-  await renderCleanPaste();
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: /^Hotkey/ })).toBeVisible(),
-  );
-  expect(
-    screen.queryByText(strings.accessibilityNeeded),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByText(strings.cleanClipboardCommand),
-  ).not.toBeInTheDocument();
-});
-
-test("Try it shows cleaned rich text in a sandboxed frame without cleaning the clipboard", async () => {
-  const { cleanClipboard, user } = await renderCleanPaste({
-    preview: () => ({ html: "<p><strong>Hi</strong></p>", text: "Hi" }),
+test("Copy cleaned and Copy as plain text call the command and announce it", async () => {
+  const { box, copyCleaned, user } = await renderCleanPaste();
+  paste(box, "<p><b>Hi</b></p>", "Hi");
+  const rich = screen.getByRole("button", { name: strings.copyCleaned });
+  await waitFor(() => expect(rich).toBeEnabled());
+  await user.click(rich);
+  expect(copyCleaned).toHaveBeenLastCalledWith({
+    request: expect.objectContaining({ html: "<p><b>Hi</b></p>", text: "Hi" }),
+    plainOnly: false,
   });
-  await user.click(
-    screen.getByRole("button", { name: strings.previewClipboard }),
-  );
-  const frame = await screen.findByTitle(strings.cleanedPreview);
-  expect(frame.tagName).toBe("IFRAME");
-  expect(frame).toHaveAttribute("sandbox", "");
-  expect(frame.getAttribute("srcdoc")).toContain("<p><strong>Hi</strong></p>");
-  expect(cleanClipboard).not.toHaveBeenCalled();
-});
-
-test("Try it shows plain text and Markdown as text", async () => {
-  const { user } = await renderCleanPaste({
-    preview: () => ({ html: null, text: "# Hi" }),
+  expect(await screen.findByRole("status")).toHaveTextContent(strings.copied);
+  await user.click(screen.getByRole("button", { name: strings.copyPlain }));
+  expect(copyCleaned).toHaveBeenLastCalledWith({
+    request: expect.anything(),
+    plainOnly: true,
   });
-  await user.click(
-    screen.getByRole("button", { name: strings.previewClipboard }),
-  );
-  expect(await screen.findByLabelText(strings.cleanedPreview)).toHaveValue(
-    "# Hi",
-  );
 });
 
-test("Try it says when the clipboard has no text", async () => {
-  const { user } = await renderCleanPaste();
-  await user.click(
-    screen.getByRole("button", { name: strings.previewClipboard }),
-  );
-  expect(await screen.findByRole("status")).toHaveTextContent(
-    strings.nothingToPreview,
-  );
-});
-
-test("Try it shows a failed preview as an error", async () => {
-  const message = "Mikasa could not open the clipboard. Try again.";
-  const { user } = await renderCleanPaste({
-    preview: () => {
-      throw { code: "clipboardUnavailable", message, details: null };
+test("a failed copy is announced as a sentence", async () => {
+  const message = "Mikasa could not write to the clipboard. Try again.";
+  const { box, user } = await renderCleanPaste({
+    copy: () => {
+      throw { code: "clipboardWriteFailed", message, details: null };
     },
   });
-  await user.click(
-    screen.getByRole("button", { name: strings.previewClipboard }),
-  );
-  await waitFor(() => expect(useStore.getState().error).toBe(message));
+  type(box, "Hi");
+  const rich = screen.getByRole("button", { name: strings.copyCleaned });
+  await waitFor(() => expect(rich).toBeEnabled());
+  await user.click(rich);
+  expect(await screen.findByRole("status")).toHaveTextContent(message);
+});
+
+test("nothing touches the clipboard until a copy button is pressed", async () => {
+  const { box, copyCleaned, cleanInput } = await renderCleanPaste();
+  type(box, "Hi");
+  await waitFor(() => expect(cleanInput).toHaveBeenCalled());
+  expect(copyCleaned).not.toHaveBeenCalled();
+});
+
+test("the advanced note names the hotkey and opens Settings", async () => {
+  const { user } = await renderCleanPaste();
+  expect(
+    screen.getByText(strings.advancedNote("CommandOrControl+Shift+V"), {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: strings.openSettings }));
+  expect(useStore.getState().screen).toBe("settings");
+});
+
+test("the advanced note mentions the tray item when the hotkey is off", async () => {
+  await renderCleanPaste({ stored: { cleanHotkey: null } });
+  expect(
+    screen.getByText(strings.advancedNote(null), { exact: false }),
+  ).toBeVisible();
+});
+
+test("the box, result and controls are reachable by keyboard in order", async () => {
+  const { box, user } = await renderCleanPaste();
+  type(box, "Hi");
+  await screen.findByTitle(strings.resultLabel);
+  await user.tab();
+  expect(box).toHaveFocus();
+  for (const name of [
+    strings.settingLabels.cleanFont,
+    strings.settingLabels.cleanFontSize,
+    strings.settingLabels.cleanStyle,
+  ]) {
+    await user.tab();
+    expect(screen.getByLabelText(name)).toHaveFocus();
+  }
 });
