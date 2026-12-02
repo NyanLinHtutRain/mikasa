@@ -6,6 +6,10 @@ export const strings = {
   addFiles: "Add files",
   categories: "Categories",
   cleanPaste: "Clean Paste",
+  cleanPasteSummary:
+    "Paste messy text from an AI chat or web page and get it neat and tidy",
+  dropArea: "Drop files here or click to choose",
+  dropAreaHint: "Or pick a category below to choose files of that kind.",
   howToUse: "How to use",
   howToCopy: "Copy text from an AI chat, a document or a web page.",
   howToHotkey: (hotkey: string) =>

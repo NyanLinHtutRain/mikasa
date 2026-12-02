@@ -28,20 +28,6 @@ impl Family {
         Family::Archive,
     ];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            Family::Image => "Images",
-            Family::Video => "Video",
-            Family::Audio => "Audio",
-            Family::Pdf => "PDF",
-            Family::Document => "Documents",
-            Family::Slides => "Slides",
-            Family::Spreadsheet => "Spreadsheets",
-            Family::Subtitle => "Subtitles",
-            Family::Archive => "Archives",
-        }
-    }
-
     /// Name of the lucide-react icon shown for this family.
     pub fn icon(self) -> &'static str {
         match self {
@@ -57,12 +43,100 @@ impl Family {
         }
     }
 
-    /// Extensions of every format in this family, without duplicates.
+    pub fn category(self) -> Category {
+        match self {
+            Family::Image => Category::Image,
+            Family::Video => Category::Video,
+            Family::Audio => Category::Audio,
+            Family::Pdf => Category::Pdf,
+            Family::Document | Family::Slides | Family::Spreadsheet => Category::Office,
+            Family::Subtitle => Category::Subtitle,
+            Family::Archive => Category::Archive,
+        }
+    }
+}
+
+/// A Home screen category. Office files groups three families.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Category {
+    Image,
+    Video,
+    Audio,
+    Pdf,
+    Office,
+    Subtitle,
+    Archive,
+}
+
+impl Category {
+    pub const ALL: [Category; 7] = [
+        Category::Image,
+        Category::Video,
+        Category::Audio,
+        Category::Pdf,
+        Category::Office,
+        Category::Subtitle,
+        Category::Archive,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Category::Image => "Images",
+            Category::Video => "Video",
+            Category::Audio => "Audio",
+            Category::Pdf => "PDF",
+            Category::Office => "Office files",
+            Category::Subtitle => "Subtitles",
+            Category::Archive => "Archives",
+        }
+    }
+
+    /// Name of the lucide-react icon shown for this category.
+    pub fn icon(self) -> &'static str {
+        match self {
+            Category::Image => "Image",
+            Category::Video => "Film",
+            Category::Audio => "AudioLines",
+            Category::Pdf => "FileText",
+            Category::Office => "FileStack",
+            Category::Subtitle => "Captions",
+            Category::Archive => "Archive",
+        }
+    }
+
+    /// One plain line shown under the label on Home.
+    pub fn description(self) -> &'static str {
+        match self {
+            Category::Image => "Convert, resize, crop and tidy pictures",
+            Category::Video => "Convert, trim, join and compress videos",
+            Category::Audio => "Convert, trim, normalize and change speed",
+            Category::Pdf => "Merge, split, protect and compress PDFs",
+            Category::Office => "Word, PowerPoint and Excel to PDF and more",
+            Category::Subtitle => "Convert subtitles between SRT, VTT and more",
+            Category::Archive => "Create ZIP and TAR, or open ZIP, RAR and 7Z",
+        }
+    }
+
+    pub fn families(self) -> &'static [Family] {
+        match self {
+            Category::Image => &[Family::Image],
+            Category::Video => &[Family::Video],
+            Category::Audio => &[Family::Audio],
+            Category::Pdf => &[Family::Pdf],
+            Category::Office => &[Family::Document, Family::Slides, Family::Spreadsheet],
+            Category::Subtitle => &[Family::Subtitle],
+            Category::Archive => &[Family::Archive],
+        }
+    }
+
+    /// Extensions of every format in this category, without duplicates.
     pub fn extensions(self) -> Vec<&'static str> {
+        let families = self.families();
         let mut extensions = Vec::new();
         for ext in Format::ALL
             .iter()
-            .filter(|f| f.family() == self)
+            .filter(|f| families.contains(&f.family()))
             .flat_map(|f| f.extensions())
         {
             if !extensions.contains(ext) {
@@ -72,11 +146,12 @@ impl Family {
         extensions
     }
 
-    pub fn info(self) -> FamilyInfo {
-        FamilyInfo {
-            family: self,
+    pub fn info(self) -> CategoryInfo {
+        CategoryInfo {
+            id: self,
             label: self.label().into(),
             icon: self.icon().into(),
+            description: self.description().into(),
             extensions: self.extensions().into_iter().map(Into::into).collect(),
         }
     }
@@ -85,10 +160,11 @@ impl Family {
 /// A Home screen category with the extensions its file picker accepts.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub struct FamilyInfo {
-    pub family: Family,
+pub struct CategoryInfo {
+    pub id: Category,
     pub label: String,
     pub icon: String,
+    pub description: String,
     pub extensions: Vec<String>,
 }
 
@@ -287,14 +363,69 @@ mod tests {
     }
 
     #[test]
-    fn family_extensions_cover_their_formats_once() {
-        let pdf = Family::Pdf.extensions();
-        assert_eq!(pdf, ["pdf"]);
-        let audio = Family::Audio.extensions();
+    fn category_extensions_cover_their_formats_once() {
+        assert_eq!(Category::Pdf.extensions(), ["pdf"]);
+        let audio = Category::Audio.extensions();
         assert_eq!(audio.iter().filter(|e| **e == "m4a").count(), 1);
         for format in Format::ALL {
-            let extensions = format.family().extensions();
+            let extensions = format.family().category().extensions();
             assert!(format.extensions().iter().all(|e| extensions.contains(e)));
+        }
+    }
+
+    #[test]
+    fn every_family_is_in_exactly_one_category() {
+        for family in Family::ALL {
+            let owners = Category::ALL
+                .iter()
+                .filter(|c| c.families().contains(&family))
+                .count();
+            assert_eq!(owners, 1, "{family:?}");
+            assert!(family.category().families().contains(&family));
+        }
+    }
+
+    #[test]
+    fn office_files_merge_documents_slides_and_spreadsheets() {
+        assert_eq!(
+            Category::Office.families(),
+            [Family::Document, Family::Slides, Family::Spreadsheet]
+        );
+        let extensions = Category::Office.extensions();
+        for ext in ["docx", "pptx", "xlsx", "ods"] {
+            assert!(extensions.contains(&ext), "{ext}");
+        }
+        assert_eq!(Category::Office.label(), "Office files");
+        assert_eq!(
+            Category::Office.description(),
+            "Word, PowerPoint and Excel to PDF and more"
+        );
+    }
+
+    #[test]
+    fn categories_are_listed_in_home_order_without_the_merged_names() {
+        let labels: Vec<_> = Category::ALL.iter().map(|c| c.label()).collect();
+        assert_eq!(
+            labels,
+            [
+                "Images",
+                "Video",
+                "Audio",
+                "PDF",
+                "Office files",
+                "Subtitles",
+                "Archives"
+            ]
+        );
+    }
+
+    #[test]
+    fn descriptions_are_short_single_lines() {
+        for category in Category::ALL {
+            let description = category.description();
+            assert!(!description.is_empty(), "{category:?}");
+            assert!(description.chars().count() <= 60, "{category:?}");
+            assert!(!description.contains('\n'), "{category:?}");
         }
     }
 

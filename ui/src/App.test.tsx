@@ -38,7 +38,9 @@ test("shows the app name and the category tiles", async () => {
   });
   render(<App />);
   expect(screen.getByRole("heading", { name: "Mikasa" })).toBeInTheDocument();
-  expect(await screen.findByRole("button", { name: "Images" })).toBeVisible();
+  expect(
+    await screen.findByRole("button", { name: /^Images\./ }),
+  ).toBeVisible();
 });
 
 test("dropping files and folders adds them and opens the Files screen", async () => {

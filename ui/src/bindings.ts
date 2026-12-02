@@ -20,7 +20,7 @@ export const commands = {
 	/**  Identifies the files the user added and remembers them as selected. */
 	inspectFiles: (paths: string[], options?: InvokeOptions) => typedError<FileInfo_Serialize[], ErrorInfo_Serialize>(__TAURI_INVOKE("inspect_files", { paths }, options)),
 	listOperations: (files: FileInfo_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<ListedOperation_Serialize[]>("list_operations", { files }, options),
-	listFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<FamilyInfo[]>("list_families", undefined, options),
+	listFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<CategoryInfo[]>("list_families", undefined, options),
 	/**  Returns the files passed on the command line at launch, once. */
 	takeStartupFiles: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("take_startup_files", undefined, options),
 	/**  The item the calling Float window shows, with its thumbnail. */
@@ -94,6 +94,18 @@ export type Adjust_Serialize = {
 	exposure: number | null,
 };
 
+/**  A Home screen category. Office files groups three families. */
+export type Category = "image" | "video" | "audio" | "pdf" | "office" | "subtitle" | "archive";
+
+/**  A Home screen category with the extensions its file picker accepts. */
+export type CategoryInfo = {
+	id: Category,
+	label: string,
+	icon: string,
+	description: string,
+	extensions: string[],
+};
+
 export type Choice = {
 	value: string,
 	label: string,
@@ -164,14 +176,6 @@ export type ErrorInfo_Serialize = {
 };
 
 export type Family = "image" | "video" | "audio" | "pdf" | "document" | "slides" | "spreadsheet" | "subtitle" | "archive";
-
-/**  A Home screen category with the extensions its file picker accepts. */
-export type FamilyInfo = {
-	family: Family,
-	label: string,
-	icon: string,
-	extensions: string[],
-};
 
 export type FileInfo = FileInfo_Serialize | FileInfo_Deserialize;
 
@@ -595,7 +599,7 @@ export type MockCommandHandlers = {
     previewClean: () => Cleaned_Serialize | null | Promise<Cleaned_Serialize | null>,
     inspectFiles: (args: { paths: string[] }) => FileInfo_Serialize[] | Promise<FileInfo_Serialize[]>,
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
-    listFamilies: () => FamilyInfo[] | Promise<FamilyInfo[]>,
+    listFamilies: () => CategoryInfo[] | Promise<CategoryInfo[]>,
     takeStartupFiles: () => string[] | Promise<string[]>,
     floatPreview: () => FloatPreview_Serialize | Promise<FloatPreview_Serialize>,
     startJob: (args: { operationId: string; paths: string[]; options: OptionValues; outputFolder: string | null }) => JobId[] | Promise<JobId[]>,

@@ -8,11 +8,25 @@ Platform marks: **all** unless stated. `mac`, `win`, `linux` mean only that plat
 
 ## Home screen
 
-A grid of category tiles. Clicking one opens a file picker filtered to that category.
+Three parts, top to bottom:
 
-Images · Video · Audio · PDF · Documents · Slides · Spreadsheets · Subtitles · Archives · Clean Paste
+1. A large drop area, "Drop files here or click to choose". Clicking it opens a file picker for any file. Files can also be dropped anywhere on the window.
+2. A featured **Clean Paste** card that opens the Clean Paste screen.
+3. Category cards. Each has a tinted icon chip, a serif title and a one-line description. Clicking one opens a file picker filtered to that category.
 
-Clean Paste opens its settings, a short "how to use" card and a "Try it" box that shows the cleaned clipboard without changing it. Files can also be dropped anywhere on the window.
+| Category | Description |
+|---|---|
+| Images | Convert, resize, crop and tidy pictures |
+| Video | Convert, trim, join and compress videos |
+| Audio | Convert, trim, normalize and change speed |
+| PDF | Merge, split, protect and compress PDFs |
+| Office files | Word, PowerPoint and Excel to PDF and more |
+| Subtitles | Convert subtitles between SRT, VTT and more |
+| Archives | Create ZIP and TAR, or open ZIP, RAR and 7Z |
+
+Office files holds the documents (CONV-DOC), slides (CONV-SLD) and spreadsheets (CONV-SHT) formats, and its picker accepts all of them. The category names, icons, descriptions and extensions come from the backend (`list_families`), not from the UI. The arrow keys, Home and End move between the category cards, and each card's accessible name is its title followed by its description.
+
+Clean Paste opens its settings, a short "how to use" card and a "Try it" box that shows the cleaned clipboard without changing it.
 
 ## Conversions
 

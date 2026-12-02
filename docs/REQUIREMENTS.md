@@ -5,7 +5,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 ## Goals
 
 - One free app on macOS, Windows and Linux that replaces online file converters.
-- Simple interface: grids of large, clearly labeled tiles. No hidden gestures.
+- Simple interface: a drop area, a featured Clean Paste card and category cards with a one-line description. No hidden gestures.
 - Every file is processed locally.
 
 ## Non-goals
@@ -31,7 +31,7 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 
 | ID | Requirement |
 |---|---|
-| FR-1 | Users can add files by clicking a category tile (opens a file picker filtered to that category), by the "Add files" button, or by dropping files anywhere on the window. |
+| FR-1 | Users can add files by clicking a category card (opens a file picker filtered to that category), by the "Add files" button, or by dropping files anywhere on the window. |
 | FR-2 | File type is detected from file content first and the extension second. A file whose content does not match a supported format is listed as unsupported with the reason. |
 | FR-3 | When several files are selected, only operations that accept all of them are shown. Mixed selections still show file actions. |
 | FR-4 | Folders can be added for archive creation and file actions. Other operations ignore folders. |

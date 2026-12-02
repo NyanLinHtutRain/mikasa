@@ -69,7 +69,7 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 │       ├── strings.ts
 │       ├── state/             Zustand store
 │       ├── screens/           Home, Files, Settings, About, CleanPaste
-│       ├── components/        Grid, Tile, OptionsPanel, OptionField, JobsPanel, DropZone, ...
+│       ├── components/        Grid, Tile, CategoryCard, OptionsPanel, OptionField, JobsPanel, DropZone, ...
 │       ├── editors/           ImageEditor, MediaEditor, PageOrganizer
 │       └── styles/            tokens.css, global.css
 ├── scripts/
@@ -84,6 +84,7 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 ### Catalog (`src/catalog/`)
 
 - `formats.rs`: the `Format` enum (Jpg, Png, Heic, Mp4, Pdf, Docx ...) and `Family` enum (Image, Video, Audio, Pdf, Document, Slides, Spreadsheet, Subtitle, Archive). Each format has a stable id, label, extensions, MIME types and family.
+  The same file also holds the `Category` enum (Image, Video, Audio, Pdf, Office, Subtitle, Archive), which is what Home shows. Each category has a label, icon, one-line description and one or more families (Office is Document, Slides and Spreadsheet). `Family::category()` is an exhaustive match, so a new family must be placed in a category. `list_families` returns `CategoryInfo` for every category.
 - `conversions.rs`: the conversion table. Each row is `(inputs, output, steps, option set)`. Usually one step names one engine. A row can chain steps through intermediate formats in a temporary folder, for example PPTX → PDF (LibreOffice) → PNG (MuPDF). This table is the only place that decides which conversions exist. Adding a conversion means adding a row and, if needed, engine support. A row can also name a combine engine that joins several inputs into one file, such as images into one PDF. The last step's engine can write one file per page instead, such as PDF pages to PNG.
 
 ### Detection (`src/detect.rs`)
@@ -287,7 +288,7 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 ## UI
 
 - **State:** one Zustand store with slices for `files`, `jobs`, `settings`, `ui`. Components read with selectors.
-- **Screens:** Home (category grid), Files (selected files plus the Convert, Tools and Actions grids), Settings, About, CleanPaste.
+- **Screens:** Home (drop area, featured Clean Paste card and category cards built from `list_families`), Files (selected files plus the Convert, Tools and Actions grids), Settings, About, CleanPaste.
 - **Generic rendering:** `Grid` and `Tile` render any descriptor list. `OptionsPanel` renders any `OptionField` list. Adding an operation in Rust makes it appear in the UI with no UI change, unless it needs a new editor.
 - **Editors:** `ImageEditor` (canvas; its crop tab alone on a video frame for video crop), `MediaEditor` (player, timeline, waveform), `PageOrganizer` (thumbnail grid). Each outputs one `EditSpec`.
 - **Styling:** CSS Modules, tokens in `styles/tokens.css` (spacing, radius, shadows, fonts, and a mahogany palette built from `#8E1523` and `#F3B6B6` for light and dark). Fraunces (`--font-serif`, headings) and Figtree (`--font-sans`, everything else) are bundled from fontsource packages (D-14). The logo is `ui/src/assets/logo.svg`, and the app icons are generated from it with `tauri icon`. Tiles are plain bordered squares with an icon (`lucide-react`) and a label.
