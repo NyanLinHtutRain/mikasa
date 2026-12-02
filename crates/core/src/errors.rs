@@ -145,6 +145,12 @@ mod tests {
     }
 
     #[test]
+    fn missing_pandoc_is_a_plain_sentence_with_a_fix() {
+        let message = OpError::EngineMissing(EngineId::Pandoc).message();
+        assert!(message.contains("pandoc") && message.contains("Reinstall Mikasa"));
+    }
+
+    #[test]
     fn error_info_carries_details() {
         let info = ErrorInfo::from(&OpError::Io(std::io::Error::other("disk full")));
         assert_eq!(info.code, "io");

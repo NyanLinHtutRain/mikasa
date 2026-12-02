@@ -9,6 +9,7 @@ import { strings } from "../strings";
 import styles from "./CleanPaste.module.css";
 import PasteBox from "./cleanpaste/PasteBox";
 import ResultPane from "./cleanpaste/ResultPane";
+import { saveAsWord } from "./cleanpaste/saveAsWord";
 import { emptySource, type Source } from "./cleanpaste/source";
 import { useCleaned } from "./cleanpaste/useCleaned";
 import { FontSelect, NumberInput } from "./settings/SettingField";
@@ -52,6 +53,10 @@ export default function CleanPaste() {
     else setAnnouncement(strings.copied);
   }
 
+  async function saveWord() {
+    if (settings)
+      setAnnouncement(await saveAsWord(request, settings.outputLocation));
+  }
   if (!settings) return null;
   return (
     <section className={styles.screen}>
@@ -125,6 +130,13 @@ export default function CleanPaste() {
               onClick={() => void copy(true)}
             >
               {strings.copyPlain}
+            </button>
+            <button
+              type="button"
+              disabled={!cleaned}
+              onClick={() => void saveWord()}
+            >
+              {strings.saveAsWord}
             </button>
             <span role="status" className={styles.status}>
               {announcement}

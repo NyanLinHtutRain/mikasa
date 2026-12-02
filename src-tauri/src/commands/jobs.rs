@@ -21,9 +21,7 @@ pub async fn start_job(
     let session_paths = state.session_paths.clone();
     let checked_folder = output_folder.clone();
     let files: Vec<FileInfo> = blocking(move || {
-        if let Some(folder) = checked_folder.filter(|folder| !folder.is_dir()) {
-            return Err(ErrorInfo::from(&OpError::FolderNotWritable { folder }));
-        }
+        check_folder(checked_folder)?;
         if !paths.iter().all(|path| session_paths.is_selected(path)) {
             return Err(path_not_allowed());
         }
@@ -43,6 +41,14 @@ pub async fn start_job(
         .map_err(|error| ErrorInfo::from(&error))?;
     log::info!("Started {operation_id} on {count} file(s)");
     Ok(ids)
+}
+
+/// Refuses an output folder that does not exist.
+pub(super) fn check_folder(folder: Option<PathBuf>) -> Result<(), ErrorInfo> {
+    match folder.filter(|folder| !folder.is_dir()) {
+        Some(folder) => Err(ErrorInfo::from(&OpError::FolderNotWritable { folder })),
+        None => Ok(()),
+    }
 }
 
 #[tauri::command]

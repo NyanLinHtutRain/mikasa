@@ -6,6 +6,7 @@ fn main() {
         "paste_support",
         "clean_input",
         "copy_cleaned",
+        "save_cleaned_docx",
         "inspect_files",
         "list_operations",
         "list_families",

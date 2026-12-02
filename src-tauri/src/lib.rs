@@ -35,6 +35,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             clean::paste_support,
             clean::clean_input,
             clean::copy_cleaned,
+            clean::save_cleaned_docx,
             files::inspect_files,
             files::list_operations,
             files::list_families,

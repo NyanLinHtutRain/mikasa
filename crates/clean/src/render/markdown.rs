@@ -3,6 +3,7 @@ use htmd::options::{BulletListMarker, HrStyle, Options};
 
 use super::{fragment, text};
 use crate::dom::Node;
+use crate::markdown::fix_tables;
 
 /// Markdown with ATX headings, `-` bullets and fenced code; falls back to plain text on failure.
 pub fn markdown(nodes: &[Node]) -> String {
@@ -17,7 +18,7 @@ pub fn markdown(nodes: &[Node]) -> String {
         .build();
     converter
         .convert(fragment(nodes).as_str())
-        .map(|markdown| markdown.trim().to_owned())
+        .map(|markdown| fix_tables(markdown.trim()))
         .unwrap_or_else(|_| text(nodes))
 }
 
@@ -46,7 +47,7 @@ mod tests {
             converted(
                 "<pre><code>let x = 1;\n</code></pre><blockquote><p>q</p></blockquote><table><tr><th>h</th></tr><tr><td>1</td></tr></table>"
             ),
-            "```\nlet x = 1;\n```\n\n> q\n\n| h |\n| - |\n| 1 |"
+            "```\nlet x = 1;\n```\n\n> q\n\n| h   |\n| --- |\n| 1   |"
         );
     }
 }

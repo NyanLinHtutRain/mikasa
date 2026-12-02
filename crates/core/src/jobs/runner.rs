@@ -60,8 +60,22 @@ impl JobRunner {
         let operation = self
             .registry
             .get(operation_id)
-            .filter(|operation| operation.accepts(&files))
             .ok_or(OpError::Unsupported)?;
+        self.start_with(operation, files, options, settings, output_folder)
+    }
+    /// Like `start`, for an operation that is not in the registry and so never appears in a file grid.
+    /// Must be called inside a Tokio runtime.
+    pub fn start_with(
+        &self,
+        operation: Arc<dyn Operation>,
+        files: Vec<FileInfo>,
+        options: OptionValues,
+        settings: Arc<Settings>,
+        output_folder: Option<PathBuf>,
+    ) -> Result<Vec<JobId>, OpError> {
+        if !operation.accepts(&files) {
+            return Err(OpError::Unsupported);
+        }
         let mut fields = operation.descriptor().options.clone();
         settings.apply_option_defaults(&mut fields);
         let options = options.validate(&fields)?;

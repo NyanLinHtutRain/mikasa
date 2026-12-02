@@ -20,6 +20,7 @@
     "allow-paste-support",
     "allow-clean-input",
     "allow-copy-cleaned",
+    "allow-save-cleaned-docx",
     "allow-inspect-files",
     "allow-list-operations",
     "allow-list-families",

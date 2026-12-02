@@ -20,6 +20,8 @@ export const strings = {
   resultPlaceholder: "The cleaned result appears here",
   copyCleaned: "Copy cleaned",
   copyPlain: "Copy as plain text",
+  saveAsWord: "Save as Word (.docx)",
+  savingWord: "Saving your Word file. Follow it in the Jobs panel.",
   copied: "Copied.",
   nothingToCopy: "There is nothing to copy. Paste some text first.",
   advancedNote: (hotkey: string | null) =>

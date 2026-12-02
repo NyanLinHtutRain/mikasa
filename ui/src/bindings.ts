@@ -19,6 +19,8 @@ export const commands = {
 	cleanInput: (request: CleanRequest_Deserialize, options?: InvokeOptions) => typedError<Cleaned_Serialize | null, ErrorInfo_Serialize>(__TAURI_INVOKE("clean_input", { request }, options)),
 	/**  Cleans pasted content and writes it to the clipboard; returns `false` when it has no text. */
 	copyCleaned: (request: CleanRequest_Deserialize, plainOnly: boolean, options?: InvokeOptions) => typedError<boolean, ErrorInfo_Serialize>(__TAURI_INVOKE("copy_cleaned", { request, plainOnly }, options)),
+	/**  Saves pasted content as a Word file with a job and returns its id. */
+	saveCleanedDocx: (request: CleanRequest_Deserialize, outputFolder: string | null, options?: InvokeOptions) => typedError<JobId, ErrorInfo_Serialize>(__TAURI_INVOKE("save_cleaned_docx", { request, outputFolder }, options)),
 	/**  Identifies the files the user added and remembers them as selected. */
 	inspectFiles: (paths: string[], options?: InvokeOptions) => typedError<FileInfo_Serialize[], ErrorInfo_Serialize>(__TAURI_INVOKE("inspect_files", { paths }, options)),
 	listOperations: (files: FileInfo_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<ListedOperation_Serialize[]>("list_operations", { files }, options),
@@ -625,6 +627,7 @@ export type MockCommandHandlers = {
     pasteSupport: () => PasteSupport | Promise<PasteSupport>,
     cleanInput: (args: { request: CleanRequest_Deserialize }) => Cleaned_Serialize | null | Promise<Cleaned_Serialize | null>,
     copyCleaned: (args: { request: CleanRequest_Deserialize; plainOnly: boolean }) => boolean | Promise<boolean>,
+    saveCleanedDocx: (args: { request: CleanRequest_Deserialize; outputFolder: string | null }) => JobId | Promise<JobId>,
     inspectFiles: (args: { paths: string[] }) => FileInfo_Serialize[] | Promise<FileInfo_Serialize[]>,
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
     listFamilies: () => CategoryInfo[] | Promise<CategoryInfo[]>,
@@ -681,6 +684,7 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "paste_support": return mockCommandHandler(mockHandlers.pasteSupport, "paste_support", args);
             case "clean_input": return mockCommandHandler(mockHandlers.cleanInput, "clean_input", args);
             case "copy_cleaned": return mockCommandHandler(mockHandlers.copyCleaned, "copy_cleaned", args);
+            case "save_cleaned_docx": return mockCommandHandler(mockHandlers.saveCleanedDocx, "save_cleaned_docx", args);
             case "inspect_files": return mockCommandHandler(mockHandlers.inspectFiles, "inspect_files", args);
             case "list_operations": return mockCommandHandler(mockHandlers.listOperations, "list_operations", args);
             case "list_families": return mockCommandHandler(mockHandlers.listFamilies, "list_families", args);

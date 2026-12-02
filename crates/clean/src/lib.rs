@@ -46,7 +46,7 @@ pub fn clean(input: Input, options: &Options) -> Output {
     let nodes = match input {
         Input::Html(html) => parse::html(&sanitize::html(&source::fix(&html))),
         Input::Markdown(text) => parse::html(&sanitize::html(&markdown::to_html(&text))),
-        Input::Text(text) if markdown::is_markdown(&text) => {
+        Input::Text(text) if markdown::is_markdown(&markdown::fix_tables(&text)) => {
             parse::html(&sanitize::html(&markdown::to_html(&text)))
         }
         Input::Text(text) => parse::text(&text),

@@ -430,3 +430,43 @@ async fn lowering_concurrency_lets_running_jobs_finish_and_limits_later_ones() {
     sleep(Duration::from_millis(50)).await;
     assert_eq!(setup.job(queued[1]).status, JobStatus::Queued);
 }
+#[tokio::test(start_paused = true)]
+async fn start_with_runs_an_operation_that_is_not_in_the_registry() {
+    let setup = Setup::new(Behavior::Sleep, Grouping::PerFile, 1);
+    let hidden = Arc::new(Fake {
+        descriptor: OperationDescriptor {
+            id: "hidden".into(),
+            label: "Hidden".into(),
+            ..setup.fake.descriptor.clone()
+        },
+        behavior: Behavior::Sleep,
+        grouping: Grouping::PerFile,
+        runs: AtomicUsize::new(0),
+        running: AtomicUsize::new(0),
+        peak: AtomicUsize::new(0),
+        partial: Mutex::default(),
+    });
+    let files = vec![file(setup.dir.path(), "a")];
+    let rejected = setup.runner.start(
+        "hidden",
+        files.clone(),
+        OptionValues::default(),
+        Arc::new(Settings::default()),
+        None,
+    );
+    assert!(matches!(rejected, Err(OpError::Unsupported)));
+    let ids = setup
+        .runner
+        .start_with(
+            hidden.clone(),
+            files,
+            OptionValues::default(),
+            Arc::new(Settings::default()),
+            None,
+        )
+        .unwrap();
+    let job = setup.wait_for(ids[0], JobStatus::Done).await;
+    assert_eq!(job.operation_label, "Hidden");
+    assert_eq!(hidden.runs.load(Ordering::SeqCst), 1);
+    assert_eq!(setup.runner.list().len(), 1);
+}
