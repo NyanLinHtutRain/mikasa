@@ -81,7 +81,7 @@ fn scan(text: &str) -> Signals {
     signals
 }
 
-fn fence_marker(line: &str) -> Option<&str> {
+pub(super) fn fence_marker(line: &str) -> Option<&str> {
     ['`', '~'].into_iter().find_map(|mark| {
         let len = line.len() - line.trim_start_matches(mark).len();
         (len >= 3).then(|| &line[..len])
@@ -101,7 +101,7 @@ fn is_list_item(line: &str) -> bool {
     ordered || ["- ", "* ", "+ "].iter().any(|mark| line.starts_with(mark))
 }
 
-fn is_table_delimiter(line: &str) -> bool {
+pub(super) fn is_table_delimiter(line: &str) -> bool {
     let cells: Vec<&str> = line.trim_matches('|').split('|').map(str::trim).collect();
     line.contains('|')
         && cells.iter().all(|cell| {

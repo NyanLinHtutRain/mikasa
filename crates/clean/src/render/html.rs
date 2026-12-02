@@ -1,18 +1,22 @@
 use crate::Options;
 use crate::dom::{Element, Node};
 
+const TABLE_ATTRS: &str = " border=\"1\" cellspacing=\"0\" cellpadding=\"6\" style=\"border-collapse: collapse; width: 100%; table-layout: fixed\"";
+const CELL_STYLE: &str =
+    "border: 1px solid #808080; padding: 6px; text-align: left; vertical-align: top";
 const VOID: &[&str] = &[
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
     "wbr",
 ];
 
 /// Serializes top-level blocks one per line, inside a font wrapper when a font or size is set.
+/// Tables get visible borders and padding so they stay tables when pasted into other apps.
 pub fn html(nodes: &[Node], options: &Options) -> String {
     let body = nodes
         .iter()
         .map(|node| {
             let mut out = String::new();
-            write_node(node, &mut out);
+            write_node(node, true, &mut out);
             out
         })
         .collect::<Vec<_>>()
@@ -27,7 +31,7 @@ pub fn html(nodes: &[Node], options: &Options) -> String {
 pub fn fragment(nodes: &[Node]) -> String {
     let mut out = String::new();
     for node in nodes {
-        write_node(node, &mut out);
+        write_node(node, false, &mut out);
     }
     out
 }
@@ -47,14 +51,14 @@ fn font_style(options: &Options) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("; "))
 }
 
-fn write_node(node: &Node, out: &mut String) {
+fn write_node(node: &Node, decorated: bool, out: &mut String) {
     match node {
         Node::Text(text) => escape(text, false, out),
-        Node::Element(element) => write_element(element, out),
+        Node::Element(element) => write_element(element, decorated, out),
     }
 }
 
-fn write_element(element: &Element, out: &mut String) {
+fn write_element(element: &Element, decorated: bool, out: &mut String) {
     out.push('<');
     out.push_str(&element.name);
     for (name, value) in &element.attrs {
@@ -64,18 +68,29 @@ fn write_element(element: &Element, out: &mut String) {
         escape(value, true, out);
         out.push('"');
     }
+    if decorated {
+        write_presentation(&element.name, out);
+    }
     out.push('>');
     if VOID.contains(&element.name.as_str()) {
         return;
     }
     for child in &element.children {
-        write_node(child, out);
+        write_node(child, decorated, out);
     }
     out.push_str("</");
     out.push_str(&element.name);
     out.push('>');
 }
 
+fn write_presentation(name: &str, out: &mut String) {
+    match name {
+        "table" => out.push_str(TABLE_ATTRS),
+        "td" => out.push_str(&format!(" style=\"{CELL_STYLE}\"")),
+        "th" => out.push_str(&format!(" style=\"{CELL_STYLE}; font-weight: bold\"")),
+        _ => {}
+    }
+}
 fn escape(text: &str, attribute: bool, out: &mut String) {
     for c in text.chars() {
         match c {
@@ -108,6 +123,15 @@ mod tests {
         );
     }
 
+    #[test]
+    fn gives_tables_borders_and_padding_in_rich_output_only() {
+        let source = "<table><tbody><tr><th>h</th></tr><tr><td>1</td></tr></tbody></table>";
+        let rich = rendered(source, &Options::default());
+        assert!(rich.starts_with("<table border=\"1\" cellspacing=\"0\" cellpadding=\"6\""));
+        assert!(rich.contains("<th style=\"border: 1px solid #808080; padding: 6px; text-align: left; vertical-align: top; font-weight: bold\">h</th>"));
+        assert!(rich.contains("<td style=\"border: 1px solid #808080; padding: 6px; text-align: left; vertical-align: top\">1</td>"));
+        assert_eq!(fragment(&parse::html(source)), source);
+    }
     #[test]
     fn wraps_in_the_chosen_font_and_size() {
         let options = Options {

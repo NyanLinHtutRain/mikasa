@@ -3,6 +3,7 @@ use tauri::async_runtime;
 
 pub mod actions;
 pub mod clean;
+pub mod clean_docx;
 pub mod files;
 pub mod float;
 pub mod jobs;

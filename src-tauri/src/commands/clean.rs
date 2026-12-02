@@ -30,17 +30,20 @@ const RTF_TIMEOUT: Duration = Duration::from_secs(30);
 #[derive(Debug, Clone, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CleanRequest {
-    html: Option<String>,
-    text: String,
-    style: CleanStyle,
-    font: Option<String>,
-    font_size: Option<f32>,
+    pub(super) html: Option<String>,
+    pub(super) text: String,
+    pub(super) style: CleanStyle,
+    pub(super) font: Option<String>,
+    pub(super) font_size: Option<f32>,
 }
 
 impl CleanRequest {
     fn clean(&self) -> Option<Cleaned> {
+        self.clean_as(self.style)
+    }
+    pub(super) fn clean_as(&self, clean_style: CleanStyle) -> Option<Cleaned> {
         let options = Options {
-            style: style(self.style),
+            style: style(clean_style),
             font: self.font.clone(),
             font_size: self.font_size,
         };

@@ -46,7 +46,7 @@ mod tests {
         let source = "# Title\n\n\n\nSome  **bold**\u{200b} text.\n\n* one\n* two\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n![dot](dot.png)\n";
         assert_eq!(
             markdown(source),
-            "# Title\n\nSome **bold** text.\n\n- one\n- two\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n![dot](dot.png)\n"
+            "# Title\n\nSome **bold** text.\n\n- one\n- two\n\n| A   | B   |\n| --- | --- |\n| 1   | 2   |\n\n![dot](dot.png)\n"
         );
     }
 

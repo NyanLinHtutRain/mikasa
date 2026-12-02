@@ -1,6 +1,10 @@
 //! Document conversions and the RTF clipboard fallback with the bundled `pandoc`.
+mod clean_docx;
+mod docx_borders;
 mod rtfd;
 mod text;
+
+pub use clean_docx::CleanDocx;
 
 use crate::image::options;
 use crate::mupdf::MupdfEngine;

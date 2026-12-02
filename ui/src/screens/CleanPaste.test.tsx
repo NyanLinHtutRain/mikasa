@@ -1,3 +1,4 @@
+import { open } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
@@ -11,6 +12,8 @@ import { strings } from "../strings";
 import { defaultSettings } from "../test/settings";
 import { mockCommands } from "../test/tauri";
 import CleanPaste from "./CleanPaste";
+
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "innerText", {
@@ -29,17 +32,20 @@ type Setup = {
   stored?: Partial<Settings_Serialize>;
   result?: Cleaned_Serialize | null;
   copy?: () => boolean;
+  save?: () => number;
 };
 
 async function renderCleanPaste({
   stored = {},
   result = { html: "<p><strong>Hi</strong></p>", text: "Hi" },
   copy = () => true,
+  save = () => 7,
 }: Setup = {}) {
   const cleanInput = vi.fn(
     (_args: { request: CleanRequest_Deserialize }) => result,
   );
   const copyCleaned = vi.fn(copy);
+  const saveCleanedDocx = vi.fn(save);
   const setSettings = vi.fn(() => null);
   mockCommands({
     getSettings: () => ({ ...defaultSettings, ...stored }),
@@ -47,6 +53,7 @@ async function renderCleanPaste({
     listFonts: () => ["Georgia"],
     cleanInput,
     copyCleaned,
+    saveCleanedDocx,
   });
   render(<CleanPaste />);
   const box = await screen.findByRole("textbox", {
@@ -56,6 +63,7 @@ async function renderCleanPaste({
     box,
     cleanInput,
     copyCleaned,
+    saveCleanedDocx,
     setSettings,
     user: userEvent.setup(),
   };
@@ -282,4 +290,63 @@ test("the box, result and controls are reachable by keyboard in order", async ()
     await user.tab();
     expect(screen.getByLabelText(name)).toHaveFocus();
   }
+});
+
+test("Save as Word asks for a folder once, then sends the request and the folder", async () => {
+  vi.mocked(open).mockResolvedValue("/Users/me/Documents");
+  const { box, saveCleanedDocx, user } = await renderCleanPaste();
+  paste(box, "<p><b>Hi</b></p>", "Hi");
+  const save = screen.getByRole("button", { name: strings.saveAsWord });
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  expect(open).toHaveBeenCalledWith({ directory: true });
+  expect(saveCleanedDocx).toHaveBeenCalledWith({
+    request: expect.objectContaining({ html: "<p><b>Hi</b></p>", text: "Hi" }),
+    outputFolder: "/Users/me/Documents",
+  });
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    strings.savingWord,
+  );
+});
+
+test("Save as Word uses the saved output folder without asking", async () => {
+  vi.mocked(open).mockClear();
+  const { box, saveCleanedDocx, user } = await renderCleanPaste({
+    stored: { outputLocation: { folder: "/outputs" } },
+  });
+  type(box, "Hi");
+  const save = screen.getByRole("button", { name: strings.saveAsWord });
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  expect(open).not.toHaveBeenCalled();
+  expect(saveCleanedDocx).toHaveBeenCalledWith({
+    request: expect.anything(),
+    outputFolder: "/outputs",
+  });
+});
+
+test("a cancelled folder dialog saves nothing", async () => {
+  vi.mocked(open).mockResolvedValue(null);
+  const { box, saveCleanedDocx, user } = await renderCleanPaste();
+  type(box, "Hi");
+  const save = screen.getByRole("button", { name: strings.saveAsWord });
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  expect(saveCleanedDocx).not.toHaveBeenCalled();
+});
+
+test("a failed Word export is announced as a sentence", async () => {
+  vi.mocked(open).mockResolvedValue("/out");
+  const message =
+    "This needs pandoc, which is not installed. Reinstall Mikasa.";
+  const { box, user } = await renderCleanPaste({
+    save: () => {
+      throw { code: "engineMissing", message, details: null };
+    },
+  });
+  type(box, "Hi");
+  const save = screen.getByRole("button", { name: strings.saveAsWord });
+  await waitFor(() => expect(save).toBeEnabled());
+  await user.click(save);
+  expect(await screen.findByRole("status")).toHaveTextContent(message);
 });

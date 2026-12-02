@@ -162,10 +162,10 @@ Pipeline:
 1. **Parse:** HTML with `html5ever`. Plain text is checked for Markdown (`src/markdown/`) and rendered with `pulldown-cmark`, keeping raw HTML in it as literal text, then sanitized like any HTML; plain text that is not Markdown becomes paragraphs.
 2. **Source fixes:** small rule sets for known sources, for example Word `MsoListParagraph` to real lists, the Google Docs `<b style="font-weight:normal">` wrapper, chat UI code-block wrappers and copy buttons. One module per source family (AI chats, Word, Google Docs, Notion) in `src/source/`. They run only when the HTML carries that family's markers, so HTML from other sources reaches the sanitizer unchanged.
 3. **Sanitize:** `ammonia` with an allowlist of structural tags and the attributes `href`, `src`, `alt`, `colspan`, `rowspan`. All `style`, `class`, `id`, `font`, `color` and `bgcolor` are removed.
-4. **Normalize:** unwrap meaningless `span` and `div`, merge adjacent identical inline tags, drop empty elements, fix whitespace and invisible characters (CLEAN-7).
-5. **Render:** clean HTML (with the chosen font as a single wrapper style if set), plain text, and Markdown (via `htmd`).
+4. **Normalize:** unwrap meaningless `span` and `div`, repair tables (pad short rows, promote the first row to a header; `normalize/tables.rs`), merge adjacent identical inline tags, drop empty elements, fix whitespace and invisible characters (CLEAN-7).
+5. **Render:** clean HTML (with the chosen font as a single wrapper style if set), plain text, and Markdown (via `htmd`). Rich HTML gets table borders and cell padding here, after sanitizing, so source styles still never survive. Markdown tables, whether typed or produced by `htmd`, are rewritten as aligned tables by `markdown/tables.rs`, which also repairs ragged Markdown before it is parsed.
 
-Each step is a module with its own tests. Golden tests use real copied samples in `crates/clean/tests/samples/` (`<name>.input.html` and `<name>.expected.html`).
+Each step is a module with its own tests. Golden tests use real copied samples in `crates/clean/tests/samples/` (`<name>.input.html` and `<name>.expected.html`; text samples `<name>.input.md` with `.expected.html`, `.expected.md` and `.expected.txt`).
 
 ## mikasa-engines
 
@@ -186,7 +186,7 @@ One module per engine. A module contains the engine's adapter, its conversion su
 | FFmpeg, ffprobe | sidecar | All video and audio conversions and tools, media metadata, subtitles, previews, waveforms | GPL-3.0 build |
 | MuPDF `mutool` | sidecar | PDF render to images and SVG, text and HTML extraction, merge, split, reorder, rotate, delete pages, passwords, PDF metadata, thumbnails | AGPL-3.0 |
 | Ghostscript `gs` | sidecar | PDF compression and PDF/A | AGPL-3.0 |
-| pandoc | sidecar | Document conversions, RTF clipboard fallback, DOCX/ODT tidy input and output, PDF to Markdown and EPUB (from MuPDF HTML) | GPL-2.0+ |
+| pandoc | sidecar | Document conversions, RTF clipboard fallback, Clean Paste to DOCX, DOCX/ODT tidy input and output, PDF to Markdown and EPUB (from MuPDF HTML) | GPL-2.0+ |
 | LibreOffice `soffice` | external, user-installed | DOCX, ODT, slides and spreadsheets to PDF; PPT and ODP to PPTX; PDF to DOCX and XLSX | MPL-2.0 |
 | Apple Pages (through `osascript`) | external, macOS only, user-installed | DOCX to Pages, the last step of every Pages output | Proprietary, not bundled |
 | `calamine` | crate | Read XLSX, XLS, ODS | MIT |
@@ -231,7 +231,7 @@ Commands in `src-tauri/src/commands/preview.rs` produce preview files in the app
 
 ### Commands
 
-Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste: `clean_clipboard`, `paste_support`, and for the screen `clean_input` and `copy_cleaned`), `system` (engine availability, installed fonts, open, reveal), `update` (pending update, install and restart; also the background update check).
+Grouped by file in `src/commands/`: `files` (inspect, list operations), `jobs` (start, cancel, list, answer password), `preview`, `settings`, `actions` (list and run file actions), `float` (a Float window's item and thumbnail), `clean` (Clean Paste: `clean_clipboard`, `paste_support`, and for the screen `clean_input`, `copy_cleaned` and `save_cleaned_docx`), `system` (engine availability, installed fonts, open, reveal), `update` (pending update, install and restart; also the background update check).
 
 File actions are not operations: they run instantly and create no job. `actions.rs` describes them as `ActionDescriptor` lists filtered by platform, so the UI renders the Actions group the same generic way. All are exported with tauri-specta, which generates `ui/src/bindings.ts` in debug builds.
 
@@ -274,6 +274,8 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 6. `clean:done` carries the notice. For the tray item and `--clean-clipboard`, the notice is also shown as a system notification (`tauri-plugin-notification`), since the window may be hidden. The hotkey shows a notification only when it did not paste.
 
 From the screen: the UI sends what the paste box holds (`html` from the clipboard event when present, plus `text`) and the chosen style, font and size to `clean_input`, which runs `mikasa_clean::clean` off the command thread. It cleans the HTML, and falls back to the text (which detects Markdown) when the HTML has no text. The UI renders the result unchanged. `copy_cleaned` repeats the same cleaning and writes through the same `SystemClipboard` write path as the hotkey, with `plain_only` dropping the HTML. The UI does no cleaning.
+
+Save as Word: `save_cleaned_docx` cleans the request as rich text, writes the HTML to `Clean Paste.html` in a fresh folder under the preview cache (emptied at launch), and starts the `clean.docx` operation (`CleanDocx` in `pandoc/`) with `JobRunner::start_with`, which runs an operation that is not in the registry, so it appears in no file grid. The operation plans `Clean Paste.docx` through `OutputPlanner`, runs pandoc through `Sidecars`, then adds table borders to the `Table` style in `word/styles.xml`, because pandoc's own style has none. The output goes to the folder the UI passes, which is the output folder from Settings or one picked in a dialog.
 
 ### Plugins
 

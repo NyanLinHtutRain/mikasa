@@ -1,13 +1,15 @@
 mod detect;
-
+mod tables;
 pub use detect::is_markdown;
+pub use tables::fix as fix_tables;
 
 use pulldown_cmark::{Event, Options, Parser, html};
 
-/// Renders Markdown to HTML, showing raw HTML in the source as literal text.
+/// Renders Markdown to HTML after repairing its tables, showing raw HTML in the source as literal text.
 pub fn to_html(source: &str) -> String {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
-    let events = Parser::new_ext(source, options).map(|event| match event {
+    let fixed = tables::fix(source);
+    let events = Parser::new_ext(&fixed, options).map(|event| match event {
         Event::Html(raw) | Event::InlineHtml(raw) => Event::Text(raw),
         event => event,
     });

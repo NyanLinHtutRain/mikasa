@@ -76,8 +76,8 @@ What Mikasa must do and how well. Feature details (formats, options) are in [FEA
 |---|---|
 | FR-40 | A global hotkey (default `Cmd+Shift+V` on macOS, `Ctrl+Shift+V` on Windows and Linux) cleans the clipboard and pastes the result into the focused app. |
 | FR-41 | The tray menu item **Clean clipboard** cleans the clipboard without pasting. |
-| FR-42 | Cleaning keeps structure (headings, paragraphs, bold, italic, underline, strikethrough, lists, links, block quotes, tables, inline code, code blocks) and removes visual noise (background and text colors, font families, font sizes, line heights, margins, classes, inline styles, empty elements, zero-width and other invisible characters). |
-| FR-43 | Plain text that is Markdown (headings, lists, emphasis, code fences, tables) is converted to the matching rich structure. |
+| FR-42 | Cleaning keeps structure (headings, paragraphs, bold, italic, underline, strikethrough, lists, links, block quotes, tables with equal columns and a header row, inline code, code blocks) and removes visual noise (background and text colors, font families, font sizes, line heights, margins, classes, inline styles, empty elements, zero-width and other invisible characters). |
+| FR-43 | Plain text that is Markdown (headings, lists, emphasis, code fences, tables, including ragged ones) is converted to the matching rich structure. Rich output keeps visible table borders so tables survive pasting into Word and Google Docs. |
 | FR-44 | Output style is a setting: **Clean rich text** (default, in the font chosen in Settings), **Plain text** or **Markdown**. Rich output always also writes a plain-text version to the clipboard. |
 | FR-45 | The hotkey can be changed or disabled in Settings. |
 | FR-46 | If the clipboard holds no text, nothing changes and a short notice is shown. |
