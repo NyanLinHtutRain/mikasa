@@ -26,7 +26,7 @@ Three parts, top to bottom:
 
 Office files holds the documents (CONV-DOC), slides (CONV-SLD) and spreadsheets (CONV-SHT) formats, and its picker accepts all of them. The category names, icons, descriptions and extensions come from the backend (`list_families`), not from the UI. The arrow keys, Home and End move between the category cards, and each card's accessible name is its title followed by its description.
 
-Clean Paste opens its settings, a short "how to use" card and a "Try it" box that shows the cleaned clipboard without changing it.
+Clean Paste opens the paste-and-clean screen (CLEAN-8).
 
 ## Conversions
 
@@ -317,13 +317,14 @@ Shown in the **Actions** group for any selection, including folders and unsuppor
 
 | ID | Feature |
 |---|---|
-| CLEAN-1 | Global hotkey: clean the clipboard and paste. Default `Cmd+Shift+V` / `Ctrl+Shift+V`. |
-| CLEAN-2 | Tray menu: Clean clipboard (no paste). |
+| CLEAN-1 | Advanced way: global hotkey that cleans the clipboard and pastes. Default `Cmd+Shift+V` / `Ctrl+Shift+V`. |
+| CLEAN-2 | Advanced way: tray menu item Clean clipboard (no paste). |
 | CLEAN-3 | Cleans HTML from AI chats (ChatGPT, Claude, Gemini, Copilot), Word, Google Docs, Notion and web pages. |
 | CLEAN-4 | Turns raw Markdown in plain text into rich text. |
 | CLEAN-5 | Output style: Clean rich text (default), Plain text or Markdown. |
 | CLEAN-6 | Font for rich output: System default (default), or any installed font; font size (default: none, so the target app decides). |
 | CLEAN-7 | Fixes: non-breaking and double spaces, zero-width characters, soft hyphens, hard line breaks inside paragraphs, mixed bullet characters, smart quotes left as-is. |
+| CLEAN-8 | The Clean Paste screen: a big paste box (a rich editable area that keeps the HTML of what is pasted, and also takes typed text or Markdown) and the cleaned result next to it, updated about 250 ms after each change. Above the result: font (System default or an installed font), font size and style (Rich text, Plain text, Markdown). They start from the Clean Paste settings and changing them here does not change the settings. **Copy cleaned** puts rich HTML and its plain text on the clipboard (the plain text or Markdown for those styles); **Copy as plain text** puts text only. The clipboard changes only when a copy button is pressed. A note under the screen names the hotkey (CLEAN-1) and the tray item (CLEAN-2) as the advanced way and links to Settings. |
 
 Platform note: on Linux with Wayland, global hotkeys and simulated paste may be unavailable depending on the desktop. The tray item always works, and Settings explains how to bind a desktop shortcut to `mikasa --clean-clipboard`.
 

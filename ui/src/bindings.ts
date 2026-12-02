@@ -15,8 +15,10 @@ export const commands = {
 	cleanClipboard: (options?: InvokeOptions) => __TAURI_INVOKE<CleanDone>("clean_clipboard", undefined, options),
 	/**  Whether the Clean Paste hotkey can paste for the user on this system. */
 	pasteSupport: (options?: InvokeOptions) => __TAURI_INVOKE<PasteSupport>("paste_support", undefined, options),
-	/**  What Clean Paste would write for the current clipboard, which stays unchanged; `None` when it has no text. */
-	previewClean: (options?: InvokeOptions) => typedError<Cleaned_Serialize | null, ErrorInfo_Serialize>(__TAURI_INVOKE("preview_clean", undefined, options)),
+	/**  What the Clean Paste screen shows for pasted content; `None` when it has no text. */
+	cleanInput: (request: CleanRequest_Deserialize, options?: InvokeOptions) => typedError<Cleaned_Serialize | null, ErrorInfo_Serialize>(__TAURI_INVOKE("clean_input", { request }, options)),
+	/**  Cleans pasted content and writes it to the clipboard; returns `false` when it has no text. */
+	copyCleaned: (request: CleanRequest_Deserialize, plainOnly: boolean, options?: InvokeOptions) => typedError<boolean, ErrorInfo_Serialize>(__TAURI_INVOKE("copy_cleaned", { request, plainOnly }, options)),
 	/**  Identifies the files the user added and remembers them as selected. */
 	inspectFiles: (paths: string[], options?: InvokeOptions) => typedError<FileInfo_Serialize[], ErrorInfo_Serialize>(__TAURI_INVOKE("inspect_files", { paths }, options)),
 	listOperations: (files: FileInfo_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<ListedOperation_Serialize[]>("list_operations", { files }, options),
@@ -116,6 +118,27 @@ export type CleanDone = {
 	/**  `false` when the clipboard had no text or cleaning failed; it is then unchanged. */
 	cleaned: boolean,
 	message: string,
+};
+
+/**  Content pasted into the Clean Paste screen, with the options chosen there. */
+export type CleanRequest = CleanRequest_Serialize | CleanRequest_Deserialize;
+
+/**  Content pasted into the Clean Paste screen, with the options chosen there. */
+export type CleanRequest_Deserialize = {
+	html?: string | null,
+	text: string,
+	style: CleanStyle,
+	font?: string | null,
+	fontSize?: number | null,
+};
+
+/**  Content pasted into the Clean Paste screen, with the options chosen there. */
+export type CleanRequest_Serialize = {
+	html: string | null,
+	text: string,
+	style: CleanStyle,
+	font: string | null,
+	fontSize: number | null,
 };
 
 export type CleanStyle = "richText" | "plainText" | "markdown";
@@ -600,7 +623,8 @@ export type MockCommandHandlers = {
     runAction: (args: { action: ActionId; paths: string[] }) => string[] | Promise<string[]>,
     cleanClipboard: () => CleanDone | Promise<CleanDone>,
     pasteSupport: () => PasteSupport | Promise<PasteSupport>,
-    previewClean: () => Cleaned_Serialize | null | Promise<Cleaned_Serialize | null>,
+    cleanInput: (args: { request: CleanRequest_Deserialize }) => Cleaned_Serialize | null | Promise<Cleaned_Serialize | null>,
+    copyCleaned: (args: { request: CleanRequest_Deserialize; plainOnly: boolean }) => boolean | Promise<boolean>,
     inspectFiles: (args: { paths: string[] }) => FileInfo_Serialize[] | Promise<FileInfo_Serialize[]>,
     listOperations: (args: { files: FileInfo_Deserialize[] }) => ListedOperation_Serialize[] | Promise<ListedOperation_Serialize[]>,
     listFamilies: () => CategoryInfo[] | Promise<CategoryInfo[]>,
@@ -655,7 +679,8 @@ export function mockCommands(handlers: Partial<MockCommandHandlers> = {}): void 
             case "run_action": return mockCommandHandler(mockHandlers.runAction, "run_action", args);
             case "clean_clipboard": return mockCommandHandler(mockHandlers.cleanClipboard, "clean_clipboard", args);
             case "paste_support": return mockCommandHandler(mockHandlers.pasteSupport, "paste_support", args);
-            case "preview_clean": return mockCommandHandler(mockHandlers.previewClean, "preview_clean", args);
+            case "clean_input": return mockCommandHandler(mockHandlers.cleanInput, "clean_input", args);
+            case "copy_cleaned": return mockCommandHandler(mockHandlers.copyCleaned, "copy_cleaned", args);
             case "inspect_files": return mockCommandHandler(mockHandlers.inspectFiles, "inspect_files", args);
             case "list_operations": return mockCommandHandler(mockHandlers.listOperations, "list_operations", args);
             case "list_families": return mockCommandHandler(mockHandlers.listFamilies, "list_families", args);

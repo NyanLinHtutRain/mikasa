@@ -177,7 +177,7 @@ type NumberInputProps = {
   onChange: (value: number | null) => void;
 };
 /** Keeps what the user types and reports only values the setting accepts. */
-function NumberInput({ id, label, value, ...props }: NumberInputProps) {
+export function NumberInput({ id, label, value, ...props }: NumberInputProps) {
   const { min, max, integer, placeholder, onChange } = props;
   const [draft, setDraft] = useState<string | null>(null);
   const accepts = (next: number) =>
@@ -268,7 +268,7 @@ type FontSelectProps = {
   value: string | null;
   onChange: (value: string | null) => void;
 };
-function FontSelect({ id, value, onChange }: FontSelectProps) {
+export function FontSelect({ id, value, onChange }: FontSelectProps) {
   const [fonts, setFonts] = useState<string[]>([]);
   useEffect(() => {
     void commands.listFonts().then((result) => {

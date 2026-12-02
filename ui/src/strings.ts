@@ -10,20 +10,23 @@ export const strings = {
     "Paste messy text from an AI chat or web page and get it neat and tidy",
   dropArea: "Drop files here or click to choose",
   dropAreaHint: "Or pick a category below to choose files of that kind.",
-  howToUse: "How to use",
-  howToCopy: "Copy text from an AI chat, a document or a web page.",
-  howToHotkey: (hotkey: string) =>
-    `Press ${hotkey} to clean it and paste it into the app you are in.`,
-  howToNoHotkey: "Set a hotkey below to clean and paste in one step.",
-  howToTray:
-    "Or choose Clean clipboard in the Mikasa tray menu, then paste as usual.",
-  tryIt: "Try it",
-  tryItHint:
-    "See what Clean Paste makes of your clipboard. The clipboard stays unchanged.",
-  previewClipboard: "Preview clipboard",
-  cleanedPreview: "Cleaned clipboard",
-  nothingToPreview:
-    "The clipboard has no text to clean. Copy some text and try again.",
+  cleanPasteHint:
+    "Paste anything from an AI chat, Word, a web page or Markdown. The tidy version appears on the right.",
+  pasteHere: "Paste here",
+  pasteBoxLabel: "Content to clean",
+  pasteBoxPlaceholder: "Paste or type here",
+  cleanedResult: "Cleaned",
+  resultLabel: "Cleaned result",
+  resultPlaceholder: "The cleaned result appears here",
+  copyCleaned: "Copy cleaned",
+  copyPlain: "Copy as plain text",
+  copied: "Copied.",
+  nothingToCopy: "There is nothing to copy. Paste some text first.",
+  advancedNote: (hotkey: string | null) =>
+    hotkey
+      ? `Advanced: press ${hotkey} or choose Clean clipboard in the Mikasa tray menu to clean what you copied without opening this window.`
+      : "Advanced: choose Clean clipboard in the Mikasa tray menu, or set a hotkey in Settings, to clean what you copied without opening this window.",
+  openSettings: "Open Settings",
   files: "Files",
   dropFiles: "Drop files or folders to add them",
   convertTo: "Convert to",
