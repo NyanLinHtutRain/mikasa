@@ -28,7 +28,8 @@ impl Snapshot {
         let formats = [("png", "PNG"), ("jpg", "JPG")];
         let format = select(FORMAT, "Save as", &formats, "png");
         Self {
-            descriptor: descriptor("video.snapshot", "Snapshot", "Camera", vec![format]),
+            descriptor: descriptor("video.snapshot", "Snapshot", "Camera", vec![format])
+                .described("Save a frame from a video as an image."),
         }
     }
 }

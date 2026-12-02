@@ -35,11 +35,13 @@ impl Tidy {
                 group: OperationGroup::Tools,
                 label: "Tidy".into(),
                 icon: "Sparkles".into(),
+                description: String::new(),
                 options: Vec::new(),
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Write a clean copy without stray colors, fonts and spacing."),
         }
     }
 }

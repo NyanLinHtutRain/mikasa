@@ -69,7 +69,7 @@ Dependency direction is strictly downward. `core` and `clean` never depend on Ta
 │       ├── strings.ts
 │       ├── state/             Zustand store
 │       ├── screens/           Home, Files, Settings, About, CleanPaste
-│       ├── components/        Grid, Tile, CategoryCard, OptionsPanel, OptionField, JobsPanel, DropZone, ...
+│       ├── components/        Grid, FormatPill, ToolCard, ActionButton, CategoryCard, OptionsPanel, OptionField, JobsPanel, DropZone, ...
 │       ├── editors/           ImageEditor, MediaEditor, PageOrganizer
 │       └── styles/            tokens.css, global.css
 ├── scripts/
@@ -111,7 +111,7 @@ pub trait Operation: Send + Sync {
 `JobOutput { files: Vec<PathBuf>, text: Option<String>, table: Option<Vec<(String, String)>> }`. Most operations return files; QR reading returns text and metadata view returns a table (FR-27).
 
 - The registry stores `Arc<dyn Operation>`, so the trait uses `#[async_trait]`.
-- `OperationDescriptor { id, group, label, icon, options: Vec<OptionField>, editor: Option<EditorKind>, requires: Vec<EngineId>, platforms }`.
+- `OperationDescriptor { id, group, label, icon, description, options: Vec<OptionField>, editor: Option<EditorKind>, requires: Vec<EngineId>, platforms }`.
 - `OptionField { key, label, kind, default, visible_if }`. Kinds: `Select`, `Number { min, max, step, unit }`, `Toggle`, `Text`, `Password`, `Color`, `FileSize`, `PageRanges`, `Order` (reorderable file list), `Edit` (an `EditSpec` produced by an editor).
 - IDs are stable strings: `convert.png`, `image.resize`, `video.trim`, `pdf.merge`, `meta.edit`, `doc.tidy`.
 - `Registry` holds all operations. `registry.for_files(&[FileInfo])` returns the descriptors the grid shows, already filtered by `accepts`, platform and engine availability.
@@ -289,9 +289,9 @@ Copy (ACT-3) and Copy path (ACT-5) write through the app's `SystemClipboard` (`c
 
 - **State:** one Zustand store with slices for `files`, `jobs`, `settings`, `ui`. Components read with selectors.
 - **Screens:** Home (drop area, featured Clean Paste card and category cards built from `list_families`), Files (selected files plus the Convert, Tools and Actions grids), Settings, About, CleanPaste.
-- **Generic rendering:** `Grid` and `Tile` render any descriptor list. `OptionsPanel` renders any `OptionField` list. Adding an operation in Rust makes it appear in the UI with no UI change, unless it needs a new editor.
+- **Generic rendering:** `Grid` (roving focus) with `FormatPill`, `ToolCard` and `ActionButton` render any descriptor list; a tool card shows `description` from the descriptor. `OptionsPanel` renders any `OptionField` list. Adding an operation in Rust makes it appear in the UI with no UI change, unless it needs a new editor.
 - **Editors:** `ImageEditor` (canvas; its crop tab alone on a video frame for video crop), `MediaEditor` (player, timeline, waveform), `PageOrganizer` (thumbnail grid). Each outputs one `EditSpec`.
-- **Styling:** CSS Modules, tokens in `styles/tokens.css` (spacing, radius, shadows, fonts, and a mahogany palette built from `#8E1523` and `#F3B6B6` for light and dark). Fraunces (`--font-serif`, headings) and Figtree (`--font-sans`, everything else) are bundled from fontsource packages (D-14). The logo is `ui/src/assets/logo.svg`, and the app icons are generated from it with `tauri icon`. Tiles are plain bordered squares with an icon (`lucide-react`) and a label.
+- **Styling:** CSS Modules, tokens in `styles/tokens.css` (spacing, radius, shadows, fonts, and a mahogany palette built from `#8E1523` and `#F3B6B6` for light and dark). Fraunces (`--font-serif`, headings) and Figtree (`--font-sans`, everything else) are bundled from fontsource packages (D-14). The logo is `ui/src/assets/logo.svg`, and the app icons are generated from it with `tauri icon`. Convert targets are pills, tools are cards with an icon chip (`lucide-react`), a title and a description, and actions are one compact row of small buttons; all use warm borders, soft shadows and a gentle hover.
 - **Keyboard:** grids use roving focus with arrow keys; Enter activates; Escape closes the top panel.
 
 ## Data flow example: HEIC to JPG

@@ -29,7 +29,8 @@ impl Join {
     pub(super) fn new() -> Self {
         let order = field(ORDER, "Order", OptionKind::Order, None);
         Self {
-            descriptor: plain("video.join", "Join", "Combine", vec![order]),
+            descriptor: plain("video.join", "Join", "Combine", vec![order])
+                .described("Join several videos into one."),
         }
     }
 }

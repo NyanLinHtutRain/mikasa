@@ -27,11 +27,13 @@ impl ReadQr {
                 group: OperationGroup::Tools,
                 label: "Read QR code".into(),
                 icon: "ScanQrCode".into(),
+                description: String::new(),
                 options: Vec::new(),
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Read the QR code in a picture and show its text."),
         }
     }
 }

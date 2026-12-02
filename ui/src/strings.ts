@@ -111,6 +111,7 @@ export const strings = {
   installEngine: (engines: string) =>
     `Install ${engines} to run this, then quit and reopen Mikasa.`,
   getEngine: (engine: string) => `Get ${engine}`,
+  needsEngine: (engines: string) => `needs ${engines}`,
   settings: "Settings",
   settingGroups: {
     output: "Output",

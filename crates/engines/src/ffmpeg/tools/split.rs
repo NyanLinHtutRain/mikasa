@@ -59,7 +59,8 @@ impl Split {
             cut::field(),
         ];
         Self {
-            descriptor: descriptor("video.split", "Split", "Split", options),
+            descriptor: descriptor("video.split", "Split", "Split", options)
+                .described("Cut a video into several parts."),
         }
     }
 }

@@ -57,7 +57,8 @@ impl Protect {
                     allow(ALLOW_PRINTING, "Allow printing"),
                     allow(ALLOW_COPYING, "Allow copying"),
                 ],
-            ),
+            )
+            .described("Lock a PDF so it needs a password to open."),
         }
     }
 }
@@ -110,7 +111,8 @@ impl Unprotect {
                 "Remove password",
                 "LockOpen",
                 vec![password],
-            ),
+            )
+            .described("Save a copy of a PDF that opens without a password."),
         }
     }
 }
@@ -240,6 +242,7 @@ fn tool(id: &str, label: &str, icon: &str, options: Vec<OptionField>) -> Operati
         group: OperationGroup::Tools,
         label: label.into(),
         icon: icon.into(),
+        description: String::new(),
         options,
         editor: None,
         requires: Vec::new(),

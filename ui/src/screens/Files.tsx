@@ -54,6 +54,7 @@ export default function Files() {
       <OperationGroups
         operations={operations}
         actions={actions}
+        selectedId={selected?.descriptor.id}
         onActivate={activate}
         onAction={act}
       />

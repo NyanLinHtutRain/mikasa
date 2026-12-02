@@ -47,6 +47,7 @@ impl Split {
                 group: OperationGroup::Tools,
                 label: "Split".into(),
                 icon: "Split".into(),
+                description: String::new(),
                 options: vec![
                     select(MODE, "Split by", &modes, EACH),
                     shown_when(ranges, MODE, RANGES),
@@ -55,7 +56,8 @@ impl Split {
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Split a PDF into several files."),
         }
     }
 }

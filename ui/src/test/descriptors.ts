@@ -16,6 +16,7 @@ function descriptor(
     group: "tools",
     label,
     icon: "File",
+    description: "",
     options: [],
     editor: null,
     requires: [],
@@ -96,7 +97,13 @@ export const operations = {
   toSomething: descriptor("convert.toSomething", "Something", {
     group: "convert",
   }),
+  toOther: descriptor("convert.toOther", "Other", { group: "convert" }),
+  toOffice: descriptor("convert.toOffice", "Docx", {
+    group: "convert",
+    requires: ["libreOffice"],
+  }),
   compress: descriptor("compress", "Compress", {
+    description: "Make files smaller.",
     options: [
       fields.mode,
       fields.quality,
@@ -105,10 +112,12 @@ export const operations = {
     ],
   }),
   office: descriptor("office", "Office", {
+    description: "Turn Office files into PDF.",
     requires: ["libreOffice"],
     options: [fields.title],
   }),
   crop: descriptor("crop", "Crop", {
+    description: "Cut a picture down.",
     editor: "image",
     options: [fields.region],
   }),

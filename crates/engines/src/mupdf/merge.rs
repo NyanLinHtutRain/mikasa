@@ -26,11 +26,13 @@ impl Merge {
                 group: OperationGroup::Tools,
                 label: "Merge".into(),
                 icon: "Combine".into(),
+                description: String::new(),
                 options: vec![field(ORDER, "Order", OptionKind::Order, None)],
                 editor: None,
                 requires: Vec::new(),
                 platforms: Vec::new(),
-            },
+            }
+            .described("Combine several PDFs into one."),
         }
     }
 }
