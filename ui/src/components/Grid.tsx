@@ -19,7 +19,7 @@ type Props<T> = {
   items: readonly T[];
   itemKey: (item: T) => string;
   renderItem: (item: T, focus: TileFocus) => ReactNode;
-  layout?: "grid" | "row";
+  layout?: "grid" | "row" | "categories";
 };
 
 function columnCount(grid: HTMLElement | null): number {

@@ -91,3 +91,21 @@ test("Enter and Space activate the focused tile", async () => {
   await user.keyboard("{ArrowRight} ");
   expect(onActivate).toHaveBeenLastCalledWith("c");
 });
+
+test("the categories layout is a separate grid style", () => {
+  render(
+    <Grid
+      label="Categories"
+      layout="categories"
+      items={letters}
+      itemKey={(letter) => letter}
+      renderItem={(letter, focus) => (
+        <button type="button" {...focus}>
+          {letter}
+        </button>
+      )}
+    />,
+  );
+  const grid = screen.getByRole("group", { name: "Categories" });
+  expect(grid.className).toContain("categories");
+});

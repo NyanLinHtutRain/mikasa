@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
+import { displayHotkey, isMac } from "../../hotkey";
 import { strings } from "../../strings";
 import styles from "./SettingField.module.css";
 
@@ -10,7 +11,6 @@ type Props = {
 };
 
 const modifierKeys = new Set(["Shift", "Control", "Alt", "Meta"]);
-const isMac = navigator.userAgent.includes("Mac");
 
 /** The Tauri accelerator for a key press, or `null` while only modifiers are held. */
 function accelerator(event: KeyboardEvent): string | null {
@@ -59,7 +59,11 @@ export default function HotkeyRecorder({
         onBlur={() => setRecording(false)}
         onKeyDown={onKeyDown}
       >
-        {recording ? strings.pressKeys : (value ?? strings.hotkeyOff)}
+        {recording
+          ? strings.pressKeys
+          : value
+            ? displayHotkey(value)
+            : strings.hotkeyOff}
       </button>
       <button
         type="button"
