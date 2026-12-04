@@ -4,6 +4,7 @@ import {
   type CleanStyle,
   commands,
 } from "../bindings";
+import { displayHotkey } from "../hotkey";
 import { useStore } from "../state/store";
 import { strings } from "../strings";
 import styles from "./CleanPaste.module.css";
@@ -145,7 +146,9 @@ export default function CleanPaste() {
         </div>
       </div>
       <p className={styles.hint}>
-        {strings.advancedNote(settings.cleanHotkey)}{" "}
+        {strings.advancedNote(
+          settings.cleanHotkey && displayHotkey(settings.cleanHotkey),
+        )}{" "}
         <button
           type="button"
           className={styles.link}

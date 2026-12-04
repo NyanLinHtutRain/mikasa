@@ -150,7 +150,7 @@ export const strings = {
   appliesAfterRestart: "Takes effect the next time Mikasa starts.",
   automatic: "Automatic",
   systemDefault: "System default",
-  keepTargetSize: "Target app default",
+  keepTargetSize: "Default",
   pressKeys: "Press the keys…",
   hotkeyOff: "Off",
   turnOffHotkey: "Turn off hotkey",

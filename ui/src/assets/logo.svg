@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <title>Mikasa</title>
   <rect width="1024" height="1024" rx="232" fill="#8E1523"/>
-  <path d="M268 756V300L512 568L756 300V756" fill="none" stroke="#FBF3EE" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M356 840H668" fill="none" stroke="#F3B6B6" stroke-width="40" stroke-linecap="round"/>
+  <path d="M262 690V250L512 520L762 250V690" fill="none" stroke="#FBF3EE" stroke-width="116" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 812H672" fill="none" stroke="#F3B6B6" stroke-width="56" stroke-linecap="round"/>
 </svg>

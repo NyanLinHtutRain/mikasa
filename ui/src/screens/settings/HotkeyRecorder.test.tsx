@@ -23,7 +23,7 @@ function renderRecorder(value: string | null) {
 
 test("shows the current hotkey in its name", () => {
   const { recorder } = renderRecorder("CommandOrControl+Shift+V");
-  expect(recorder).toHaveAccessibleName("Hotkey CommandOrControl+Shift+V");
+  expect(recorder).toHaveAccessibleName("Hotkey Ctrl+Shift+V");
 });
 test("records modifiers then the key and ignores presses without a modifier", async () => {
   const { onChange, recorder, user } = renderRecorder(null);

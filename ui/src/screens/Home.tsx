@@ -38,6 +38,7 @@ export default function Home() {
       />
       <Grid
         label={strings.categories}
+        layout="categories"
         items={categories}
         itemKey={(category) => category.id}
         renderItem={({ label, icon, description, extensions }, focus) => (

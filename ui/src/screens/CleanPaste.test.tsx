@@ -95,7 +95,10 @@ test("pasting rich content sends its HTML and text and shows the result unchange
   const frame = await screen.findByTitle(strings.resultLabel);
   expect(frame.tagName).toBe("IFRAME");
   expect(frame).toHaveAttribute("sandbox", "");
-  expect(frame.getAttribute("srcdoc")).toContain("<p><strong>Hi</strong></p>");
+  const srcdoc = frame.getAttribute("srcdoc") ?? "";
+  expect(srcdoc).toContain("<p><strong>Hi</strong></p>");
+  expect(srcdoc.startsWith("<!doctype html>")).toBe(true);
+  expect(srcdoc).toContain("font:14px/1.5 system-ui");
   expect(lastRequest(cleanInput)).toEqual({
     html: "<p><b>Hi</b></p>",
     text: "Hi",
@@ -261,7 +264,7 @@ test("nothing touches the clipboard until a copy button is pressed", async () =>
 test("the advanced note names the hotkey and opens Settings", async () => {
   const { user } = await renderCleanPaste();
   expect(
-    screen.getByText(strings.advancedNote("CommandOrControl+Shift+V"), {
+    screen.getByText(strings.advancedNote("Ctrl+Shift+V"), {
       exact: false,
     }),
   ).toBeVisible();
