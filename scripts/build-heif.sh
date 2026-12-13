@@ -4,6 +4,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 prefix="$root/.deps/heif"
+source "$(dirname "$0")/download.sh"
 stamp="$prefix/.stamp"
 script_hash="$(shasum -a 256 "$0" | awk '{print $1}')"
 
@@ -23,7 +24,7 @@ mkdir -p "$prefix"
 
 fetch() {
   local name="$1" url="$2" sha="$3"
-  curl -fsSL -o "$work/$name.tar.gz" "$url"
+  download "$url" "$work/$name.tar.gz"
   echo "$sha  $work/$name.tar.gz" | shasum -a 256 -c -
   mkdir "$work/$name"
   tar -xzf "$work/$name.tar.gz" -C "$work/$name" --strip-components 1
