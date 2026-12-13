@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds one self-contained sidecar for the host from the source pinned in scripts/sidecars.json.
 set -euo pipefail
+source "$(dirname "$0")/download.sh"
 tool="${1:-}"
 case "$tool" in
   mutool | gs) ;;
@@ -29,7 +30,7 @@ fetch_source() {
   local url sha
   url="$(manifest_field source)"
   sha="$(manifest_field sourceSha256)"
-  curl -fsSL -o source.tar.gz "$url"
+  download "$url" source.tar.gz
   echo "$sha  source.tar.gz" | sha256 -c -
   mkdir src
   tar -xzf source.tar.gz -C src --strip-components 1
